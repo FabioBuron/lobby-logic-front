@@ -1,104 +1,156 @@
-# Lobby Logic: Sistema de Análisis de Feedback Multicanal
-## Manual de Usuario — Documentación de Proyecto Final
+# Lobby Logic: Manual Técnico y de Usuario Avanzado
+## Sistema Inteligente de Auditoría de Feedback para la Industria del Videojuego
 
+**Autor:** Equipo de Desarrollo Lobby Logic  
 **Fecha:** 15 de mayo de 2026  
 **Versión:** 2.1.0  
-**Estado:** Documentación Final  
+**Documentación de Proyecto de Fin de Grado**
 
 ---
 
-### 1. Introducción y Propósito
-
-Lobby Logic nace como una respuesta a la fragmentación del feedback en la industria del videojuego. En un ecosistema donde las opiniones de los jugadores se dispersan entre Steam, Reddit y servidores de Discord, los desarrolladores a menudo pierden información crítica por el simple volumen de datos.
-
-Este sistema no solo centraliza los mensajes, sino que utiliza inteligencia artificial para descomponer textos largos en unidades de significado llamadas "chunks", clasificándolas automáticamente bajo etiquetas operativas: desde errores de rendimiento hasta críticas de balance. El presente manual detalla cómo navegar y extraer valor de esta herramienta.
-
----
-
-### 2. Acceso y Seguridad
-
-El primer contacto con el sistema se realiza a través de una interfaz de acceso minimalista y segura. Lobby Logic utiliza protocolos de cifrado de extremo a extremo (TLS 1.3) para garantizar que la monitorización de tus proyectos sea privada.
-
-![Acceso al Sistema](./screenshots/login_card.png)
-
-Para facilitar la integración en flujos de trabajo existentes, el sistema permite:
-*   **Single Sign-On (SSO):** Acceso rápido mediante cuentas de Google o Apple.
-*   **Credenciales clásicas:** Gestión tradicional por email y contraseña.
-*   **Recuperación autónoma:** Flujo de olvido de contraseña integrado.
+### ÍNDICE
+1. **Introducción y Visión General**
+2. **Arquitectura del Sistema y Seguridad**
+3. **Flujo de Trabajo: El Ciclo de Vida del Feedback**
+4. **Guía de Inicio Rápido (Onboarding)**
+5. **Dashboard: Inteligencia de Negocio en Tiempo Real**
+6. **Exploración Profunda de Datos (El Feed)**
+7. **Control de Calidad: Revisión Humana y Entrenamiento**
+8. **Configuración Avanzada y Gestión de Proyectos**
+9. **Casos de Uso y Escenarios de Operación**
+10. **Glosario y Apéndices**
 
 ---
 
-### 3. Navegación Estructural (Sidebar)
+### 1. Introducción y Visión General
 
-La barra lateral izquierda es el eje de movimiento del sistema. Se ha diseñado siguiendo un patrón editorial para reducir la fatiga visual.
+Lobby Logic surge como una solución disruptiva ante el problema de la "infotoxicación" en los departamentos de comunidad y desarrollo de videojuegos. En un mercado saturado, la diferencia entre un lanzamiento exitoso y un fracaso a menudo reside en la capacidad de reaccionar a tiempo a los problemas técnicos o de balance reportados por los usuarios.
 
-![Navegación Principal](./screenshots/sidebar.png)
-
-Desde aquí puedes acceder a:
-*   **Panel Principal (Dashboard):** Vista global de todos tus proyectos.
-*   **Lista de Juegos:** Acceso directo a cada juego monitorizado.
-*   **Gestión de Proyectos:** Botón para añadir nuevas fuentes de datos.
-*   **Configuración y Sesión:** Acceso a ajustes globales y cierre de sesión seguro.
+El sistema actúa como una capa de inteligencia que centraliza, procesa y categoriza el feedback proveniente de fuentes heterogéneas (Steam, Reddit, Discord), transformando párrafos desestructurados en datos accionables.
 
 ---
 
-### 4. Panel de Control (Dashboard)
+### 2. Arquitectura del Sistema y Seguridad
 
-Al entrar, el sistema te recibe con un resumen del estado de tu infraestructura de monitorización. Cada juego se presenta en una tarjeta que resume su actividad reciente.
+Antes de operar el sistema, es fundamental comprender los pilares que garantizan su estabilidad y la privacidad de los datos:
 
-**Métricas clave incluidas:**
-1.  **Mensajes (7d):** Volumen de feedback recibido en la última semana.
-2.  **Revisión pendiente:** Alertas sobre mensajes donde la IA tiene dudas y requiere criterio humano.
-3.  **Fuentes Activas:** Iconografía clara que indica si Steam, Reddit o Discord están sincronizados correctamente.
-4.  **Estado en Tiempo Real:** Un indicador pulsante confirma la conexión activa mediante WebSockets.
+*   **Motor de Tiempo Real (Convex):** La plataforma utiliza una base de datos reactiva que permite que los cambios en los scrapers o las nuevas alertas se reflejen instantáneamente en el dashboard sin necesidad de refrescar el navegador.
+*   **Pipeline de IA (NLP):** Cada mensaje es procesado por un modelo de procesamiento de lenguaje natural que realiza una segmentación por "chunks". Esto permite que un mismo mensaje sea clasificado en múltiples categorías si trata temas distintos.
+*   **Seguridad de Acceso:** Implementamos **TLS 1.3** y autenticación mediante **Clerk**, lo que asegura una gestión de identidades robusta con soporte para MFA (Autenticación de Múltiples Factores).
 
 ---
 
-### 5. Exploración de Datos (El Feed)
+### 3. Flujo de Trabajo: El Ciclo de Vida del Feedback
 
-El corazón de Lobby Logic es el Feed. Aquí es donde los datos brutos se convierten en información legible. A diferencia de un feed de redes sociales, este está optimizado para la auditoría técnica.
-
-#### 5.1. Filtrado Inteligente
-La barra de filtros permite realizar cruces de datos complejos con un solo clic. Puedes filtrar por fuente original, por período de tiempo (de hoy a "todo el tiempo") o por la etiqueta específica que tu equipo necesite revisar (ej: buscar solo "Bugs" en "Steam" de los últimos "7 días").
-
-#### 5.2. Análisis por Chunks
-Cuando un jugador escribe un párrafo largo, la IA lo divide. Si un mensaje dice "El juego es genial pero se cierra al abrir el inventario", el sistema identificará dos chunks:
-*   **Aprecio:** "El juego es genial".
-*   **Bug / Rendimiento:** "se cierra al abrir el inventario".
-
-Al hacer clic en cualquier mensaje, se despliega un panel lateral que muestra los niveles de confianza de la IA para cada una de estas clasificaciones.
-
-#### 5.3. Modo Foco
-Para sesiones de lectura profunda, el sistema incluye un "Modo Foco" (activable mediante un botón flotante) que elimina distracciones de la interfaz y centra el contenido, ideal para revisar grandes volúmenes de feedback tras un lanzamiento.
+Para sacar el máximo provecho a Lobby Logic, el usuario debe entender cómo viaja la información:
+1.  **Ingesta:** Los scrapers automáticos recogen mensajes según la programación definida (por defecto cada 8 horas).
+2.  **Procesamiento:** El motor de IA descompone el mensaje y asigna etiquetas (Bug, Balance, Crítica, etc.).
+3.  **Auditoría:** Los mensajes con baja confianza de clasificación pasan a la cola de revisión humana.
+4.  **Acción:** El equipo de desarrollo consulta el feed filtrado para priorizar el siguiente parche o actualización.
 
 ---
 
-### 6. Garantía de Calidad: Revisión Humana
+### 4. Guía de Inicio Rápido (Onboarding)
 
-Ninguna IA es perfecta. Lobby Logic abraza esta realidad mediante una cola de **Revisión Humana**. Cuando el sistema detecta que la confianza de clasificación es baja (por ejemplo, un comentario sarcástico que la IA no sabe interpretar), el mensaje se envía a esta sección.
+#### 4.1. Registro y Acceso
+El acceso se centraliza en una tarjeta de autenticación que soporta proveedores de identidad modernos.
 
-Aquí, el usuario puede:
-1.  **Ver el análisis interno:** Consultar qué interpretó la IA originalmente.
-2.  **Corregir etiquetas:** Seleccionar manualmente las categorías correctas.
-3.  **Confirmar y Entrenar:** Al guardar la corrección, no solo limpias el feed, sino que envías una señal al modelo para mejorar futuras predicciones.
+![Pantalla de Acceso](./screenshots/login_card.png)
 
----
+#### 4.2. Creación de un Nuevo Proyecto
+Para añadir un juego, haz clic en **"+ Add game"** en la barra lateral. Se iniciará un asistente de tres pasos:
+1.  **Información Básica:** Nombre comercial del proyecto.
+2.  **Plataformas:** Configuración de IDs de Steam y nombres de Subreddits.
+3.  **Integración Discord:** Instrucciones para vincular el bot de Lobby Logic a tus canales oficiales.
 
-### 7. Configuración y Personalización
-
-Lobby Logic se adapta a las preferencias de tu equipo. En la sección de ajustes, puedes gestionar dos áreas fundamentales:
-
-![Ajustes de Idioma](./screenshots/language_settings.png)
-
-*   **Idioma de Interfaz:** Cambia entre Español e Inglés instantáneamente. Todo el sistema, incluyendo etiquetas y mensajes de sistema, se adaptará a tu preferencia.
-*   **Perfil de Usuario:** Gestión de datos personales y cuentas vinculadas.
-
-![Perfil de Usuario](./screenshots/user_profile.png)
+![Asistente de Nuevo Juego](./screenshots/new_game_wizard.png)
 
 ---
 
-### 8. Conclusión
+### 5. Dashboard: Inteligencia de Negocio en Tiempo Real
 
-Este sistema ha sido construido para escalar con tus proyectos. Desde la gestión de un pequeño juego indie hasta la monitorización de grandes producciones, Lobby Logic ofrece la granularidad necesaria para que el feedback de los jugadores se convierta en la hoja de ruta de tu próximo parche.
+El Dashboard es la "Torre de Control". Presenta una vista panorámica de todos los juegos bajo monitorización. Cada tarjeta de juego muestra:
+*   **Indicador de Salud:** Una luz pulsante verde que confirma que los scrapers están operativos.
+*   **Volumen Crítico:** Número de mensajes marcados como "Bug" en las últimas 48 horas.
+*   **Acceso Rápido:** Enlaces directos a las secciones de Feed y Revisión.
 
-**Soporte Técnico:** Para incidencias relacionadas con la infraestructura o peticiones de nuevas fuentes de datos, contacta con el administrador del sistema.
+---
+
+### 6. Exploración Profunda de Datos (El Feed)
+
+El Feed es la herramienta diaria del Community Manager y del QA Lead. Está diseñado para manejar miles de mensajes sin perder el foco.
+
+![Vista General del Feed](./screenshots/feed_full.png)
+
+#### 6.1. Herramientas de Filtrado
+En la parte superior encontrarás una barra de herramientas persistente:
+*   **Selector de Fuente:** Permite aislar problemas que solo ocurren en una plataforma (ej. quejas de rendimiento solo en Steam).
+*   **Filtro por Etiquetas:** Cruza categorías. Por ejemplo, selecciona "Bug" y "Rendimiento" para ver problemas técnicos críticos.
+*   **Ventana Temporal:** Ajusta la visualización desde las últimas 24 horas hasta el histórico completo.
+
+#### 6.2. Anatomía de un Mensaje Analizado
+Cada tarjeta de mensaje es un resumen técnico:
+*   **Metadatos Dinámicos:** Muestra horas jugadas (en Steam), si es un post o comentario (en Reddit) o el canal específico (en Discord).
+*   **Clasificación Automática:** Etiquetas de colores en la cabecera que indican la intención detectada por la IA.
+
+#### 6.3. Desglose por Chunks y Confianza
+Al expandir un mensaje, el sistema muestra su "esqueleto" analítico.
+
+![Mensaje Expandido y Chunks](./screenshots/message_expanded.png)
+
+Aquí puedes ver exactamente qué fragmento del texto activó cada etiqueta y con qué nivel de certidumbre (porcentaje). Esto es vital para entender el contexto de críticas complejas.
+
+---
+
+### 7. Control de Calidad: Revisión Humana y Entrenamiento
+
+Esta sección es donde el equipo "enseña" al sistema. La IA enviará aquí cualquier mensaje donde la clasificación no sea clara.
+
+**Casos comunes de revisión:**
+*   Sarcasmo o ironía que la IA clasifica erróneamente.
+*   Mensajes en idiomas no soportados completamente.
+*   Nuevos términos de "slang" de la comunidad.
+
+**Acciones en la Cola de Revisión:**
+1.  **Confirmar:** Si la IA acertó pero con dudas, confirmas su elección.
+2.  **Corregir:** Desmarcas las etiquetas erróneas y marcas las correctas.
+3.  **Descartar:** Si el mensaje es "spam" o no contiene feedback útil (Junk).
+
+---
+
+### 8. Configuración Avanzada y Gestión de Proyectos
+
+Dentro de los ajustes de cada juego, puedes realizar tareas de mantenimiento críticas:
+
+![Ajustes del Juego](./screenshots/game_settings.png)
+
+*   **Programación del Scraper:** Ajusta la hora de inicio de las tareas automáticas. El sistema calcula automáticamente las próximas ejecuciones cada 8 horas.
+*   **Gestión de Fuentes:** Activa o desactiva plataformas individualmente sin borrar el historial.
+*   **Zona de Peligro:** Permite pausar la monitorización durante períodos de mantenimiento o eliminar el proyecto permanentemente.
+
+---
+
+### 9. Casos de Uso y Escenarios de Operación
+
+#### Escenario A: Lanzamiento de un Parche de Balance
+El diseñador del juego filtra el feed por "Balance" y "Últimas 24h" para ver si los cambios en el daño de una habilidad están siendo bien recibidos o si han generado una nueva ola de quejas.
+
+#### Escenario B: Crisis de Servidores
+El equipo técnico filtra por "Rendimiento" y activa el **"Modo Foco"**. Al ver los mensajes de Discord en tiempo real, identifican un patrón de desconexiones en una región geográfica específica antes de que los reportes oficiales lleguen al soporte.
+
+#### Escenario C: Entrenamiento de IA para un nuevo DLC
+Durante la primera semana de un DLC, el equipo de QA dedica 15 minutos diarios a la cola de **Revisión Humana** para asegurar que los nuevos términos y nombres de personajes del DLC sean clasificados correctamente por el sistema.
+
+---
+
+### 10. Glosario y Apéndices
+
+*   **Chunk:** Unidad mínima de texto con significado independiente extraída de un mensaje largo.
+*   **Confianza (Score):** Valor de 0 a 1 que indica la probabilidad de acierto de la IA.
+*   **Low Confidence (LC):** Mensajes con un score inferior a 0.7 que requieren intervención humana.
+*   **Scraper:** Proceso automatizado encargado de extraer datos de las APIs externas.
+
+---
+
+**Lobby Logic v2.1.0**  
+*Impulsando el desarrollo de videojuegos a través de la escucha activa.*
