@@ -103,7 +103,7 @@ function ChunkDetail({ messageId }: { messageId: string }) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {Array.from({ length: 2 }).map((_, i) => (
-          <div key={i} className="skeleton" style={{ height: 80, borderRadius: 'var(--rounded-md)' }} />
+          <div key={'skel-' + i} className="skeleton" style={{ height: 80, borderRadius: 'var(--rounded-md)' }} />
         ))}
       </div>
     )
@@ -389,7 +389,7 @@ export default function ReviewPage() {
             {!messages ? (
               <div style={{ padding: 'var(--space-lg)' }}>
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} style={{ marginBottom: 'var(--space-sm)' }}>
+                  <div key={'skel-' + i} style={{ marginBottom: 'var(--space-sm)' }}>
                     <div className="skeleton" style={{ height: 60, borderRadius: 'var(--rounded-md)' }} />
                   </div>
                 ))}

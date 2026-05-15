@@ -80,7 +80,7 @@ function SourcePill({
       alignItems: 'center',
       gap: 4,
       fontFamily: 'var(--font-mono)',
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: 700,
       letterSpacing: '0.8px',
       textTransform: 'uppercase',
@@ -106,7 +106,7 @@ function MetricCell({
       borderRadius: 'var(--rounded-md)',
       padding: 'var(--space-sm)',
     }}>
-      <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10, marginBottom: 4 }}>
+      <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 12, marginBottom: 4 }}>
         {label}
       </p>
       {loading ? (
@@ -174,7 +174,7 @@ function GameCard({ game, gameStats }: { game: Game; gameStats?: any }) {
             flexShrink: 0,
           }} />
           <span className="text-eyebrow" style={{
-            fontSize: 10,
+            fontSize: 12,
             color: game.active ? 'var(--color-success)' : 'var(--color-muted-soft)',
           }}>
             {game.active ? t('active') : t('paused')}
@@ -207,7 +207,7 @@ function GameCard({ game, gameStats }: { game: Game; gameStats?: any }) {
         <SourcePill icon={<IconReddit />} label="Reddit" active={game.reddit_enabled} />
         <SourcePill icon={<IconDiscord />} label="Discord" active={game.discord_enabled} />
         {!game.steam_enabled && !game.reddit_enabled && !game.discord_enabled && (
-          <span className="text-eyebrow" style={{ color: 'var(--color-muted-soft)', fontSize: 10 }}>
+          <span className="text-eyebrow" style={{ color: 'var(--color-muted-soft)', fontSize: 12 }}>
             {t('no_active_sources')}
           </span>
         )}
@@ -222,11 +222,11 @@ function GameCard({ game, gameStats }: { game: Game; gameStats?: any }) {
         paddingTop: 'var(--space-sm)',
         marginTop: 'auto',
       }}>
-        <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
+        <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 12 }}>
           {t('last_updated')} {lastActivity}
         </span>
         <span style={{ color: 'var(--color-primary)', display: 'flex', alignItems: 'center', gap: 3 }}>
-          <span className="text-eyebrow" style={{ fontSize: 10 }}>{t('view')}</span>
+          <span className="text-eyebrow" style={{ fontSize: 12 }}>{t('view')}</span>
           <IconArrow size={12} />
         </span>
       </div>
@@ -379,7 +379,7 @@ export default function DashboardPageClient({ initialGames, userName }: Dashboar
       {/* Header de página */}
       <div className="dashboard-header">
         <div>
-          <p className="text-eyebrow" style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-xs)' }}>
+          <p suppressHydrationWarning className="text-eyebrow" style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-xs)' }}>
             {new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
           <h1 className="text-display-md" style={{ color: 'var(--color-ink)' }}>
@@ -429,7 +429,7 @@ export default function DashboardPageClient({ initialGames, userName }: Dashboar
       >
         {isLoading ? (
           // Skeletons mientras carga
-          Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)
+          Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={'skel-' + i} />)
         ) : games && games.length > 0 ? (
           games.map((game: any) => (
             <motion.div 
@@ -462,7 +462,7 @@ export default function DashboardPageClient({ initialGames, userName }: Dashboar
             backgroundColor: 'var(--color-success)',
             animation: 'pulse 2s ease infinite',
           }} />
-          <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
+          <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 12 }}>
             Datos en tiempo real · WebSocket activo
           </span>
         </div>
