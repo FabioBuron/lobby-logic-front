@@ -8,71 +8,69 @@
 
 ### 1. Arquitectura del Sistema
 
-Lobby Logic sigue una arquitectura reactiva y desacoplada, donde el frontend y el backend se comunican en tiempo real mediante WebSockets (vía Convex).
+Lobby Logic opera bajo un modelo de arquitectura distribuida y reactiva. El sistema se divide en tres capas principales que colaboran de forma asíncrona:
 
-*   **Frontend (Next.js):** Se encarga de la visualización y la lógica de cliente. Utiliza componentes de servidor para el SEO y componentes de cliente para la interactividad rica.
-*   **Backend (Convex):** Actúa como base de datos reactiva y servidor de funciones. Gestiona la consistencia, búsquedas vectoriales y el motor de alertas.
-*   **Pipeline de Datos (Ingesta):** Los scrapers externos envían datos mediante una acción HTTP segura (`/ingest`).
-
----
-
-### 2. Estructura de Datos (Schema)
-
-El archivo `convex/schema.ts` es la fuente de verdad del modelo de datos.
-
-#### 2.1. Modelo de Mensajería (N:N y 1:N)
-*   **`messages`**: Nodo central que agrupa el feedback. Incluye metadatos específicos por fuente (Steam, Reddit, Discord) y campos para la revisión humana (`human_labels`).
-*   **`chunks`**: Divisiones oracionales de cada mensaje. Almacenan el **vector de 768 dimensiones** necesario para la búsqueda semántica.
-*   **Indices Clave**:
-    *   `by_source`: Evita duplicados al insertar mensajes.
-    *   `by_game_timestamp`: Permite ordenación cronológica eficiente.
-    *   `by_low_confidence`: Gestiona la cola de revisión humana.
-
-#### 2.2. Modelo de Alertas
-*   **`alerts`**: Configuración de disparadores (Semánticos o de Volumen).
-*   **`notifications`**: Registro de disparos exitosos, vinculado al usuario (`owner_id`).
+1.  **Capa de Presentación (Next.js 16):** Gestiona la interfaz de usuario y actúa como orquestador de APIs. Utiliza **Server Actions** y **Edge Functions** para tareas ligeras y una capa de API local para procesos de orquestación complejos (como la creación de juegos o búsquedas vectoriales).
+2.  **Capa de Datos y Lógica (Convex):** Funciona como un backend reactivo. No solo persiste datos, sino que ejecuta lógica de negocio mediante **Mutations**, **Queries** y **Actions**. Implementa el motor de búsqueda vectorial nativo.
+3.  **Capa de Ingesta (Scrapers Externos):** Microservicios en Python que monitorizan Steam, Reddit y Discord, enviando batches de datos al endpoint de ingesta de Convex.
 
 ---
 
-### 3. Backend: Lógica de Negocio (Convex)
+### 2. Ciclo de Vida del Feedback (Pipeline Técnico)
 
-#### 3.1. Ingesta de Datos (`convex/http.ts`)
-El endpoint `/ingest` recibe batches de datos. Su flujo es:
-1.  **Deduplicación**: Verifica si el mensaje ya existe por `source_id`.
-2.  **Inserción**: Guarda el mensaje y sus fragmentos (*chunks*).
-3.  **Evaluación**: Dispara `checkAlertsInternal` para procesar alertas en segundo plano.
+#### 2.1. Ingesta y Deduplicación (`convex/http.ts`)
+Los datos entran a través del endpoint `/ingest`. Para garantizar la integridad y evitar duplicados (especialmente común en scrapers de Reddit y Discord), el sistema realiza una comprobación basada en el índice `by_source` (`source_type` + `source_id`).
 
-#### 3.2. Motor de Alertas (`convex/alerts.ts`)
-Implementa dos lógicas críticas:
-*   **Similitud Semántica**: Calcula la **similitud coseno** entre el vector de la alerta y los vectores de los nuevos mensajes entrantes.
-*   **Control de Volumen**: Realiza conteos temporales en ventanas de 1 hora.
-*   **Cooldown**: Evita el spam de notificaciones limitando disparos a una vez por hora por alerta.
-
-#### 3.3. Consultas del Feed (`convex/messages.ts`)
-Optimizado para rendimiento:
-*   Utiliza `paginate()` de Convex para carga bajo demanda.
-*   Implementa un filtrado híbrido: los filtros principales (juego, fuente) usan índices, mientras que los secundarios (tiempo, confianza) se aplican sobre el set resultante para mantener la latencia baja.
+#### 2.2. Segmentación y Clasificación
+Un mensaje original se descompone en **Chunks**. Cada chunk es una unidad mínima de significado que hereda los metadatos del mensaje padre pero posee su propio vector de embedding (768 dimensiones) y sus propias etiquetas de clasificación generadas por el modelo mmBERT.
 
 ---
 
-### 4. Búsqueda Vectorial (`convex/search.ts`)
+### 3. Motor de Búsqueda Semántica
 
-La búsqueda semántica utiliza `ctx.vectorSearch`. Este motor compara la consulta del usuario con los miles de *chunks* almacenados. El sistema devuelve los fragmentos con mayor similitud, permitiendo encontrar feedback relevante aunque las palabras exactas no coincidan.
+La búsqueda no es léxica, sino vectorial. El flujo técnico es:
+
+1.  **Gateway (`api/search/route.ts`):** 
+    *   Aplica **Rate Limiting** (30 peticiones por minuto por usuario) para proteger el motor.
+    *   Solicita un token de acceso a Clerk con la plantilla `convex`.
+    *   Llama al microservicio de embedding para convertir la consulta de texto del usuario en un vector numérico.
+2.  **Vector Action (`convex/search.ts`):**
+    *   Ejecuta `ctx.vectorSearch` sobre la tabla `chunks`.
+    *   Filtra los resultados por `game_id` para asegurar el aislamiento entre proyectos.
+    *   Reconstruye el contexto del mensaje uniendo los chunks encontrados con sus mensajes padres mediante `internalQuery`.
 
 ---
 
-### 5. Frontend y UX
+### 4. Gestión de Proyectos y Onboarding
 
-*   **Estado Optimista**: Uso de `useOptimistic` en formularios de configuración para dar feedback instantáneo al usuario mientras el servidor procesa.
-*   **I18n Dinámico**: `src/lib/i18n/` gestiona las traducciones. El cambio de idioma es reactivo y no requiere refrescar la página.
-*   **Componentes de Análisis**: `HighlightedText.tsx` resalta visualmente los *chunks* dentro del texto original basándose en las etiquetas de la IA.
+#### 4.1. Orquestación de Creación (`api/games/route.ts`)
+Al añadir un juego, el sistema realiza una "danza" de APIs:
+1.  **Validación:** Uso de `Zod` (`gameSchema`) para asegurar que los IDs de Steam y nombres de Subreddits son válidos.
+2.  **Persistencia en Convex:** Creación del registro y generación de un `numeric_id` secuencial (mediante una tabla de contadores atómica).
+3.  **Sincronización de Scrapers:** Realiza llamadas HTTP a los microservicios de Steam y Reddit para dar de alta la nueva tarea de monitorización.
+
+#### 4.2. Borrado Seguro y Recursivo (`convex/games.ts`)
+Debido a los límites de operaciones por transacción en Convex (8192 ops), el borrado de un juego con miles de mensajes no puede ser atómico.
+*   El sistema utiliza un **Scheduler** para ejecutar la función `cleanupGameData`.
+*   Esta función borra datos en lotes (100 notificaciones, 50 mensajes y sus chunks) y se reagenda a sí misma recursivamente hasta que el proyecto queda totalmente eliminado de la base de datos.
 
 ---
 
-### 6. Seguridad y Despliegue
+### 5. Seguridad y Autenticación
 
-*   **Autenticación**: Clerk gestiona las sesiones. Todas las funciones de Convex validan el `userId` mediante `ctx.auth.getUserIdentity()`.
-*   **Claves de API**: La ingesta de datos requiere una cabecera `x-api-key` validada contra variables de entorno del sistema.
+*   **Identidad:** Clerk es la fuente de verdad. El `userId` (subject) se propaga a Convex para validar el *ownership* de cada registro.
+*   **Aislamiento:** Todas las queries importantes incluyen un filtro obligatorio por el ID del usuario autenticado.
+*   **Comunicación entre Servicios:** Las llamadas entre Next.js y los scrapers o el motor de búsqueda están protegidas mediante un `API_SECRET` compartido y validación de cabeceras `x-api-key`.
+
+---
+
+### 6. Esquema de Base de Datos (Tablas Clave)
+
+*   **`games`**: Configuración, slugs únicos y estado de monitorización.
+*   **`messages`**: Metadatos de la fuente (Steam AppID, Subreddit, Discord Guild).
+*   **`chunks`**: El corazón del análisis. Contiene el vector `embedding` y los `confidence_scores`.
+*   **`alerts`**: Definición de umbrales semánticos y de volumen.
+*   **`notifications`**: Log reactivo de eventos disparados.
 
 ---
 *Lobby Logic Technical Reference — 2026*
