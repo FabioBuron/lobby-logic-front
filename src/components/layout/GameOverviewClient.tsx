@@ -1,0 +1,577 @@
+'use client'
+
+import { useState, useMemo } from 'react'
+import { useQuery, usePaginatedQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
+import { useParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { formatDistanceToNow } from 'date-fns'
+import { es } from 'date-fns/locale'
+import { translateLabel } from '@/lib/labels'
+
+// ─── Constantes ───────────────────────────────────────────────────────────────
+
+const LABELS = ['Bug', 'Balance', 'Crítica', 'Sugerencia', 'Aprecio', 'Rendimiento'] as const
+type Label = typeof LABELS[number]
+
+const SOURCE_LABELS: Record<string, string> = {
+  discord: 'Discord',
+  steam:   'Steam',
+  reddit:  'Reddit',
+}
+
+const LABEL_COLORS: Record<string, string> = {
+  Bug: '#c64545', Balance: '#d4a017', Crítica: '#6c6a64',
+  Sugerencia: '#5db8a6', Aprecio: '#5db872', Rendimiento: '#cc785c',
+  // Fallbacks
+  Criticism: '#6c6a64', Suggestion: '#5db8a6', Appreciation: '#5db872', Performance: '#cc785c',
+}
+
+const PERIOD_OPTIONS = [
+  { label: '24h', ms: 24 * 60 * 60 * 1000 },
+  { label: '7d',  ms: 7 * 24 * 60 * 60 * 1000 },
+  { label: '30d', ms: 30 * 24 * 60 * 60 * 1000 },
+]
+
+// ─── Icons ────────────────────────────────────────────────────────────────────
+
+function IconArrow({ size = 12 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 12 12" fill="none">
+      <path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  )
+}
+
+function IconPulse({ size = 8 }: { size?: number }) {
+  return (
+    <span style={{
+      display: 'inline-block',
+      width: size, height: size, borderRadius: '50%',
+      backgroundColor: 'var(--color-success)',
+      animation: 'pulse 2s ease infinite',
+    }} />
+  )
+}
+
+// ─── Sub-componentes ──────────────────────────────────────────────────────────
+
+function PeriodSelector({
+  value, onChange,
+}: { value: number; onChange: (ms: number) => void }) {
+  return (
+    <div style={{
+      display: 'flex',
+      border: '1px solid var(--color-hairline)',
+      borderRadius: 'var(--rounded-md)',
+      overflow: 'hidden',
+    }}>
+      {PERIOD_OPTIONS.map(opt => (
+        <button
+          key={opt.label}
+          onClick={() => onChange(opt.ms)}
+          style={{
+            padding: '5px 12px',
+            fontFamily: 'var(--font-mono)',
+            fontSize: 12,
+            fontWeight: 600,
+            textTransform: 'uppercase',
+            letterSpacing: '0.8px',
+            border: 'none',
+            cursor: 'pointer',
+            backgroundColor: value === opt.ms ? 'var(--color-ink)' : 'transparent',
+            color: value === opt.ms ? 'var(--color-on-dark)' : 'var(--color-muted)',
+            transition: 'background-color var(--transition-fast), color var(--transition-fast)',
+          }}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function KpiCard({
+  label, value, sub, highlight, dark, color,
+}: {
+  label: string
+  value: string | React.ReactNode
+  sub?: string
+  highlight?: boolean
+  dark?: boolean
+  color?: string
+}) {
+  return (
+    <div style={{
+      backgroundColor: color ? `${color}0D` : dark ? 'var(--color-surface-dark)' : 'var(--color-surface-card)',
+      border: '1px solid var(--color-hairline)',
+      borderRadius: 'var(--rounded-lg)',
+      padding: 'var(--space-lg)',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 'var(--space-sm)',
+    }}>
+      <p className="text-eyebrow" style={{
+        color: dark ? 'var(--color-on-dark-soft)' : 'var(--color-muted)',
+        fontSize: 10,
+      }}>
+        {label}
+      </p>
+      <div className="text-display-sm" style={{
+        color: highlight
+          ? 'var(--color-warning)'
+          : dark
+            ? 'var(--color-on-dark)'
+            : 'var(--color-ink)',
+        fontFamily: 'var(--font-mono)',
+        fontWeight: 600,
+        fontSize: 28,
+      }}>
+        {value}
+      </div>
+      {sub && (
+        <p className="text-eyebrow" style={{
+          color: dark ? 'var(--color-on-dark-soft)' : 'var(--color-muted)',
+          fontSize: 10,
+        }}>
+          {sub}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function SkeletonKpi() {
+  return (
+    <div style={{
+      backgroundColor: 'var(--color-surface-card)',
+      border: '1px solid var(--color-hairline)',
+      borderRadius: 'var(--rounded-lg)',
+      padding: 'var(--space-lg)',
+      display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)',
+    }}>
+      <div className="skeleton" style={{ height: 12, width: 80 }} />
+      <div className="skeleton" style={{ height: 32, width: 100 }} />
+      <div className="skeleton" style={{ height: 10, width: 60 }} />
+    </div>
+  )
+}
+
+// ─── Tooltip custom para Recharts ─────────────────────────────────────────────
+
+function CustomTooltip({ active, payload }: any) {
+  if (!active || !payload?.length) return null
+  const d = payload[0].payload
+  return (
+    <div style={{
+      backgroundColor: 'var(--color-surface-dark)',
+      border: '1px solid var(--color-surface-dark-elevated)',
+      borderRadius: 'var(--rounded-md)',
+      padding: '8px 12px',
+    }}>
+      <p className="text-eyebrow" style={{ color: 'var(--color-on-dark-soft)', fontSize: 10, marginBottom: 3 }}>
+        {d.label}
+      </p>
+      <p style={{
+        fontFamily: 'var(--font-mono)', fontSize: 16, fontWeight: 700,
+        color: 'var(--color-on-dark)',
+      }}>
+        {d.count} <span style={{ fontSize: 12, color: 'var(--color-on-dark-soft)' }}>chunks</span>
+      </p>
+      <p style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: d.color, marginTop: 2 }}>
+        {d.pct}%
+      </p>
+    </div>
+  )
+}
+
+// ─── Página principal ─────────────────────────────────────────────────────────
+
+export default function GameOverviewClient() {
+  const params = useParams()
+  const { push } = useRouter()
+  const gameId = params.gameId as string
+
+  const [periodMs, setPeriodMs] = useState(7 * 24 * 60 * 60 * 1000)
+
+  // Queries
+  const games   = useQuery(api.games.listGames)
+  const game    = games?.find(g => g._id === gameId)
+  const sinceMs = useMemo(() => Date.now() - periodMs, [periodMs])
+
+  const stats = useQuery(
+    api.messages.messageStats,
+    game ? { game_id: game.numeric_id, since_ms: sinceMs } : 'skip'
+  )
+
+  const { results: recentMessageResults, status: recentStatus } = usePaginatedQuery(
+  api.messages.listMessages,
+  game ? { game_id: game.numeric_id, since_ms: sinceMs } : 'skip',
+  { initialNumItems: 10 }
+  )
+  const recentMessages = recentStatus === 'LoadingFirstPage'
+  ? undefined
+  : { items: recentMessageResults ?? [] }
+
+  const alerts = useQuery(
+    api.alerts.listAlerts,
+    game ? { game_id: game.numeric_id } : 'skip'
+  )
+
+  const rawLabelData = useQuery(
+    api.messages.labelStats,
+    game ? { game_id: game.numeric_id, since_ms: sinceMs } : 'skip'
+  )
+
+  const labelData = useMemo(() => {
+    if (!rawLabelData) return []
+    return rawLabelData.map(d => {
+      const translated = translateLabel(d.label)
+      return {
+        ...d,
+        label: translated,
+        color: LABEL_COLORS[translated] || LABEL_COLORS[d.label] || 'var(--color-muted)'
+      }
+    })
+  }, [rawLabelData])
+
+  const isLoading = !stats
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xl)' }}>
+
+      {/* ── Selector de período ── */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <PeriodSelector value={periodMs} onChange={setPeriodMs} />
+      </div>
+
+      {/* ── KPIs ── */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+        gap: 'var(--space-md)',
+      }}>
+        {isLoading ? (
+          Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={'skel-' + i} />)
+        ) : (
+          <>
+            <KpiCard
+              label={`Mensajes · ${PERIOD_OPTIONS.find(p => p.ms === periodMs)?.label}`}
+              value={stats!.total.toLocaleString('es')}
+              sub="Total en el período"
+            />
+            <KpiCard
+              label="Discord"
+              value={stats!.by_source.discord.toLocaleString('es')}
+              sub="Mensajes de Discord"
+              color="#5865f2"
+            />
+            <KpiCard
+              label="Steam"
+              value={stats!.by_source.steam.toLocaleString('es')}
+              sub="Reviews de Steam"
+              color="#1a9fff"
+            />
+            <KpiCard
+              label="Reddit"
+              value={stats!.by_source.reddit.toLocaleString('es')}
+              sub="Posts y comentarios"
+              color="#e05a1a"
+            />
+            <KpiCard
+              label="Revisión pendiente"
+              value={stats!.low_confidence.toLocaleString('es')}
+              sub="Clasificación incierta"
+              highlight={stats!.low_confidence > 0}
+            />
+          </>
+        )}
+      </div>
+
+      {/* ── Fila: gráfico + feed reciente ── */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: '1fr 380px',
+        gap: 'var(--space-lg)',
+        alignItems: 'start',
+      }}>
+
+        {/* Gráfico de etiquetas */}
+        <div style={{
+          backgroundColor: 'var(--color-canvas)',
+          border: '1px solid var(--color-hairline)',
+          borderRadius: 'var(--rounded-lg)',
+          overflow: 'hidden',
+        }}>
+          <div style={{
+            padding: 'var(--space-md) var(--space-lg)',
+            borderBottom: '1px solid var(--color-hairline)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}>
+            <p className="text-eyebrow" style={{ color: 'var(--color-muted)' }}>
+              Distribución de etiquetas
+            </p>
+            <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
+              Sobre chunks del período
+            </p>
+          </div>
+
+          <div style={{ padding: 'var(--space-lg)' }}>
+            {!recentMessages ? (
+              <div style={{ height: 280, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div className="skeleton" style={{ height: '100%', width: '100%', borderRadius: 'var(--rounded-md)' }} />
+              </div>
+            ) : labelData.length === 0 ? (
+              <div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span className="text-body-sm" style={{ color: 'var(--color-muted)' }}>No hay datos suficientes para mostrar la distribución.</span>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+                {labelData.map(entry => (
+                  <div key={entry.label} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)' }}>
+                    <div style={{ width: 90, textAlign: 'right', fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--color-body)', fontWeight: 600 }}>
+                      {entry.label}
+                    </div>
+                    <div style={{ flex: 1, height: 24, backgroundColor: 'var(--color-hairline-soft)', borderRadius: 'var(--rounded-sm)', overflow: 'hidden' }}>
+                      <div style={{
+                        width: `${entry.pct}%`,
+                        backgroundColor: entry.color,
+                        opacity: 0.85,
+                        height: '100%',
+                        transition: 'width 0.5s ease-out'
+                      }} />
+                    </div>
+                    <div style={{ width: 40, fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--color-muted)', textAlign: 'right' }}>
+                      {entry.count}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Feed reciente */}
+        <div style={{
+          backgroundColor: 'var(--color-surface-dark)',
+          border: '1px solid var(--color-hairline)',
+          borderRadius: 'var(--rounded-lg)',
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+        }}>
+          {/* Header */}
+          <div style={{
+            padding: 'var(--space-md) var(--space-lg)',
+            borderBottom: '1px solid rgba(255,255,255,0.06)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}>
+            <p className="text-eyebrow" style={{ color: 'var(--color-on-dark-soft)' }}>
+              Actividad reciente
+            </p>
+            <IconPulse />
+          </div>
+
+          {/* Lista */}
+          <div style={{ flex: 1, overflowY: 'auto', maxHeight: 320 }}>
+            {!recentMessages ? (
+              <div style={{ padding: 'var(--space-lg)' }}>
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} style={{ marginBottom: 'var(--space-md)' }}>
+                    <div className="skeleton" style={{ height: 12, width: '70%', marginBottom: 6 }} />
+                    <div className="skeleton" style={{ height: 10, width: '45%' }} />
+                  </div>
+                ))}
+              </div>
+            ) : recentMessages.items.length === 0 ? (
+              <div style={{ padding: 'var(--space-xl)', textAlign: 'center' }}>
+                <p className="text-body-sm" style={{ color: 'var(--color-on-dark-soft)' }}>
+                  Sin mensajes en el período
+                </p>
+              </div>
+            ) : (
+              recentMessages.items.map(msg => {
+                const color = msg.source_type === 'discord' ? '#5865f2'
+                            : msg.source_type === 'steam'   ? '#1a9fff'
+                            : '#e05a1a'
+                return (
+                  <div
+                    key={msg._id}
+                    style={{
+                      padding: 'var(--space-sm) var(--space-lg)',
+                      borderBottom: '1px solid rgba(255,255,255,0.04)',
+                      borderLeft: `4px solid ${color}`,
+                      backgroundColor: `${color}08`,
+                      cursor: 'pointer',
+                      transition: 'all var(--transition-fast)',
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.backgroundColor = `${color}15`
+                      e.currentTarget.style.paddingLeft = 'calc(var(--space-lg) + 2px)'
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.backgroundColor = `${color}08`
+                      e.currentTarget.style.paddingLeft = 'var(--space-lg)'
+                    }}
+                    onClick={() => push(`/games/${gameId}/feed`)}
+                  >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
+                    <span className="text-eyebrow" style={{
+                      color: msg.source_type === 'discord' ? '#5865f2'
+                           : msg.source_type === 'steam'   ? '#1a9fff'
+                           : '#e05a1a',
+                      fontSize: 10,
+                    }}>
+                      {SOURCE_LABELS[msg.source_type] ?? msg.source_type}
+                    </span>
+                    <span className="text-eyebrow" style={{ color: 'var(--color-on-dark-soft)', fontSize: 10 }}>
+                      {formatDistanceToNow(new Date(msg.timestamp * 1000), { addSuffix: true, locale: es })}
+                    </span>
+                  </div>
+                  <p style={{
+                    fontFamily: 'var(--font-sans)',
+                    fontSize: 12,
+                    color: 'var(--color-on-dark)',
+                    lineHeight: 1.4,
+                    overflow: 'hidden',
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                  }}>
+                    {msg.text}
+                  </p>
+                  {msg.low_confidence && (
+                    <span className="badge badge-warning" style={{ marginTop: 4, fontSize: 9 }}>
+                      Revisión pendiente
+                    </span>
+                  )}
+                </div>
+              )
+            })
+            )}
+          </div>
+
+          {/* Footer */}
+          <div style={{
+            padding: 'var(--space-sm) var(--space-lg)',
+            borderTop: '1px solid rgba(255,255,255,0.06)',
+          }}>
+            <Link
+              href={`/games/${gameId}/feed`}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 4,
+                fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600,
+                textTransform: 'uppercase', letterSpacing: '0.8px',
+                color: 'var(--color-primary)', textDecoration: 'none',
+              }}
+            >
+              Ver todos los mensajes <IconArrow />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Alertas activas ── */}
+      {alerts !== undefined && (
+        <div style={{
+          backgroundColor: 'var(--color-canvas)',
+          border: '1px solid var(--color-hairline)',
+          borderRadius: 'var(--rounded-lg)',
+          overflow: 'hidden',
+        }}>
+          <div style={{
+            padding: 'var(--space-md) var(--space-lg)',
+            borderBottom: '1px solid var(--color-hairline)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}>
+            <p className="text-eyebrow" style={{ color: 'var(--color-muted)' }}>
+              Alertas activas
+            </p>
+            <Link
+              href={`/games/${gameId}/alerts`}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 4,
+                fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 600,
+                textTransform: 'uppercase', letterSpacing: '0.8px',
+                color: 'var(--color-primary)', textDecoration: 'none',
+              }}
+            >
+              Ver todas <IconArrow size={10} />
+            </Link>
+          </div>
+
+          {alerts.length === 0 ? (
+            <div style={{ padding: 'var(--space-xl)', textAlign: 'center' }}>
+              <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>
+                No hay alertas configuradas.{' '}
+                <Link href={`/games/${gameId}/alerts`} style={{ color: 'var(--color-primary)' }}>
+                  Crear primera alerta
+                </Link>
+              </p>
+            </div>
+          ) : (
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+              gap: 1,
+              backgroundColor: 'var(--color-hairline-soft)',
+            }}>
+              {alerts.slice(0, 6).map((alert: any) => (
+                <div
+                  key={alert._id}
+                  style={{
+                    backgroundColor: 'var(--color-canvas)',
+                    padding: 'var(--space-md) var(--space-lg)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 'var(--space-sm)',
+                  }}
+                >
+                  <div style={{
+                    width: 5, height: 5, borderRadius: '50%', flexShrink: 0,
+                    backgroundColor: alert.active ? 'var(--color-success)' : 'var(--color-muted-soft)',
+                  }} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p className="text-label-sm" style={{
+                      color: 'var(--color-body-strong)',
+                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                    }}>
+                      {alert.name}
+                    </p>
+                    <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10, marginTop: 2 }}>
+                      {alert.type === 'semantic' ? 'Semántica' : 'Volumen'}
+                      {alert.type === 'volume' && alert.label && ` · ${alert.label}`}
+                    </p>
+                  </div>
+                  <span className={`badge ${alert.active ? 'badge-success' : ''}`}
+                    style={!alert.active ? { color: 'var(--color-muted)', backgroundColor: 'var(--color-surface-soft)', borderColor: 'var(--color-hairline)' } : {}}
+                  >
+                    {alert.active ? 'On' : 'Off'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <style>{`
+        @keyframes pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.35; }
+        }
+        @media (max-width: 900px) {
+          .overview-grid {
+            grid-template-columns: 1fr !important;
+          }
+        }
+      `}</style>
+    </div>
+  )
+}

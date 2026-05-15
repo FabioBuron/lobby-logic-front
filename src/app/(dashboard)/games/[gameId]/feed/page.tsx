@@ -127,7 +127,7 @@ function FilterPill({
           : 'transparent',
         color: active ? (color ?? 'var(--color-primary)') : 'var(--color-muted)',
         cursor: 'pointer',
-        transition: 'all var(--transition-fast)',
+        transition: 'background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast)',
       }}
     >
       {icon}
@@ -220,13 +220,13 @@ function ChunksPanel({ messageId }: { messageId: string }) {
               {chunk.labels.map((l: string) => {
                 const tl = translateLabel(l, language)
                 return (
-                  <span key={l} className={`badge badge-${tl.toLowerCase().replace(/á/g, 'a').replace(/é/g, 'e').replace(/í/g, 'i').replace(/ó/g, 'o').replace(/ú/g, 'u')}`} style={{ fontSize: 11 }}>
+                  <span key={l} className={`badge badge-${tl.toLowerCase().replace(/á/g, 'a').replace(/é/g, 'e').replace(/í/g, 'i').replace(/ó/g, 'o').replace(/ú/g, 'u')}`} style={{ fontSize: 12 }}>
                     {tl}
                   </span>
                 )
               })}
               {chunk.cache_hit && (
-                <span className="badge" style={{ fontSize: 11, color: 'var(--color-muted)', backgroundColor: 'var(--color-surface-card)', borderColor: 'var(--color-hairline)' }}>
+                <span className="badge" style={{ fontSize: 12, color: 'var(--color-muted)', backgroundColor: 'var(--color-surface-card)', borderColor: 'var(--color-hairline)' }}>
                   cache
                 </span>
               )}
@@ -241,7 +241,7 @@ function ChunksPanel({ messageId }: { messageId: string }) {
           {/* Barras de confianza */}
           {Object.entries(chunk.confidence_scores).length > 0 && (
             <div style={{ marginTop: 'var(--space-sm)' }}>
-              <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 11, marginBottom: 6 }}>
+              <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 12, marginBottom: 6 }}>
                 {t('chunk_analysis')}
               </p>
               {Object.entries(chunk.confidence_scores)
@@ -262,7 +262,7 @@ function ChunksPanel({ messageId }: { messageId: string }) {
 // ─── Tarjeta de mensaje ───────────────────────────────────────────────────────
 
 function MessageCard({ msg, gameId, activeLabels, autoExpand = false }: { msg: any; gameId: string; activeLabels: string[]; autoExpand?: boolean }) {
-  const router = useRouter()
+  const { push, replace } = useRouter()
   const [expanded, setExpanded] = useState(autoExpand)
   const cardRef = useRef<HTMLElement>(null)
 
@@ -355,26 +355,26 @@ function MessageCard({ msg, gameId, activeLabels, autoExpand = false }: { msg: a
 
             {/* Metadatos Reddit */}
             {msg.source_type === 'reddit' && msg.reddit_type && (
-              <span className="text-eyebrow" style={{ fontSize: 11, color: 'var(--color-muted)' }}>
+              <span className="text-eyebrow" style={{ fontSize: 12, color: 'var(--color-muted)' }}>
                 {msg.reddit_type === 'post' ? 'Publicación' : 'Comentario'}
               </span>
             )}
 
             {/* Low confidence */}
             {msg.low_confidence && (
-              <span className="badge badge-warning" style={{ fontSize: 11 }}>revisión</span>
+              <span className="badge badge-warning" style={{ fontSize: 12 }}>revisión</span>
             )}
 
             {/* Etiquetas de chunks */}
             {msg.labels?.map((label: string) => (
-              <span key={label} className={`badge badge-${label.toLowerCase().replace(/á/g, 'a').replace(/é/g, 'e').replace(/í/g, 'i').replace(/ó/g, 'o').replace(/ú/g, 'u')}`} style={{ fontSize: 11 }}>
+              <span key={label} className={`badge badge-${label.toLowerCase().replace(/á/g, 'a').replace(/é/g, 'e').replace(/í/g, 'i').replace(/ó/g, 'o').replace(/ú/g, 'u')}`} style={{ fontSize: 12 }}>
                 {label}
               </span>
             ))}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
-            <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 11 }}>
+            <span suppressHydrationWarning className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 12 }}>
               {formatDistanceToNow(new Date(msg.timestamp * 1000), { addSuffix: true, locale: es })}
             </span>
             <span style={{ color: 'var(--color-muted)' }}>
@@ -402,7 +402,7 @@ function MessageCard({ msg, gameId, activeLabels, autoExpand = false }: { msg: a
 
         {/* Score Steam */}
         {msg.source_type === 'steam' && msg.hours_played != null && (
-          <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 11 }}>
+          <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 12 }}>
             {msg.hours_played.toLocaleString('es')}h jugadas
           </p>
         )}
@@ -418,12 +418,12 @@ function MessageCard({ msg, gameId, activeLabels, autoExpand = false }: { msg: a
             justifyContent: 'space-between',
             alignItems: 'center',
           }}>
-            <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 11 }}>
+            <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 12 }}>
               Análisis por chunks
             </span>
             {msg.low_confidence && (
               <button
-                onClick={() => router.push(`/games/${gameId}/review`)}
+                onClick={() => push(`/games/${gameId}/review`)}
                 className="btn btn-sm"
                 style={{
                   fontSize: 10, padding: '3px 8px',
@@ -452,7 +452,7 @@ function MessageCard({ msg, gameId, activeLabels, autoExpand = false }: { msg: a
             target="_blank"
             rel="noopener noreferrer"
             className="text-eyebrow"
-            style={{ color: 'var(--color-primary)', fontSize: 11, textDecoration: 'none' }}
+            style={{ color: 'var(--color-primary)', fontSize: 12, textDecoration: 'none' }}
             onClick={e => e.stopPropagation()}
           >
             Ver fuente original ↗
@@ -469,7 +469,7 @@ export default function FeedPage() {
   const params = useParams()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const router = useRouter()
+  const { push, replace } = useRouter()
   const gameId = params.gameId as string
   const [isFocusMode, setIsFocusMode] = useState(false)
 
@@ -706,12 +706,12 @@ export default function FeedPage() {
                   {PERIOD_OPTIONS.map(opt => (
                     <button key={opt.label} onClick={() => changePeriod(opt.ms)} style={{
                       padding: '3px 9px',
-                      fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 600,
+                      fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600,
                       letterSpacing: '0.5px', textTransform: 'uppercase',
                       border: 'none', cursor: 'pointer',
                       backgroundColor: periodMs === opt.ms ? 'var(--color-ink)' : 'transparent',
                       color: periodMs === opt.ms ? 'var(--color-on-dark)' : 'var(--color-muted)',
-                      transition: 'all var(--transition-fast)',
+                      transition: 'background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast)',
                     }}>
                       {opt.label}
                     </button>
@@ -740,7 +740,7 @@ export default function FeedPage() {
                 {activeFilterCount > 0 && (
                   <button onClick={clearFilters} style={{
                     marginLeft: 'auto',
-                    fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 600,
+                    fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600,
                     letterSpacing: '0.8px', textTransform: 'uppercase',
                     color: 'var(--color-muted)',
                     background: 'none', border: 'none', cursor: 'pointer', padding: '2px 0',
@@ -788,7 +788,7 @@ export default function FeedPage() {
       {status === 'LoadingFirstPage' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} style={{
+            <div key={'skel-' + i} style={{
               backgroundColor: 'var(--color-canvas)',
               border: '1px solid var(--color-hairline)',
               borderRadius: 'var(--rounded-lg)',
@@ -861,7 +861,7 @@ export default function FeedPage() {
           textAlign: 'center',
           padding: 'var(--space-sm)',
           color: 'var(--color-muted)',
-          fontSize: 11,
+          fontSize: 12,
           fontFamily: 'var(--font-mono)',
         }}>
           Filtrando en cliente — algunos resultados pueden no aparecer.
