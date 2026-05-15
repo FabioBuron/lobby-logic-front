@@ -15,10 +15,12 @@
 4. **Guía de Inicio Rápido (Onboarding)**
 5. **Dashboard: Inteligencia de Negocio en Tiempo Real**
 6. **Exploración Profunda de Datos (El Feed)**
-7. **Control de Calidad: Revisión Humana y Entrenamiento**
-8. **Configuración Avanzada y Gestión de Proyectos**
-9. **Casos de Uso y Escenarios de Operación**
-10. **Glosario y Apéndices**
+7. **Búsqueda Semántica: Localización por Significado**
+8. **Sistema de Alertas Inteligentes**
+9. **Control de Calidad: Revisión Humana y Entrenamiento**
+10. **Configuración Avanzada y Gestión de Proyectos**
+11. **Casos de Uso y Escenarios de Operación**
+12. **Glosario y Apéndices**
 
 ---
 
@@ -84,14 +86,12 @@ El Feed es la herramienta diaria del Community Manager y del QA Lead. Está dise
 
 #### 6.1. Herramientas de Filtrado
 En la parte superior encontrarás una barra de herramientas persistente:
-*   **Selector de Fuente:** Permite aislar problemas que solo ocurren en una plataforma (ej. quejas de rendimiento solo en Steam).
+*   **Selector de Fuente:** Permite aislar problemas que solo ocurren en una plataforma.
 *   **Filtro por Etiquetas:** Cruza categorías. Por ejemplo, selecciona "Bug" y "Rendimiento" para ver problemas técnicos críticos.
 *   **Ventana Temporal:** Ajusta la visualización desde las últimas 24 horas hasta el histórico completo.
 
 #### 6.2. Anatomía de un Mensaje Analizado
-Cada tarjeta de mensaje es un resumen técnico:
-*   **Metadatos Dinámicos:** Muestra horas jugadas (en Steam), si es un post o comentario (en Reddit) o el canal específico (en Discord).
-*   **Clasificación Automática:** Etiquetas de colores en la cabecera que indican la intención detectada por la IA.
+Cada tarjeta de mensaje es un resumen técnico que incluye metadatos dinámicos y la clasificación automática de la IA mediante etiquetas de colores.
 
 #### 6.3. Desglose por Chunks y Confianza
 Al expandir un mensaje, el sistema muestra su "esqueleto" analítico.
@@ -102,53 +102,73 @@ Aquí puedes ver exactamente qué fragmento del texto activó cada etiqueta y co
 
 ---
 
-### 7. Control de Calidad: Revisión Humana y Entrenamiento
+### 7. Búsqueda Semántica: Localización por Significado
 
-Esta sección es donde el equipo "enseña" al sistema. La IA enviará aquí cualquier mensaje donde la clasificación no sea clara.
+A diferencia de la búsqueda tradicional por palabras clave, Lobby Logic permite buscar por **concepto**. Si buscas "problemas con el inventario", el motor encontrará mensajes que mencionen "la mochila no abre" o "perdí mis ítems al guardar", aunque no usen la palabra exacta "inventario".
 
-**Casos comunes de revisión:**
-*   Sarcasmo o ironía que la IA clasifica erróneamente.
-*   Mensajes en idiomas no soportados completamente.
-*   Nuevos términos de "slang" de la comunidad.
-
-**Acciones en la Cola de Revisión:**
-1.  **Confirmar:** Si la IA acertó pero con dudas, confirmas su elección.
-2.  **Corregir:** Desmarcas las etiquetas erróneas y marcas las correctas.
-3.  **Descartar:** Si el mensaje es "spam" o no contiene feedback útil (Junk).
+**Funcionalidades de búsqueda:**
+*   **Ajuste de Similitud:** Controla qué tan "creativa" o "estricta" debe ser la búsqueda (85% es el estándar recomendado).
+*   **Tags de Búsqueda Rápida:** Atajos personalizables para las dudas más comunes de tu equipo.
+*   **Navegación Directa:** Cada resultado permite saltar directamente al feed para ver el contexto completo del mensaje.
 
 ---
 
-### 8. Configuración Avanzada y Gestión de Proyectos
+### 8. Sistema de Alertas Inteligentes
+
+Lobby Logic te avisa proactivamente de crisis antes de que escalen. Puedes configurar dos tipos de disparadores:
+
+#### 8.1. Alertas Semánticas (Vigilancia de Conceptos)
+Permiten vigilar una frase o concepto específico. Ejemplo: "el juego se crashea al iniciar". El sistema monitorizará todos los canales y te notificará si entra feedback similar, aunque no use las mismas palabras.
+
+#### 8.2. Alertas de Volumen (Detección de Anomalías)
+Configura umbrales numéricos. Ejemplo: "Avisarme si entran más de 10 mensajes de la etiqueta 'Bug' en menos de una hora". Es ideal para detectar caídas de servidores o errores en parches recién lanzados.
+
+#### 8.3. Historial de Notificaciones
+Todas las alertas disparadas se guardan en un historial accesible, permitiendo auditar cuándo empezaron los problemas y qué mensajes específicos los causaron.
+
+---
+
+### 9. Control de Calidad: Revisión Humana y Entrenamiento
+
+Esta sección es donde el equipo "enseña" al sistema. La IA enviará aquí cualquier mensaje donde la clasificación no sea clara.
+
+**Acciones en la Cola de Revisión:**
+1.  **Confirmar:** Si la IA acertó pero con dudas.
+2.  **Corregir:** Ajustar manualmente las etiquetas.
+3.  **Descartar:** Si el mensaje es "spam" o no contiene feedback útil.
+
+---
+
+### 10. Configuración Avanzada y Gestión de Proyectos
 
 Dentro de los ajustes de cada juego, puedes realizar tareas de mantenimiento críticas:
 
 ![Ajustes del Juego](./screenshots/game_settings.png)
 
-*   **Programación del Scraper:** Ajusta la hora de inicio de las tareas automáticas. El sistema calcula automáticamente las próximas ejecuciones cada 8 horas.
-*   **Gestión de Fuentes:** Activa o desactiva plataformas individualmente sin borrar el historial.
-*   **Zona de Peligro:** Permite pausar la monitorización durante períodos de mantenimiento o eliminar el proyecto permanentemente.
+*   **Programación del Scraper:** Ajusta la hora de inicio de las tareas automáticas (ciclos de 8 horas).
+*   **Gestión de Fuentes:** Activa o desactiva plataformas individualmente.
+*   **Zona de Peligro:** Pausa la monitorización o elimina el proyecto permanentemente.
 
 ---
 
-### 9. Casos de Uso y Escenarios de Operación
+### 11. Casos de Uso y Escenarios de Operación
 
 #### Escenario A: Lanzamiento de un Parche de Balance
-El diseñador del juego filtra el feed por "Balance" y "Últimas 24h" para ver si los cambios en el daño de una habilidad están siendo bien recibidos o si han generado una nueva ola de quejas.
+El diseñador del juego filtra el feed por "Balance" y "Últimas 24h" para evaluar la recepción de los cambios.
 
 #### Escenario B: Crisis de Servidores
-El equipo técnico filtra por "Rendimiento" y activa el **"Modo Foco"**. Al ver los mensajes de Discord en tiempo real, identifican un patrón de desconexiones en una región geográfica específica antes de que los reportes oficiales lleguen al soporte.
+El equipo técnico filtra por "Rendimiento" y activa el **"Modo Foco"** para identificar patrones de desconexión en tiempo real.
 
-#### Escenario C: Entrenamiento de IA para un nuevo DLC
-Durante la primera semana de un DLC, el equipo de QA dedica 15 minutos diarios a la cola de **Revisión Humana** para asegurar que los nuevos términos y nombres de personajes del DLC sean clasificados correctamente por el sistema.
+#### Escenario C: Vigilancia de Temas Sensibles
+Configura una Alerta Semántica para "monetización" o "pay to win" para recibir notificaciones inmediatas si la comunidad empieza a mostrar descontento con la economía del juego.
 
 ---
 
-### 10. Glosario y Apéndices
+### 12. Glosario y Apéndices
 
-*   **Chunk:** Unidad mínima de texto con significado independiente extraída de un mensaje largo.
-*   **Confianza (Score):** Valor de 0 a 1 que indica la probabilidad de acierto de la IA.
-*   **Low Confidence (LC):** Mensajes con un score inferior a 0.7 que requieren intervención humana.
-*   **Scraper:** Proceso automatizado encargado de extraer datos de las APIs externas.
+*   **Chunk:** Unidad mínima de texto con significado independiente.
+*   **Similitud Coseno:** Medida matemática que usa el buscador para determinar qué tan parecidos son dos conceptos en un espacio vectorial.
+*   **Vector (Embedding):** Representación numérica de una frase que captura su significado semántico.
 
 ---
 
