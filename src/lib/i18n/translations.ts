@@ -56,6 +56,14 @@ export const TRANSLATIONS = {
     total: 'en total',
     filtering_client: 'Filtrando en cliente — algunos resultados pueden no aparecer.',
     
+    // Settings
+    account_settings: 'Ajustes de cuenta',
+    global_settings: 'Configuración Global',
+    interface_language: 'Idioma de la Interfaz',
+    language_description: 'Selecciona el idioma que prefieres para navegar por Lobby Logic.',
+    user_profile: 'Perfil de Usuario',
+    profile_description: 'Gestiona tu información personal, correos y seguridad.',
+    
     // Game Overview / Dashboard
     overview: 'Resumen',
     active: 'Activo',
@@ -144,6 +152,14 @@ export const TRANSLATIONS = {
     all_messages_loaded: 'All messages loaded',
     total: 'total',
     filtering_client: 'Filtering in client — some results might not appear.',
+    
+    // Settings
+    account_settings: 'Account Settings',
+    global_settings: 'Global Settings',
+    interface_language: 'Interface Language',
+    language_description: 'Select your preferred language for navigating Lobby Logic.',
+    user_profile: 'User Profile',
+    profile_description: 'Manage your personal information, email addresses, and security.',
     
     // Game Overview / Dashboard
     overview: 'Overview',
