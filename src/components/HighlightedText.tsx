@@ -4,59 +4,63 @@ import { useQuery } from 'convex/react'
 import { api } from '@/convex/_generated/api'
 import { useMemo } from 'react'
 import { translateLabel, isLowConfidence } from '@/lib/labels'
+import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
 const LABEL_COLORS: Record<string, string> = {
   Bug: 'rgba(198, 69, 69, 0.15)',
   Balance: 'rgba(212, 160, 23, 0.15)',
-  Crítica: 'rgba(110, 102, 94, 0.15)',
-  Sugerencia: 'rgba(93, 184, 166, 0.15)',
-  Aprecio: 'rgba(93, 184, 114, 0.15)',
+  Crítica: 'rgba(108, 106, 100, 0.15)',
+  Criticism: 'rgba(108, 106, 100, 0.15)',
+  Sugerencia: 'rgba(16, 124, 112, 0.15)',
+  Suggestion: 'rgba(16, 124, 112, 0.15)',
+  Aprecio: 'rgba(34, 139, 34, 0.15)',
+  Appreciation: 'rgba(34, 139, 34, 0.15)',
   Rendimiento: 'rgba(204, 120, 92, 0.15)',
-  // Fallbacks para claves en inglés del backend
-  Criticism: 'rgba(110, 102, 94, 0.15)',
-  Suggestion: 'rgba(93, 184, 166, 0.15)',
-  Appreciation: 'rgba(93, 184, 114, 0.15)',
   Performance: 'rgba(204, 120, 92, 0.15)',
 }
 
 const LABEL_TEXT_COLORS: Record<string, string> = {
   Bug: '#c64545',
-  Balance: '#b8880f',
+  Balance: '#a67d0a',
   Crítica: '#6c6a64',
-  Sugerencia: '#3a9a88',
-  Aprecio: '#3d9957',
-  Rendimiento: '#a9583e',
-  // Fallbacks
   Criticism: '#6c6a64',
-  Suggestion: '#3a9a88',
-  Appreciation: '#3d9957',
-  Performance: '#a9583e',
+  Sugerencia: '#107c70',
+  Suggestion: '#107c70',
+  Aprecio: '#228b22',
+  Appreciation: '#228b22',
+  Rendimiento: '#cc785c',
+  Performance: '#cc785c',
 }
 
-interface HighlightedTextProps {
+interface Props {
   messageId: string
   fullText: string
-  isExpanded?: boolean
+  isExpanded: boolean
   activeLabels?: string[]
   highlightLowConfidence?: boolean
 }
 
-export function HighlightedText({ 
-  messageId, 
-  fullText, 
-  isExpanded = false,
+export function HighlightedText({
+  messageId,
+  fullText,
+  isExpanded,
   activeLabels = [],
-  highlightLowConfidence = false
-}: HighlightedTextProps) {
+  highlightLowConfidence = false,
+}: Props) {
+  const { language } = useTranslation()
   const chunks = useQuery(api.messages.getChunksForMessage, { messageId: messageId as any })
 
   const content = useMemo(() => {
-    if (!chunks || chunks.length === 0) {
-      return <span>{fullText}</span>
-    }
+    if (!chunks || chunks.length === 0) return <span>{fullText}</span>
+
+    // Ordenar chunks por aparición en el texto
+    const sortedChunks = [...chunks].sort((a, b) => {
+      const idxA = fullText.indexOf(a.chunk_text)
+      const idxB = fullText.indexOf(b.chunk_text)
+      return idxA - idxB
+    })
 
     const hasFilter = activeLabels.length > 0
-    const sortedChunks = [...chunks].sort((a, b) => a.chunk_index - b.chunk_index)
 
     // Identificar chunks que coinciden con el filtro
     const matchingChunkIds = new Set(
@@ -76,7 +80,7 @@ export function HighlightedText({
         if (i > 0) filteredElements.push(<span key={`sep-${i}`} style={{ color: 'var(--color-muted)', margin: '0 8px' }}>...</span>)
         
         const primaryLabel = chunk.labels.find((l: string) => activeLabels.includes(l)) || chunk.labels[0]
-        const translated = translateLabel(primaryLabel)
+        const translated = translateLabel(primaryLabel, language)
         const textColor = LABEL_TEXT_COLORS[translated] || LABEL_TEXT_COLORS[primaryLabel] || 'inherit'
         
         filteredElements.push(
@@ -145,22 +149,21 @@ export function HighlightedText({
           const labelToShow = hasFilter 
             ? (chunk.labels.find((l: string) => activeLabels.includes(l)) || chunk.labels[0])
             : chunk.labels[0]
-            
-          const translated = translateLabel(labelToShow)
-          const bgColor = LABEL_COLORS[translated] || LABEL_COLORS[labelToShow] || 'transparent'
+          
+          const translated = translateLabel(labelToShow, language)
           const textColor = LABEL_TEXT_COLORS[translated] || LABEL_TEXT_COLORS[labelToShow] || 'inherit'
 
           elements.push(
             <span
               key={chunk._id}
-              title={chunk.labels.map(translateLabel).join(', ')}
               style={{
-                backgroundColor: bgColor,
+                backgroundColor: LABEL_COLORS[translated] || LABEL_COLORS[labelToShow] || 'transparent',
                 color: textColor,
                 padding: '1px 3px',
                 margin: '0 1px',
                 borderRadius: 'var(--rounded-sm)',
-                borderBottom: `1px solid ${textColor}40`,
+                borderBottom: `2px solid ${textColor}40`,
+                fontWeight: 600,
                 lineHeight: 1.65,
                 boxDecorationBreak: 'clone',
                 WebkitBoxDecorationBreak: 'clone',
@@ -170,19 +173,28 @@ export function HighlightedText({
             </span>
           )
         } else {
-          elements.push(<span key={chunk._id}>{chunk.chunk_text}</span>)
+          elements.push(
+            <span key={chunk._id}>
+              {chunk.chunk_text}
+            </span>
+          )
         }
 
         currentIndex = index + chunk.chunk_text.length
       }
     }
 
+    // Añadir el resto del texto si queda
     if (currentIndex < fullText.length) {
-      elements.push(<span key={`text-end`}>{fullText.substring(currentIndex)}</span>)
+      elements.push(
+        <span key="text-end">
+          {fullText.substring(currentIndex)}
+        </span>
+      )
     }
 
     return elements
-  }, [chunks, fullText, isExpanded, activeLabels, highlightLowConfidence])
+  }, [chunks, fullText, isExpanded, activeLabels, highlightLowConfidence, language])
 
   return (
     <div style={{ 
