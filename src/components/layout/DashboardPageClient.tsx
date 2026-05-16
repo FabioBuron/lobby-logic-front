@@ -134,8 +134,8 @@ function GameCard({ game, gameStats }: { game: Game; gameStats?: any }) {
       })
     : '—'
 
-  const pendingReview = gameStats?.low_confidence ?? 0
-  const totalMessages = gameStats?.total ?? 0
+  const pendingReview = gameStats?.low_confidence_count ?? 0
+  const totalMessages = gameStats?.messages_7d_count ?? 0
 
   return (
     <Link
@@ -353,7 +353,7 @@ export interface DashboardPageClientProps {
 export default function DashboardPageClient({ initialGames, userName }: DashboardPageClientProps) {
   const { t } = useTranslation()
   const gamesQuery = useQuery(api.games.listGames)
-  const dashboardStats = useQuery(api.messages.dashboardStats)
+  const dashboardStats = useQuery(api.games.dashboardStats)
   const setupDemo = useMutation(api.seed.seedMockData)
   const [demoLoading, setDemoLoading] = useState(false)
   

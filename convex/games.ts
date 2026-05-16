@@ -64,7 +64,7 @@ export const dashboardStats = query({
       .withIndex('by_owner', (q) => q.eq('owner_id', userId))
       .collect()
 
-    const stats = []
+    const stats: Record<number, { low_confidence_count: number, messages_7d_count: number }> = {}
     for (const game of games) {
       const lowConf = await ctx.db
         .query('messages')
@@ -76,12 +76,10 @@ export const dashboardStats = query({
         .withIndex('by_game_timestamp', (q) => q.eq('game_id', game.numeric_id).gt('timestamp', Date.now()/1000 - 7*24*3600))
         .collect()
 
-      stats.push({
-        game_id: game._id,
-        numeric_id: game.numeric_id,
+      stats[game.numeric_id] = {
         low_confidence_count: lowConf.length,
         messages_7d_count: messages7d.length,
-      })
+      }
     }
     return stats
   },
