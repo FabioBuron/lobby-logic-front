@@ -1,0 +1,235 @@
+import { mutation, query, internalMutation } from './_generated/server'
+import { v } from 'convex/values'
+
+// ─── Helpers de autenticación ─────────────────────────────────────────────────
+
+async function requireAuth(ctx: any): Promise<string> {
+  const identity = await ctx.auth.getUserIdentity()
+  if (!identity) {
+    throw new Error('No autenticado')
+  }
+  return identity.subject
+}
+
+// ─── Queries ──────────────────────────────────────────────────────────────────
+
+export const listGames = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await requireAuth(ctx)
+    return await ctx.db
+      .query('games')
+      .withIndex('by_owner', (q) => q.eq('owner_id', userId))
+      .collect()
+  },
+})
+
+export const getGame = query({
+  args: { gameId: v.id('games') },
+  handler: async (ctx, { gameId }) => {
+    const userId = await requireAuth(ctx)
+    const game = await ctx.db.get(gameId)
+    if (!game || game.owner_id !== userId) {
+      return null
+    }
+    return game
+  },
+})
+
+export const getGameBySlug = query({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const userId = await requireAuth(ctx)
+    const game = await ctx.db
+      .query('games')
+      .withIndex('by_slug', (q) => q.eq('slug', slug))
+      .unique()
+    
+    if (!game || game.owner_id !== userId) {
+      return null
+    }
+    return game
+  },
+})
+
+/**
+ * Consulta de estadísticas globales para el dashboard.
+ */
+export const dashboardStats = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await requireAuth(ctx)
+    const games = await ctx.db
+      .query('games')
+      .withIndex('by_owner', (q) => q.eq('owner_id', userId))
+      .collect()
+
+    const stats = []
+    for (const game of games) {
+      const lowConf = await ctx.db
+        .query('messages')
+        .withIndex('by_low_confidence', (q) => q.eq('game_id', game.numeric_id).eq('low_confidence', true))
+        .collect()
+
+      const messages7d = await ctx.db
+        .query('messages')
+        .withIndex('by_game_timestamp', (q) => q.eq('game_id', game.numeric_id).gt('timestamp', Date.now()/1000 - 7*24*3600))
+        .collect()
+
+      stats.push({
+        game_id: game._id,
+        numeric_id: game.numeric_id,
+        low_confidence_count: lowConf.length,
+        messages_7d_count: messages7d.length,
+      })
+    }
+    return stats
+  },
+})
+
+/**
+ * Query interna para que los scrapers identifiquen un juego por su numeric_id.
+ */
+export const getByNumericIdInternal = query({
+  args: { numeric_id: v.number() },
+  handler: async (ctx, { numeric_id }) => {
+    return await ctx.db
+      .query('games')
+      .withIndex('by_numeric_id', (q) => q.eq('numeric_id', numeric_id))
+      .first()
+  },
+})
+
+// ─── Mutations ────────────────────────────────────────────────────────────────
+
+export const createGame = mutation({
+  args: {
+    name: v.string(),
+    slug: v.string(),
+    owner_id: v.string(),
+    steam_enabled: v.boolean(),
+    steam_app_ids: v.optional(v.array(v.number())),
+    reddit_enabled: v.boolean(),
+    reddit_subreddits: v.optional(v.array(v.string())),
+    discord_enabled: v.boolean(),
+    scraper_start_hour: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    // Generar ID numérico incremental
+    const counter = await ctx.db.query('counters').unique()
+    const numeric_id = (counter?.value || 0) + 1
+    if (counter) {
+      await ctx.db.patch(counter._id, { value: numeric_id })
+    } else {
+      await ctx.db.insert('counters', { value: numeric_id })
+    }
+
+    const now = Date.now()
+    return await ctx.db.insert('games', {
+      ...args,
+      numeric_id,
+      active: true,
+      created_at: now,
+      updated_at: now,
+    })
+  },
+})
+
+export const updateGame = mutation({
+  args: {
+    gameId: v.id('games'),
+    name: v.optional(v.string()),
+    active: v.optional(v.boolean()),
+    steam_enabled: v.optional(v.boolean()),
+    steam_app_ids: v.optional(v.array(v.number())),
+    reddit_enabled: v.optional(v.boolean()),
+    reddit_subreddits: v.optional(v.array(v.string())),
+    discord_enabled: v.optional(v.boolean()),
+    scraper_start_hour: v.optional(v.number()),
+  },
+  handler: async (ctx, { gameId, ...args }) => {
+    const userId = await requireAuth(ctx)
+    const existing = await ctx.db.get(gameId)
+    if (!existing || existing.owner_id !== userId) {
+      throw new Error('Permiso denegado')
+    }
+
+    await ctx.db.patch(gameId, {
+      ...args,
+      updated_at: Date.now(),
+    })
+  },
+})
+
+/**
+ * Borrado físico de un juego y disparo de limpieza asíncrona de datos.
+ */
+export const deleteGame = mutation({
+  args: { gameId: v.id('games') },
+  handler: async (ctx, { gameId }) => {
+    const userId = await requireAuth(ctx)
+    const game = await ctx.db.get(gameId)
+    if (!game || game.owner_id !== userId) {
+      throw new Error('Permiso denegado')
+    }
+
+    // Disparar limpieza recursiva asíncrona de mensajes y chunks
+    await ctx.scheduler.runAfter(0, internal.games.cleanupGameData, { 
+      game_numeric_id: game.numeric_id 
+    })
+
+    await ctx.db.delete(gameId)
+  },
+})
+
+// ─── Lógica de Mantenimiento Asíncrono ───────────────────────────────────────
+
+/**
+ * Limpieza recursiva de datos de un juego.
+ * Convex limita las operaciones por transacción, por lo que el borrado
+ * de miles de mensajes debe ser fragmentado y asíncrono.
+ */
+export const cleanupGameData = internalMutation({
+  args: { game_numeric_id: v.number() },
+  handler: async (ctx, { game_numeric_id }) => {
+    let deletedCount = 0
+
+    // 1. Borrar notificaciones vinculadas (Lote de 100)
+    const notifs = await ctx.db
+      .query('notifications')
+      .withIndex('by_game', (q) => q.eq('game_id', game_numeric_id))
+      .take(100)
+    
+    for (const n of notifs) {
+      await ctx.db.delete(n._id)
+      deletedCount++
+    }
+
+    // 2. Si no quedan notificaciones, proceder con mensajes y sus chunks (Lote de 50)
+    if (notifs.length === 0) {
+      const messages = await ctx.db
+        .query('messages')
+        .withIndex('by_game', (q) => q.eq('game_id', game_numeric_id))
+        .take(50)
+
+      for (const msg of messages) {
+        const chunks = await ctx.db
+          .query('chunks')
+          .withIndex('by_message', (q) => q.eq('message_id', msg._id))
+          .collect()
+        
+        for (const c of chunks) {
+          await ctx.db.delete(c._id)
+          deletedCount++
+        }
+        await ctx.db.delete(msg._id)
+        deletedCount++
+      }
+    }
+
+    // 3. Reagendación recursiva si aún existen datos por borrar
+    if (deletedCount > 0) {
+      await ctx.scheduler.runAfter(0, internal.games.cleanupGameData, { game_numeric_id })
+    }
+  },
+})

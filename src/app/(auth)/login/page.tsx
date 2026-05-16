@@ -7,34 +7,39 @@ import Link from 'next/link'
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 
-function IconGoogle() {
+function IconGoogle({ size = 20 }: { size?: number }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-      <path d="M15.68 8.18c0-.57-.05-1.12-.14-1.64H8v3.1h4.31a3.68 3.68 0 0 1-1.6 2.42v2.01h2.6c1.52-1.4 2.4-3.46 2.4-5.9Z" fill="#4285F4" />
-      <path d="M8 16c2.16 0 3.97-.72 5.3-1.94l-2.6-2.01c-.72.48-1.63.77-2.7.77-2.08 0-3.84-1.4-4.47-3.29H.85v2.07A8 8 0 0 0 8 16Z" fill="#34A853" />
-      <path d="M3.53 9.53A4.8 4.8 0 0 1 3.28 8c0-.53.09-1.04.25-1.53V4.4H.85A8 8 0 0 0 0 8c0 1.29.31 2.51.85 3.6l2.68-2.07Z" fill="#FBBC05" />
-      <path d="M8 3.18c1.17 0 2.22.4 3.05 1.2l2.28-2.28A8 8 0 0 0 .85 4.4L3.53 6.47C4.16 4.58 5.92 3.18 8 3.18Z" fill="#EA4335" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
     </svg>
   )
 }
 
-function IconApple() {
+function IconApple({ size = 20 }: { size?: number }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-      <path d="M11.182 0c.07.9-.26 1.8-.78 2.46-.52.65-1.35 1.16-2.18 1.1-.1-.84.27-1.73.77-2.36C9.52.55 10.4.06 11.18 0ZM14 11.7c-.37.85-.56 1.23-1.04 1.97-.68 1.04-1.63 2.33-2.82 2.34-1.05.01-1.33-.69-2.76-.68-1.44.01-1.74.7-2.8.68-1.18-.01-2.09-1.18-2.77-2.22C.05 11.4-.2 8.87.7 7.14c.64-1.24 1.8-1.97 2.94-1.97 1.09 0 1.78.69 2.68.69.87 0 1.4-.7 2.65-.7 1.02 0 2.1.56 2.73 1.52C9.02 8 9.39 11.04 11 11.7H14Z" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M17.057 12.72c.032 2.16 1.882 2.88 1.916 2.896-.016.053-.3 1.03-1.012 2.067-.614.896-1.25 1.787-2.255 1.804-.988.016-1.27-.589-2.395-.589-1.125 0-1.437.573-2.378.605-.972.033-1.684-.962-2.302-2.002-1.265-2.128-2.23-6.002-.931-8.257.646-2.242 2.946-3.663 5.06-3.7.83-.016 1.614.557 2.125.557.51 0 1.45-.688 2.453-.585 1.002.102 1.761.573 2.176 1.162-3.325 1.408-2.784 5.053-.049 6.255zM12.03 5.302c-.443-1.032-.016-2.133.228-2.704.912-.132 1.826.541 2.31 1.115.485.574.834 1.66.524 2.656-.96.115-1.996-.541-2.622-1.067z"/>
     </svg>
   )
 }
 
-function IconEye({ open }: { open: boolean }) {
-  return open ? (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-      <path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5Z" stroke="currentColor" strokeWidth="1.3" />
-      <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.3" />
+function IconEye({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" />
     </svg>
-  ) : (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-      <path d="M2 2l12 12M6.5 6.6A2 2 0 0 0 9.4 9.5M4.2 4.3C2.7 5.3 1.7 6.8 1 8c1.3 2.5 3.9 5 7 5 1.3 0 2.5-.4 3.5-1M6.5 3.2A7 7 0 0 1 8 3c3.1 0 5.7 2.5 7 5-.5 1-1.3 2-2.3 2.8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+  )
+}
+
+function IconEyeOff({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+      <line x1="1" y1="1" x2="23" y2="23" />
     </svg>
   )
 }
@@ -55,19 +60,32 @@ export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  
+  // Para flujo de registro: verificación de email
   const [verifying, setVerifying] = useState(false)
   const [code, setCode] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [oauthLoading, setOauthLoading] = useState<'google' | 'apple' | null>(null)
-  const [error, setError] = useState<string | null>(null)
 
-  const isLoaded = signInLoaded && signUpLoaded
+  if (!signInLoaded || !signUpLoaded) return null
 
-  // ── Email + password ──────────────────────────────────────────────────────
+  // ── Handlers ──────────────────────────────────────────────────────────────
 
-  async function handleSubmit(e: React.FormEvent) {
+  const handleOAuth = async (provider: 'oauth_google' | 'oauth_apple') => {
+    try {
+      await signIn.authenticateWithRedirect({
+        strategy: provider,
+        redirectUrl: '/sso-callback',
+        redirectUrlComplete: '/',
+      })
+    } catch (err: any) {
+      setError('Error al conectar con el proveedor')
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!isLoaded) return
     setError(null)
     setLoading(true)
 
@@ -84,15 +102,14 @@ export default function LoginPage() {
         setVerifying(true)
       }
     } catch (err: any) {
-      setError(err.errors?.[0]?.longMessage ?? 'Error de autenticación')
+      setError(err.errors?.[0]?.longMessage ?? 'Error en la operación')
     } finally {
       setLoading(false)
     }
   }
-  async function handleVerify(e: React.FormEvent) {
+
+  const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!isLoaded) return
-    setError(null)
     setLoading(true)
     try {
       const result = await signUp!.attemptEmailAddressVerification({ code })
@@ -107,346 +124,195 @@ export default function LoginPage() {
     }
   }
 
+  // ── Render ────────────────────────────────────────────────────────────────
 
-  // ── OAuth ─────────────────────────────────────────────────────────────────
-
-  async function handleOAuth(provider: 'oauth_google' | 'oauth_apple') {
-    if (!isLoaded) return
-    const key = provider === 'oauth_google' ? 'google' : 'apple'
-    setOauthLoading(key)
-    setError(null)
-
-    try {
-      if (mode === 'login') {
-        await signIn!.authenticateWithRedirect({
-          strategy: provider,
-          redirectUrl: '/sso-callback',
-          redirectUrlComplete: '/',
-        })
-      } else {
-        await signUp!.authenticateWithRedirect({
-          strategy: provider,
-          redirectUrl: '/sso-callback',
-          redirectUrlComplete: '/',
-        })
-      }
-    } catch (err: any) {
-      setError(err.errors?.[0]?.longMessage ?? 'Error con el proveedor')
-      setOauthLoading(null)
-    }
-  }
-
-  // ── Verificación de email ─────────────────────────────────────────────────
-
-  if (verifying) {
-    return (
-      <AuthShell>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
-          <div>
-            <p className="text-eyebrow" style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-xs)' }}>
-              Verificación
-            </p>
-            <h2 className="text-display-sm" style={{ color: 'var(--color-ink)' }}>
-              Revisa tu email
-            </h2>
-            <p className="text-body-sm" style={{ color: 'var(--color-muted)', marginTop: 'var(--space-xs)' }}>
-              Te hemos enviado un código de 6 dígitos a <strong style={{ color: 'var(--color-body-strong)' }}>{email}</strong>
-            </p>
-          </div>
-
-          {error && <ErrorBanner message={error} />}
-
-          <form onSubmit={handleVerify} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-            <div>
-              <label className="label text-eyebrow" htmlFor="code" style={{ letterSpacing: '1.2px', textTransform: 'uppercase', fontSize: 11 }}>
-                Código de verificación
-              </label>
-              <input
-                id="code"
-                className="input"
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                value={code}
-                onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
-                placeholder="000000"
-                style={{ fontFamily: 'var(--font-mono)', fontSize: 20, letterSpacing: 6, textAlign: 'center' }}
-                autoComplete="one-time-code"
-                autoFocus
-              />
-            </div>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={loading || code.length < 6}
-              style={{ width: '100%', justifyContent: 'center' }}
-            >
-              {loading ? 'Verificando…' : 'Verificar cuenta'}
-            </button>
-          </form>
-
-          <button
-            onClick={() => { setVerifying(false); setCode(''); setError(null) }}
-            className="btn btn-ghost"
-            style={{ width: '100%', justifyContent: 'center', color: 'var(--color-muted)' }}
-          >
-            ← Volver
-          </button>
-        </div>
-      </AuthShell>
-    )
-  }
-
-  // ── Formulario principal ──────────────────────────────────────────────────
-
-  return (
-    <AuthShell>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
-
-        {/* Header */}
-        <div>
-          <p className="text-eyebrow" style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-xs)' }}>
-            {mode === 'login' ? 'Acceso al sistema' : 'Crear cuenta'}
-          </p>
-          <h1 className="text-display-sm" style={{ color: 'var(--color-ink)' }}>
-            {mode === 'login' ? 'Bienvenido de nuevo' : 'Empieza gratis'}
-          </h1>
-        </div>
-
-        {error && <ErrorBanner message={error} />}
-
-        {/* OAuth */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xs)' }}>
-          <OAuthButton
-            icon={<IconGoogle />}
-            label="Continuar con Google"
-            loading={oauthLoading === 'google'}
-            onClick={() => handleOAuth('oauth_google')}
-          />
-          <OAuthButton
-            icon={<IconApple />}
-            label="Continuar con Apple"
-            loading={oauthLoading === 'apple'}
-            onClick={() => handleOAuth('oauth_apple')}
-          />
-        </div>
-
-        {/* Divider */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
-          <div className="divider" style={{ flex: 1 }} />
-          <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
-            o con email
-          </span>
-          <div className="divider" style={{ flex: 1 }} />
-        </div>
-
-        {/* Formulario */}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-          <div>
-            <label className="label" htmlFor="email">Email</label>
-            <input
-              id="email"
-              className="input"
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="tu@email.com"
-              autoComplete="email"
-              required
-              autoFocus
-            />
-          </div>
-
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-xs)' }}>
-              <label className="label" htmlFor="password" style={{ margin: 0 }}>Contraseña</label>
-              {mode === 'login' && (
-                <Link
-                  href="/forgot-password"
-                  className="text-body-sm"
-                  style={{ color: 'var(--color-primary)', textDecoration: 'none' }}
-                >
-                  ¿Olvidaste la contraseña?
-                </Link>
-              )}
-            </div>
-            <div style={{ position: 'relative' }}>
-              <input
-                id="password"
-                className="input"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder="••••••••"
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                required
-                style={{ paddingRight: 40 }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(v => !v)}
-                style={{
-                  position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
-                  background: 'none', border: 'none', cursor: 'pointer',
-                  color: 'var(--color-muted-soft)', padding: 4,
-                }}
-                aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-              >
-                <IconEye open={showPassword} />
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={loading || !isLoaded}
-            style={{ width: '100%', justifyContent: 'center', marginTop: 'var(--space-xs)' }}
-          >
-            {loading
-              ? (mode === 'login' ? 'Iniciando sesión…' : 'Creando cuenta…')
-              : (mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta')
-            }
-          </button>
-        </form>
-
-        {/* Toggle login/register */}
-        <p className="text-body-sm" style={{ color: 'var(--color-muted)', textAlign: 'center' }}>
-          {mode === 'login' ? '¿No tienes cuenta? ' : '¿Ya tienes cuenta? '}
-          <button
-            onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(null) }}
-            style={{
-              background: 'none', border: 'none', cursor: 'pointer',
-              color: 'var(--color-primary)', fontWeight: 500, padding: 0,
-              fontFamily: 'var(--font-sans)', fontSize: 'inherit',
-            }}
-          >
-            {mode === 'login' ? 'Crear cuenta' : 'Iniciar sesión'}
-          </button>
-        </p>
-      </div>
-    </AuthShell>
-  )
-}
-
-// ─── Sub-componentes ──────────────────────────────────────────────────────────
-
-function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div style={{
       minHeight: '100vh',
-      backgroundColor: 'var(--color-canvas)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      padding: 'var(--space-lg)',
+      backgroundColor: '#faf9f5', // --color-canvas
+      padding: 'var(--space-md)',
     }}>
-      <div style={{ width: '100%', maxWidth: 420 }}>
-        {/* Meta-label superior */}
-        <div style={{
-          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-          marginBottom: 'var(--space-sm)', padding: '0 2px',
-        }}>
-          <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
-            Lobby Logic · Auth
-          </span>
-          <span className="text-eyebrow" style={{ color: 'var(--color-success)', fontSize: 10, display: 'flex', alignItems: 'center', gap: 4 }}>
-            <span style={{ width: 5, height: 5, borderRadius: '50%', backgroundColor: 'var(--color-success)', display: 'inline-block' }} />
-            Sistema activo
-          </span>
-        </div>
-
-        {/* Card */}
-        <div style={{
-          backgroundColor: 'var(--color-surface-card)',
-          border: '1px solid var(--color-hairline)',
-          borderRadius: 'var(--rounded-lg)',
-          padding: 'var(--space-xl)',
-        }}>
-          {/* Logo */}
-          <div style={{ textAlign: 'center', marginBottom: 'var(--space-xl)' }}>
-            <div style={{
-              width: 44, height: 44,
-              backgroundColor: 'var(--color-ink)',
-              borderRadius: 'var(--rounded-md)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              margin: '0 auto var(--space-sm)',
-            }}>
-              <span style={{
-                fontFamily: 'var(--font-display)',
-                color: 'var(--color-primary)',
-                fontSize: 24, fontWeight: 400, lineHeight: 1,
-              }}>L</span>
-            </div>
-            <span className="text-display-sm" style={{ color: 'var(--color-ink)', fontSize: 22 }}>Lobby Logic</span>
-          </div>
-
-          {children}
-        </div>
-
-        {/* Meta-label inferior */}
-        <div style={{
-          display: 'flex', justifyContent: 'space-between',
-          marginTop: 'var(--space-sm)', padding: '0 2px',
-        }}>
-          <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
-            TLS 1.3 · Cifrado extremo a extremo
-          </span>
-          <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
-            v2.1.0
-          </span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function OAuthButton({
-  icon, label, loading, onClick,
-}: {
-  icon: React.ReactNode
-  label: string
-  loading: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={loading}
-      className="btn btn-secondary"
-      style={{
+      <div style={{
         width: '100%',
-        justifyContent: 'center',
-        gap: 'var(--space-sm)',
+        maxWidth: 420,
         backgroundColor: 'var(--color-canvas)',
-        opacity: loading ? 0.7 : 1,
-      }}
-    >
-      {loading ? (
-        <Spinner />
-      ) : (
-        <>
-          {icon}
-          <span>{label}</span>
-        </>
-      )}
-    </button>
-  )
-}
+        border: '1px solid var(--color-hairline)',
+        borderRadius: 'var(--rounded-xl)',
+        padding: 'var(--space-xl)',
+        boxShadow: '0 12px 40px rgba(0,0,0,0.04)',
+      }}>
+        {/* Header */}
+        <div style={{ textAlign: 'center', marginBottom: 'var(--space-xl)' }}>
+          <div style={{ 
+            display: 'inline-flex', 
+            alignItems: 'center', 
+            justifyContent: 'center',
+            width: 44, height: 44,
+            backgroundColor: 'var(--color-ink)',
+            color: 'white',
+            borderRadius: 'var(--rounded-md)',
+            marginBottom: 'var(--space-md)'
+          }}>
+            <span style={{ fontFamily: 'var(--font-display)', fontSize: 24 }}>L</span>
+          </div>
+          <h2 className="text-display-sm" style={{ marginBottom: 4 }}>Lobby Logic</h2>
+          <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>Analytics · Auth</p>
+        </div>
 
-function ErrorBanner({ message }: { message: string }) {
-  return (
-    <div className="banner banner-error">
-      <span style={{ fontSize: 13 }}>⚠</span>
-      <span className="text-body-sm">{message}</span>
+        {verifying ? (
+          <form onSubmit={handleVerify} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+            <div style={{ textAlign: 'center', marginBottom: 'var(--space-sm)' }}>
+              <h3 className="text-title-sm">Verifica tu email</h3>
+              <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>Hemos enviado un código a {email}</p>
+            </div>
+            
+            <input
+              className="input"
+              style={{ textAlign: 'center', fontSize: 24, letterSpacing: 8, fontFamily: 'var(--font-mono)' }}
+              placeholder="000000"
+              value={code}
+              onChange={e => setCode(e.target.value)}
+              autoFocus
+            />
+
+            <button className="btn btn-primary" style={{ width: '100%', height: 44 }} disabled={loading}>
+              {loading ? <Spinner /> : 'Verificar cuenta'}
+            </button>
+          </form>
+        ) : (
+          <>
+            <h1 className="text-display-xs" style={{ textAlign: 'center', marginBottom: 'var(--space-lg)' }}>
+              {mode === 'login' ? 'Bienvenido de nuevo' : 'Crea tu cuenta'}
+            </h1>
+
+            {/* OAuth */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)', marginBottom: 'var(--space-xl)' }}>
+              <button 
+                onClick={() => handleOAuth('oauth_google')}
+                className="btn btn-secondary" 
+                style={{ width: '100%', height: 44, justifyContent: 'center', gap: 10 }}
+              >
+                <IconGoogle />
+                <span>Continuar con Google</span>
+              </button>
+              <button 
+                onClick={() => handleOAuth('oauth_apple')}
+                className="btn btn-secondary" 
+                style={{ width: '100%', height: 44, justifyContent: 'center', gap: 10 }}
+              >
+                <IconApple />
+                <span>Continuar con Apple</span>
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', marginBottom: 'var(--space-xl)' }}>
+              <div style={{ flex: 1, height: 1, backgroundColor: 'var(--color-hairline-soft)' }} />
+              <span className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted-soft)' }}>O CON EMAIL</span>
+              <div style={{ flex: 1, height: 1, backgroundColor: 'var(--color-hairline-soft)' }} />
+            </div>
+
+            {/* Formulario */}
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+              {error && (
+                <div style={{ 
+                  padding: '10px 14px', 
+                  backgroundColor: 'rgba(198,69,69,0.05)', 
+                  border: '1px solid rgba(198,69,69,0.2)',
+                  borderRadius: 'var(--rounded-md)',
+                  color: 'var(--color-error)',
+                  fontSize: 13
+                }}>
+                  {error}
+                </div>
+              )}
+
+              <div>
+                <label className="label">Email</label>
+                <input
+                  type="email"
+                  className="input"
+                  placeholder="tu@email.com"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label className="label">Contraseña</label>
+                  {mode === 'login' && (
+                    <Link href="#" className="text-caption" style={{ color: 'var(--color-primary)', textDecoration: 'none' }}>
+                      ¿Olvidaste la contraseña?
+                    </Link>
+                  )}
+                </div>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    className="input"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    style={{
+                      position: 'absolute',
+                      right: 12, top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none', border: 'none',
+                      color: 'var(--color-muted)',
+                      cursor: 'pointer',
+                      display: 'flex', alignItems: 'center'
+                    }}
+                  >
+                    {showPassword ? <IconEyeOff size={18} /> : <IconEye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              <button className="btn btn-primary" style={{ width: '100%', height: 44, marginTop: 'var(--space-sm)' }} disabled={loading}>
+                {loading ? <Spinner /> : mode === 'login' ? 'Iniciar sesión' : 'Registrarse'}
+              </button>
+            </form>
+
+            {/* Toggle Mode */}
+            <p className="text-body-sm" style={{ textAlign: 'center', marginTop: 'var(--space-xl)', color: 'var(--color-muted)' }}>
+              {mode === 'login' ? '¿No tienes cuenta?' : '¿Ya tienes cuenta?'}
+              {' '}
+              <button
+                onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
+                style={{
+                  background: 'none', border: 'none',
+                  color: 'var(--color-primary)',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  padding: 0
+                }}
+              >
+                {mode === 'login' ? 'Regístrate' : 'Inicia sesión'}
+              </button>
+            </p>
+          </>
+        )}
+      </div>
+
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
+      `}</style>
     </div>
   )
 }
 
 function Spinner() {
   return (
-    <span style={{
+    <div style={{
       display: 'inline-block',
       width: 14, height: 14,
       border: '2px solid var(--color-hairline)',
@@ -454,8 +320,5 @@ function Spinner() {
       borderRadius: '50%',
       animation: 'spin 0.7s linear infinite',
     }} />
-  )
-}
-
   )
 }

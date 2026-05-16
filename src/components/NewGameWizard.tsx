@@ -219,7 +219,7 @@ export default function NewGameWizard({ hideHeader }: { hideHeader?: boolean }) 
         await loadDiscordServers(finalGameId)
         setStep(3)
       } else {
-        router.push(`/games/${finalGameId}`)
+        push(`/games/${finalGameId}`)
       }
     } catch {
       setError('Error de red. Inténtalo de nuevo.')

@@ -545,7 +545,7 @@ export default function FeedPage() {
     setActiveLabels(new Set())
     setPeriodMs(7 * 24 * 60 * 60 * 1000)
     setOnlyLowConf(false)
-    router.replace(pathname, { scroll: false })
+    replace(pathname, { scroll: false })
   }
 
   // Juego activo

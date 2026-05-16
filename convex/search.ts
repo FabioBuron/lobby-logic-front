@@ -1,0 +1,50 @@
+import { action } from './_generated/server'
+import { v } from 'convex/values'
+import { api, internal } from './_generated/api'
+
+export const semanticSearch = action({
+  args: {
+    query_vector: v.array(v.float64()),
+    game_id: v.number(),
+    limit: v.optional(v.number()),
+    min_score: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const { query_vector, game_id, limit = 10, min_score = 0.5 } = args
+
+    // 1. Búsqueda vectorial sobre chunks
+    const results = await ctx.vectorSearch('chunks', 'by_embedding', {
+      vector: query_vector,
+      filter: (q) => q.eq('game_id', game_id),
+      limit,
+    })
+
+    if (results.length === 0) return { chunks: [], messages: [] }
+
+    // 2. Filtrar por score mínimo
+    const filtered = results.filter((r) => r._score >= min_score)
+    if (filtered.length === 0) return { chunks: [], messages: [] }
+
+    // 3. Hidratar chunks y obtener mensajes asociados
+    const chunkIds = filtered.map((r) => r._id)
+    const chunks = await ctx.runQuery(internal.chunks.fetchByIds, { ids: chunkIds })
+    
+    // Obtener mensajes únicos
+    const messageIds = Array.from(new Set(chunks.map((c) => c.message_id)))
+    const messages = await ctx.runQuery(internal.messages.fetchByIds, { ids: messageIds })
+
+    const msgIndex = new Map(messages.map((m) => [m._id, m]))
+
+    return {
+      chunks: chunks.map((c, i) => ({
+        ...c,
+        score: filtered[i]?._score ?? 0,
+        labels: c.labels,
+        confidence_scores: c.confidence_scores,
+        cache_hit: c.cache_hit,
+        message: msgIndex.get(c.message_id) ?? null,
+      })),
+      messages,
+    }
+  },
+})
