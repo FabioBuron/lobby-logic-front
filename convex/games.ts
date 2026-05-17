@@ -119,7 +119,7 @@ export const createGame = mutation({
     if (counter) {
       await ctx.db.patch(counter._id, { value: numeric_id })
     } else {
-      await ctx.db.insert('counters', { value: numeric_id })
+      await ctx.db.insert('counters', { name: 'game_counter', value: numeric_id })
     }
 
     const now = Date.now()
