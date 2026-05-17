@@ -71,7 +71,7 @@ export const listLowConfidence = query({
 
     return await ctx.db
       .query('messages')
-      .withIndex('by_low_confidence', (q) => q.eq('game_id', game_id).eq('low_confidence', true))
+      .withIndex('by_low_confidence', (q) => q.eq('low_confidence', true).eq('game_id', game_id))
       .order('desc')
       .collect()
   },
