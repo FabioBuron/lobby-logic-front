@@ -1,6 +1,6 @@
 import { mutation, query, internalMutation } from './_generated/server'
+import { internal } from './_generated/api'
 import { v } from 'convex/values'
-
 // ─── Helpers de autenticación ─────────────────────────────────────────────────
 
 async function requireAuth(ctx: any): Promise<string> {
