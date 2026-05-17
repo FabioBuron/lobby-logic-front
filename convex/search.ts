@@ -9,7 +9,7 @@ export const semanticSearch = action({
     limit: v.optional(v.number()),
     min_score: v.optional(v.number()),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<{ chunks: any[], messages: any[] }> => {
     const { query_vector, game_id, limit = 10, min_score = 0.5 } = args
 
     // 1. Búsqueda vectorial sobre chunks
