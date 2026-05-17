@@ -60,7 +60,7 @@ export const listNotifications = query({
 export const createAlert = mutation({
   args: {
     name: v.string(),
-    type: v.string(), // "semantic" | "volume"
+    type: v.union(v.literal("semantic"), v.literal("volume")),
     owner_id: v.string(),
     game_id: v.number(),
     phrase: v.optional(v.string()),
