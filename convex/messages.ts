@@ -82,7 +82,7 @@ export const messageStats = query({
   handler: async (ctx, { game_id }) => {
     const lowConf = await ctx.db
       .query('messages')
-      .withIndex('by_low_confidence', (q) => q.eq('game_id', game_id).eq('low_confidence', true))
+      .withIndex('by_low_confidence', (q) => q.eq('low_confidence', true).eq('game_id', game_id))
       .collect()
     
     return {
@@ -104,7 +104,7 @@ export const labelStats = query({
 
     const stats: Record<string, number> = {}
     for (const msg of filtered) {
-      for (const label of msg.labels) {
+      for (const label of (msg.labels ?? [])) {
         stats[label] = (stats[label] || 0) + 1
       }
     }
