@@ -136,12 +136,11 @@ export const checkAlertsInternal = internalMutation({
         if (alert.type === 'volume' && alert.label) {
           // 1. Alerta de Volumen
           const hourAgo = Date.now() / 1000 - 3600
-          const recentCount = await ctx.db
+          const recentCount = (await ctx.db
             .query('messages')
             .withIndex('by_game_timestamp', (q) => q.eq('game_id', gameId).gt('timestamp', hourAgo))
-            .filter((q) => q.arrayContains(q.field('labels'), alert.label))
             .collect()
-
+          ).filter((m: any) => Array.isArray(m.labels) && m.labels.includes(alert.label))
           if (recentCount.length >= (alert.volume_threshold ?? 10)) {
             await triggerNotification(ctx, alert, {
               volume_count: recentCount.length,
