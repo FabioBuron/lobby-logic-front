@@ -53,7 +53,7 @@ export const listMessages = query({
       }
       // Filtro de etiquetas (OR logic: si tiene cualquiera de las seleccionadas)
       if (labels && labels.length > 0) {
-        const hasMatch = msg.labels.some(l => labels.includes(l))
+        const hasMatch = (msg.labels ?? []).some(l => labels.includes(l))
         if (!hasMatch) return false
       }
       return true
