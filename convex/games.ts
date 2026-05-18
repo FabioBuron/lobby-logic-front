@@ -104,7 +104,6 @@ export const createGame = mutation({
   args: {
     name: v.string(),
     slug: v.string(),
-    owner_id: v.string(),
     steam_enabled: v.boolean(),
     steam_app_ids: v.optional(v.array(v.number())),
     reddit_enabled: v.boolean(),
@@ -113,6 +112,8 @@ export const createGame = mutation({
     scraper_start_hour: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    const owner_id = await requireAuth(ctx)
+
     // Generar ID numérico incremental
     const counter = await ctx.db.query('counters').unique()
     const numeric_id = (counter?.value || 0) + 1
@@ -123,13 +124,16 @@ export const createGame = mutation({
     }
 
     const now = Date.now()
-    return await ctx.db.insert('games', {
+    const gameId = await ctx.db.insert('games', {
       ...args,
+      owner_id,
       numeric_id,
       active: true,
       created_at: now,
       updated_at: now,
     })
+
+    return { gameId, numeric_id }
   },
 })
 
