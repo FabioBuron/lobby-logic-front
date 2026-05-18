@@ -5,12 +5,23 @@ import { internal } from './_generated/api'
 const http = httpRouter()
 
 export const ingestBatch = httpAction(async (ctx, request) => {
-  const body = await request.json()
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return new Response('Invalid JSON', { status: 400 });
+  }
+
   const { messages: msgItems, api_key } = body
 
   // Validación de API Key
   if (api_key !== process.env.API_SECRET) {
     return new Response('Unauthorized', { status: 401 })
+  }
+
+  // Validación de estructura (Audit M11)
+  if (!Array.isArray(msgItems)) {
+    return new Response('Missing or invalid "messages" array', { status: 400 })
   }
 
   // Insertar en base de datos

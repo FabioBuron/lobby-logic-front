@@ -37,25 +37,8 @@ export async function PATCH(
     scraper_start_hour,
   } = validation.data
 
-  // Obtener estado actual y actualizar Convex en paralelo
-  const [game] = await Promise.all([
-    fetchQuery(api.games.getGame, { gameId: convexId }, { token }),
-    fetchMutation(
-      api.games.updateGame,
-      {
-        gameId: convexId,
-        name,
-        steam_enabled,
-        steam_app_ids,
-        reddit_enabled,
-        reddit_subreddits,
-        discord_enabled,
-        scraper_start_hour,
-      },
-      { token }
-    )
-  ])
-
+  // 1. Obtener estado actual
+  const game = await fetchQuery(api.games.getGame, { gameId: convexId }, { token })
   if (!game) return Response.json({ error: 'Juego no encontrado' }, { status: 404 })
 
   const errors: string[] = []
@@ -65,129 +48,132 @@ export async function PATCH(
   const syncTasks: Promise<void>[] = []
 
   // ── Sincronizar Steam ─────────────────────────────────────────────────────
-  if (steam_enabled && steam_app_ids?.length) {
+  if (steam_enabled !== undefined || steam_app_ids !== undefined) {
     const prevIds = new Set(game.steam_app_ids ?? [])
-    const newIds  = steam_app_ids.filter(id => !prevIds.has(id))
+    const targetIds = steam_app_ids ?? game.steam_app_ids ?? []
     
-    newIds.forEach(app_id => {
-      syncTasks.push((async () => {
-        try {
-          const res = await fetch(`${process.env.STEAM_API_URL}/games`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-API-Key': apiSecret },
-            body: JSON.stringify({ game_id: game.numeric_id, app_id, start_hour: startHour }),
-          })
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}))
-            errors.push(`Steam app_id ${app_id}: ${err.detail ?? res.statusText}`)
+    // Solo si Steam está activo o se está activando
+    if (steam_enabled ?? game.steam_enabled) {
+      const newIds  = targetIds.filter(id => !prevIds.has(id))
+      newIds.forEach(app_id => {
+        syncTasks.push((async () => {
+          try {
+            const res = await fetch(`${process.env.STEAM_API_URL}/games`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-API-Key': apiSecret },
+              body: JSON.stringify({ game_id: game.numeric_id, app_id, start_hour: startHour }),
+            })
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}))
+              errors.push(`Steam app_id ${app_id}: ${err.detail ?? res.statusText}`)
+            }
+          } catch {
+            errors.push(`Steam app_id ${app_id}: error de red`)
           }
-        } catch {
-          errors.push(`Steam app_id ${app_id}: error de red`)
-        }
-      })())
-    })
+        })())
+      })
 
-    const removedIds = [...prevIds].filter(id => !steam_app_ids.includes(id))
-    removedIds.forEach(app_id => {
-      syncTasks.push((async () => {
-        try {
-          const res = await fetch(
-            `${process.env.STEAM_API_URL}/games/${game.numeric_id}/${app_id}`,
-            { method: 'DELETE', headers: { 'X-API-Key': apiSecret } }
-          )
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}))
-            errors.push(`Steam app_id ${app_id}: error al desactivar (${err.detail ?? res.statusText})`)
+      const removedIds = [...prevIds].filter(id => !targetIds.includes(id))
+      removedIds.forEach(app_id => {
+        syncTasks.push((async () => {
+          try {
+            const res = await fetch(
+              `${process.env.STEAM_API_URL}/games/${game.numeric_id}/${app_id}`,
+              { method: 'DELETE', headers: { 'X-API-Key': apiSecret } }
+            )
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}))
+              errors.push(`Steam app_id ${app_id}: error al desactivar (${err.detail ?? res.statusText})`)
+            }
+          } catch {
+            errors.push(`Steam app_id ${app_id}: error de red al desactivar`)
           }
-        } catch {
-          errors.push(`Steam app_id ${app_id}: error de red al desactivar`)
-        }
-      })())
-    })
-  }
-
-  if (steam_enabled === false && game.steam_enabled && game.steam_app_ids) {
-    game.steam_app_ids.forEach(app_id => {
-      syncTasks.push((async () => {
-        try {
-          const res = await fetch(
-            `${process.env.STEAM_API_URL}/games/${game.numeric_id}/${app_id}`,
-            { method: 'DELETE', headers: { 'X-API-Key': apiSecret } }
-          )
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}))
-            errors.push(`Steam app_id ${app_id}: error al desactivar (${err.detail ?? res.statusText})`)
-          }
-        } catch {
-          errors.push(`Steam app_id ${app_id}: error de red al desactivar`)
-        }
-      })())
-    })
+        })())
+      })
+    } else if (game.steam_enabled && steam_enabled === false) {
+      // Se desactivó Steam por completo
+      [...prevIds].forEach(app_id => {
+        syncTasks.push((async () => {
+          try {
+            await fetch(`${process.env.STEAM_API_URL}/games/${game.numeric_id}/${app_id}`, { method: 'DELETE', headers: { 'X-API-Key': apiSecret } })
+          } catch {}
+        })())
+      })
+    }
   }
 
   // ── Sincronizar Reddit ────────────────────────────────────────────────────
-  if (reddit_enabled && reddit_subreddits?.length) {
+  if (reddit_enabled !== undefined || reddit_subreddits !== undefined) {
     const prevSubs = new Set(game.reddit_subreddits ?? [])
-    const newSubs  = reddit_subreddits.filter(s => !prevSubs.has(s))
-    
-    newSubs.forEach(subreddit => {
-      syncTasks.push((async () => {
-        try {
-          const res = await fetch(`${process.env.REDDIT_API_URL}/games`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-API-Key': apiSecret },
-            body: JSON.stringify({ game_id: game.numeric_id, subreddit, start_hour: startHour }),
-          })
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}))
-            errors.push(`Reddit r/${subreddit}: ${err.detail ?? res.statusText}`)
-          }
-        } catch {
-          errors.push(`Reddit r/${subreddit}: error de red`)
-        }
-      })())
-    })
+    const targetSubs = reddit_subreddits ?? game.reddit_subreddits ?? []
 
-    const removedSubs = [...prevSubs].filter(s => !reddit_subreddits.includes(s))
-    removedSubs.forEach(subreddit => {
-      syncTasks.push((async () => {
-        try {
-          const res = await fetch(
-            `${process.env.REDDIT_API_URL}/games/${game.numeric_id}/${subreddit}`,
-            { method: 'DELETE', headers: { 'X-API-Key': apiSecret } }
-          )
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}))
-            errors.push(`Reddit r/${subreddit}: error al desactivar (${err.detail ?? res.statusText})`)
+    if (reddit_enabled ?? game.reddit_enabled) {
+      const newSubs  = targetSubs.filter(s => !prevSubs.has(s))
+      newSubs.forEach(subreddit => {
+        syncTasks.push((async () => {
+          try {
+            const res = await fetch(`${process.env.REDDIT_API_URL}/games`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-API-Key': apiSecret },
+              body: JSON.stringify({ game_id: game.numeric_id, subreddit, start_hour: startHour }),
+            })
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}))
+              errors.push(`Reddit r/${subreddit}: ${err.detail ?? res.statusText}`)
+            }
+          } catch {
+            errors.push(`Reddit r/${subreddit}: error de red`)
           }
-        } catch {
-          errors.push(`Reddit r/${subreddit}: error de red al desactivar`)
-        }
-      })())
-    })
+        })())
+      })
+
+      const removedSubs = [...prevSubs].filter(s => !targetSubs.includes(s))
+      removedSubs.forEach(subreddit => {
+        syncTasks.push((async () => {
+          try {
+            const res = await fetch(
+              `${process.env.REDDIT_API_URL}/games/${game.numeric_id}/${subreddit}`,
+              { method: 'DELETE', headers: { 'X-API-Key': apiSecret } }
+            )
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}))
+              errors.push(`Reddit r/${subreddit}: error al desactivar (${err.detail ?? res.statusText})`)
+            }
+          } catch {
+            errors.push(`Reddit r/${subreddit}: error de red al desactivar`)
+          }
+        })())
+      })
+    } else if (game.reddit_enabled && reddit_enabled === false) {
+      [...prevSubs].forEach(subreddit => {
+        syncTasks.push((async () => {
+          try {
+            await fetch(`${process.env.REDDIT_API_URL}/games/${game.numeric_id}/${subreddit}`, { method: 'DELETE', headers: { 'X-API-Key': apiSecret } })
+          } catch {}
+        })())
+      })
+    }
   }
 
-  if (reddit_enabled === false && game.reddit_enabled && game.reddit_subreddits) {
-    game.reddit_subreddits.forEach(subreddit => {
-      syncTasks.push((async () => {
-        try {
-          const res = await fetch(
-            `${process.env.REDDIT_API_URL}/games/${game.numeric_id}/${subreddit}`,
-            { method: 'DELETE', headers: { 'X-API-Key': apiSecret } }
-          )
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}))
-            errors.push(`Reddit r/${subreddit}: error al desactivar (${err.detail ?? res.statusText})`)
-          }
-        } catch {
-          errors.push(`Reddit r/${subreddit}: error de red al desactivar`)
-        }
-      })())
-    })
-  }
-
-  // Esperar a que todas las tareas de sincronización terminen
+  // 2. Sincronizar con Kernel
   await Promise.all(syncTasks)
+
+  // 3. Actualizar Convex
+  await fetchMutation(
+    api.games.updateGame,
+    {
+      gameId: convexId,
+      name,
+      active: body.active, // Usar directamente del body si viene
+      steam_enabled,
+      steam_app_ids,
+      reddit_enabled,
+      reddit_subreddits,
+      discord_enabled,
+      scraper_start_hour,
+    },
+    { token }
+  )
 
   return Response.json({
     status: errors.length === 0 ? 'updated' : 'updated_with_errors',

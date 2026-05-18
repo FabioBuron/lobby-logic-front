@@ -20,8 +20,9 @@ export default function DashboardClient({
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
   const pathname = usePathname()
   
-  const notifications = useQuery(api.alerts.listNotifications)
-  const unreadCount = notifications?.filter(n => !n.read).length ?? 0
+  const games = useQuery(api.games.listGames)
+  const serverUnreadCount = useQuery(api.alerts.unreadCount)
+  const unreadCount = serverUnreadCount ?? 0
 
   // Cerrar sidebar al cambiar de ruta (móvil)
   useEffect(() => {
@@ -162,7 +163,7 @@ export default function DashboardClient({
                     zIndex: 61,
                     overflow: 'hidden',
                   }}>
-                    <NotificationsPanel onClose={() => setIsNotificationsOpen(false)} />
+                    <NotificationsPanel onClose={() => setIsNotificationsOpen(false)} games={games} />
                   </div>
                 </>
               )}

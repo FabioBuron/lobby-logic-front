@@ -399,6 +399,15 @@ export default function NewGameWizard({ hideHeader }: { hideHeader?: boolean }) 
                 <p style={{ fontSize: 11, marginTop: 4, opacity: 0.8 }}>
                   Corrige los datos abajo y pulsa "Reintentar" o finaliza para configurar Discord.
                 </p>
+                {createdGameId && (
+                  <button 
+                    onClick={() => discordEnabled ? loadDiscordServers(createdGameId).then(() => setStep(3)) : push(`/games/${createdGameId}`)}
+                    className="btn btn-ghost"
+                    style={{ fontSize: 11, color: 'var(--color-error)', textDecoration: 'underline', padding: 0, height: 'auto', alignSelf: 'flex-start', marginTop: 4 }}
+                  >
+                    Continuar de todas formas (el juego se creó con errores)
+                  </button>
+                )}
               </motion.div>
             )}
             

@@ -34,11 +34,12 @@ export const semanticSearch = action({
     const messages = await ctx.runQuery(internal.messages.fetchByIds, { ids: messageIds })
 
     const msgIndex = new Map(messages.map((m) => [m._id, m]))
+    const scoreById = new Map(filtered.map(r => [r._id, r._score]))
 
     return {
-      chunks: chunks.map((c, i) => ({
+      chunks: chunks.map((c) => ({
         ...c,
-        score: filtered[i]?._score ?? 0,
+        score: scoreById.get(c._id) ?? 0,
         labels: c.labels,
         confidence_scores: c.confidence_scores,
         cache_hit: c.cache_hit,
