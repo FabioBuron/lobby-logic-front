@@ -155,13 +155,16 @@ export const markAsRead = mutation({
 })
 
 export const markAllAsRead = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { game_id: v.optional(v.number()) },
+  handler: async (ctx, { game_id }) => {
     const userId = await requireAuth(ctx)
 
-    const unread = await ctx.db
-      .query('notifications')
-      .withIndex('by_owner_read', (q) => q.eq('owner_id', userId).eq('read', false))
+    const q = game_id !== undefined
+      ? ctx.db.query('notifications').withIndex('by_owner_game', (q: any) => q.eq('owner_id', userId).eq('game_id', game_id))
+      : ctx.db.query('notifications').withIndex('by_owner', (q: any) => q.eq('owner_id', userId))
+
+    const unread = await q
+      .filter((q) => q.eq(q.field('read'), false))
       .take(1000)
 
     for (const n of unread) {
