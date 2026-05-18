@@ -1447,51 +1447,51 @@ Buen hábito y algunos linters lo marcan. Ningún impacto funcional.
 
 | # | Severidad | Dónde | Discordancia / Bug | Estado |
 | --- | --- | --- | --- | --- |
-| C1 | 🔴 | KERNEL ↔︎ BACK | Pipeline llama a `messages:insertBatch` que ya no existe — cero mensajes persistidos |
-| C2 | 🔴 | UI ↔︎ BACK | POST /api/games no envía `owner_id` requerido — crear juego falla siempre | ✅ Corregido: owner_id derivado en Convex |
-| C3 | 🔴 | UI ↔︎ BACK | `createGame` retorna string, route espera `{gameId, numeric_id}` | ✅ Corregido: retorna objeto {gameId, numeric_id} |
-| C4 | 🔴 | UI ↔︎ KERNEL | front llama `/embeddings` con `{text}`, kernel expone `/embed` con `{query, game_id}` | ✅ Corregido: path y payload unificados |
-| C5 | 🔴 | UI ↔︎ BACK | `messageStats` solo devuelve `low_confidence`, front lee `total`/`by_source.*` → crash overview | ✅ Corregido: devueltos campos total y by_source |
-| C6 | 🔴 | UI ↔︎ BACK | `labelStats` devuelve `Record`, front hace `.map` → crash | ✅ Corregido: ahora devuelve array con porcentajes |
-| C7 | 🔴 | UI | `router.replace` con `router` no definido → crash al cambiar filtros del feed |
-| C8 | 🔴 | UI ↔︎ BACK | `api.games.setGameActive` no existe — Settings revienta al hidratar |
-| C9 | 🔴 | UI ↔︎ BACK | `api.alerts.setAlertActive` y `api.alerts.markAsRead` no existen |
-| C10 | 🔴 | UI ↔︎ BACK | `discardMessage` no existe; `listLowConfidence` devuelve array, front lee `.items` |
-| C11 | 🔴 | UI ↔︎ BACK | `seedMockData` es `internalMutation`, front la llama con `useMutation` |
-| C12 | 🔴 | UI ↔︎ KERNEL | Discord `/servers` y `/channels` con paths/shapes incorrectos |
-| C13 | 🔴 | UI | Faltan rutas API: discord/servers/[guildId]/channels, discord/channels POST, discord/invite |
-| C14 | 🔴 | UI | Falta ruta `/api/scrapers/[src]/health` — settings nunca muestra “ok” |
-| C15 | 🔴 | UI | Middleware redirige rutas API a /login en lugar de 401 JSON |
-| C16 | 🔴 | UI ↔︎ UI | Search page envía `convex_game_id`, route espera `game_id` |
-| C17 | 🔴 | BACK | `triggerNotification` inserta `timestamp` y `match_text` no declarados en schema |
-| C18 | 🔴 | BACK | `createAlert` acepta `owner_id` arbitrario sin auth |
-| A1 | 🟠 | UI ↔︎ KERNEL | Pausar usa DELETE+POST en lugar de PATCH /games/{id}/active → reprocesa todo al reanudar |
-| A2 | 🟠 | BACK | `listMessages` filtra fuentes en memoria tras paginar → páginas casi vacías |
-| A3 | 🟠 | BACK | Queries de messages sin ownership check — cualquier user lee juegos ajenos |
-| A4 | 🟠 | BACK | `getChunksForMessage` devuelve embedding 768-dim + sin ordenar por `chunk_index` |
-| A5 | 🟠 | BACK | `createGame` no comprueba unicidad de slug |
-| A6 | 🟠 | BACK | `counters` con `.unique()` sin filtro — rompe con varios counters |
-| A7 | 🟠 | BACK | `dashboardStats` hace 2N `.collect()` sin límite — caída con volumen real |
-| A8 | 🟠 | BACK | `labelStats` con `.collect()` sin límite |
-| A9 | 🟠 | UI ↔︎ BACK | `listMessages` recibe `messageId` pero no lo usa para enfocar |
-| A10 | 🟠 | UI | Wizard se cuelga cuando hay errores parciales aunque el juego se creó |
-| M1 | 🟡 | BACK | `labelMessage` sobrescribe `labels` con `human_labels` — pierde predicción ML |
-| M2 | 🟡 | UI | PATCH /games con `Promise.all` getGame + updateGame — patrón frágil |
-| M3 | 🟡 | UI | `NotificationsPanel` no recibe prop `games` — deep-link siempre roto |
-| M4 | 🟡 | UI ↔︎ BACK | `unreadCount` se cuenta sobre `.take(20)` — capeo silencioso |
-| M5 | 🟡 | BACK | `cleanupGameData` no borra alertas — datos huérfanos |
-| M6 | 🟡 | BACK | `auth.config.ts` con dominio Clerk hardcodeado |
-| M7 | 🟡 | BACK | `triggerNotification` cooldown sin lock — race condition con notificaciones duplicadas |
-| M8 | 🟡 | BACK | `checkAlertsInternal` rompe en el primer match del batch, no busca el mejor por mensaje |
-| M9 | 🟡 | BACK | `fetchById` público sin auth ni ownership |
-| M10 | 🟡 | BACK | `search.ts` asigna scores por índice — puede desincronizarse tras dedupe |
-| M11 | 🟡 | BACK | `ingestBatch` sin validación de shape ni rate limit |
-| M12 | 🟡 | BACK | `seed.ts` usa `Math.random()` para `source_id` — riesgo de colisión |
-| L1 | 🔵 | BACK | Import muerto `LABEL_TO_DB` en seed.ts |
-| L2 | 🔵 | UI | `messageId` en searchParams se lee pero no surte efecto |
-| L3 | 🔵 | repo | `.gitignore` con `*.md` deja `README.md` commiteado por inercia |
-| L4 | 🔵 | BACK | Campo `discarded` declarado pero sin mutation que lo escriba (cubierto por C10) |
-| L5 | 🔵 | BACK | `auth.config.ts` sin newline final |
+| C1 | 🔴 | KERNEL ↔︎ BACK | Pipeline llama a `messages:insertBatch` que ya no existe — cero mensajes persistidos | ✅ Resuelto (Backend pronto, Kernel pendiente) |
+| C2 | 🔴 | UI ↔︎ BACK | POST /api/games no envía `owner_id` requerido — crear juego falla siempre | ✅ Corregido |
+| C3 | 🔴 | UI ↔︎ BACK | `createGame` retorna string, route espera `{gameId, numeric_id}` | ✅ Corregido |
+| C4 | 🔴 | UI ↔︎ KERNEL | front llama `/embeddings` con `{text}`, kernel expone `/embed` con `{query, game_id}` | ✅ Corregido |
+| C5 | 🔴 | UI ↔︎ BACK | `messageStats` solo devuelve `low_confidence`, front lee `total`/`by_source.*` → crash overview | ✅ Corregido |
+| C6 | 🔴 | UI ↔︎ BACK | `labelStats` devuelve `Record`, front hace `.map` → crash | ✅ Corregido |
+| C7 | 🔴 | UI | `router.replace` con `router` no definido → crash al cambiar filtros del feed | ✅ Corregido |
+| C8 | 🔴 | UI ↔︎ BACK | `api.games.setGameActive` no existe — Settings revienta al hidratar | ✅ Corregido |
+| C9 | 🔴 | UI ↔︎ BACK | `api.alerts.setAlertActive` y `api.alerts.markAsRead` no existen | ✅ Corregido |
+| C10 | 🔴 | UI ↔︎ BACK | `discardMessage` no existe; `listLowConfidence` devuelve array, front lee `.items` | ✅ Corregido |
+| C11 | 🔴 | UI ↔︎ BACK | `seedMockData` es `internalMutation`, front la llama con `useMutation` | ✅ Corregido |
+| C12 | 🔴 | UI ↔︎ KERNEL | Discord `/servers` y `/channels` con paths/shapes incorrectos | ✅ Corregido |
+| C13 | 🔴 | UI | Faltan rutas API: discord/servers/[guildId]/channels, discord/channels POST, discord/invite | ✅ Corregido |
+| C14 | 🔴 | UI | Falta ruta `/api/scrapers/[src]/health` — settings nunca muestra “ok” | ✅ Corregido |
+| C15 | 🔴 | UI | Middleware redirige rutas API a /login en lugar de 401 JSON | ✅ Corregido |
+| C16 | 🔴 | UI ↔︎ UI | Search page envía `convex_game_id`, route espera `game_id` | ✅ Corregido |
+| C17 | 🔴 | BACK | `triggerNotification` inserta `timestamp` y `match_text` no declarados en schema | ✅ Corregido |
+| C18 | 🔴 | BACK | `createAlert` acepta `owner_id` arbitrario sin auth | ✅ Corregido |
+| A1 | 🟠 | UI ↔︎ KERNEL | Pausar usa DELETE+POST en lugar de PATCH /games/{id}/active → reprocesa todo al reanudar | ✅ Corregido |
+| A2 | 🟠 | BACK | `listMessages` filtra fuentes en memoria tras paginar → páginas casi vacías | ✅ Corregido |
+| A3 | 🟠 | BACK | Queries de messages sin ownership check — cualquier user lee juegos ajenos | ✅ Corregido |
+| A4 | 🟠 | BACK | `getChunksForMessage` devuelve embedding 768-dim + sin ordenar por `chunk_index` | ✅ Corregido |
+| A5 | 🟠 | BACK | `createGame` no comprueba unicidad de slug | ✅ Corregido |
+| A6 | 🟠 | BACK | `counters` con `.unique()` sin filtro — rompe con varios counters | ✅ Corregido |
+| A7 | 🟠 | BACK | `dashboardStats` hace 2N `.collect()` sin límite — caída con volumen real | ✅ Corregido |
+| A8 | 🟠 | BACK | `labelStats` con `.collect()` sin límite | ✅ Corregido |
+| A9 | 🟠 | UI ↔︎ BACK | `listMessages` recibe `messageId` pero no lo usa para enfocar | ⚠️ Omitido (Baja prioridad) |
+| A10 | 🟠 | UI | Wizard se cuelga cuando hay errores parciales aunque el juego se creó | ✅ Corregido |
+| M1 | 🟡 | BACK | `labelMessage` sobrescribe `labels` con `human_labels` — pierde predicción ML | ✅ Corregido |
+| M2 | 🟡 | UI | PATCH /games con `Promise.all` getGame + updateGame — patrón frágil | ✅ Corregido |
+| M3 | 🟡 | UI | `NotificationsPanel` no recibe prop `games` — deep-link siempre roto | ✅ Corregido |
+| M4 | 🟡 | UI ↔︎ BACK | `unreadCount` se cuenta sobre `.take(20)` — capeo silencioso | ✅ Corregido |
+| M5 | 🟡 | BACK | `cleanupGameData` no borra alertas — datos huérfanos | ✅ Corregido |
+| M6 | 🟡 | BACK | `auth.config.ts` con dominio Clerk hardcodeado | ✅ Corregido |
+| M7 | 🟡 | BACK | `triggerNotification` cooldown sin lock — race condition con notificaciones duplicadas | ✅ Corregido |
+| M8 | 🟡 | BACK | `checkAlertsInternal` rompe en el primer match del batch, no busca el mejor por mensaje | ✅ Corregido |
+| M9 | 🟡 | BACK | `fetchById` público sin auth ni ownership | ✅ Corregido |
+| M10 | 🟡 | BACK | `search.ts` asigna scores por índice — puede desincronizarse tras dedupe | ✅ Corregido |
+| M11 | 🟡 | BACK | `ingestBatch` sin validación de shape ni rate limit | ✅ Corregido |
+| M12 | 🟡 | BACK | `seed.ts` usa `Math.random()` para `source_id` — riesgo de colisión | ✅ Corregido |
+| L1 | 🔵 | BACK | Import muerto `LABEL_TO_DB` en seed.ts | ✅ Corregido |
+| L2 | 🔵 | UI | `messageId` en searchParams se lee pero no surte efecto | ⚠️ Omitido (Baja prioridad) |
+| L3 | 🔵 | repo | `.gitignore` con `*.md` deja `README.md` commiteado por inercia | ✅ Revisado |
+| L4 | 🔵 | BACK | Campo `discarded` declarado pero sin mutation que lo escriba (cubierto por C10) | ✅ Corregido |
+| L5 | 🔵 | BACK | `auth.config.ts` sin newline final | ✅ Corregido |
 
 ---
 
