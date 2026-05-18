@@ -1,0 +1,9 @@
+{
+  "$schema": "https://convex.dev/schemas/convex.json",
+  "node": {
+    "nodeVersion": "20"
+  },
+  "codegen": {
+    "legacyComponentApi": false
+  }
+}

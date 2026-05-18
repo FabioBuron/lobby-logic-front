@@ -13,7 +13,8 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^6.3.0",
-    "convex": "^1.17.0",
+    "convex": "^1.39.1",
+    "convex-helpers": "^0.1.118",
     "date-fns": "^4.1.0",
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.14.0",
@@ -24,6 +25,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@convex-dev/eslint-plugin": "^2.0.0",
     "@playwright/test": "^1.59.1",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",

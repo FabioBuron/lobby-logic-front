@@ -116,10 +116,10 @@ export const setAlertActive = mutation({
   args: { id: v.id('alerts'), active: v.boolean() },
   handler: async (ctx, { id, active }) => {
     const userId = await requireAuth(ctx)
-    const alert = await ctx.db.get(id)
+    const alert = await ctx.db.get("alerts", id)
     if (!alert || alert.owner_id !== userId) throw new Error('Sin permisos')
     
-    await ctx.db.patch(id, { active })
+    await ctx.db.patch("alerts", id, { active })
   },
 })
 
@@ -127,10 +127,10 @@ export const deleteAlert = mutation({
   args: { id: v.id('alerts') },
   handler: async (ctx, { id }) => {
     const userId = await requireAuth(ctx)
-    const alert = await ctx.db.get(id)
+    const alert = await ctx.db.get("alerts", id)
     if (!alert || alert.owner_id !== userId) throw new Error('Sin permisos')
 
-    await ctx.db.delete(id)
+    await ctx.db.delete("alerts", id)
   },
 })
 
@@ -145,7 +145,7 @@ export const markAllAsRead = mutation({
       .collect()
 
     for (const n of unread) {
-      await ctx.db.patch(n._id, { read: true })
+      await ctx.db.patch("notifications", n._id, { read: true })
     }
   },
 })
