@@ -1,4 +1,4 @@
-import { mutation, query, internalMutation } from './_generated/server'
+import { mutation, query, internalMutation, internalQuery } from './_generated/server'
 import { internal } from './_generated/api'
 import { v } from 'convex/values'
 // ─── Helpers de autenticación ─────────────────────────────────────────────────
@@ -57,6 +57,10 @@ export const getGameBySlug = query({
  */
 export const dashboardStats = query({
   args: {},
+  returns: v.record(v.string(), v.object({
+    low_confidence_count: v.number(),
+    messages_7d_count: v.number(),
+  })),
   handler: async (ctx) => {
     const userId = await requireAuth(ctx)
     const games = await ctx.db
@@ -64,7 +68,7 @@ export const dashboardStats = query({
       .withIndex('by_owner', (q) => q.eq('owner_id', userId))
       .collect()
 
-    const stats: Record<number, { low_confidence_count: number, messages_7d_count: number }> = {}
+    const stats: Record<string, { low_confidence_count: number, messages_7d_count: number }> = {}
     for (const game of games) {
       const lowConf = await ctx.db
         .query('messages')
@@ -76,7 +80,7 @@ export const dashboardStats = query({
         .withIndex('by_game_timestamp', (q) => q.eq('game_id', game.numeric_id).gt('timestamp', Date.now()/1000 - 7*24*3600))
         .take(5000)
 
-      stats[game.numeric_id] = {
+      stats[game.numeric_id.toString()] = {
         low_confidence_count: lowConf.length,
         messages_7d_count: messages7d.length,
       }
@@ -88,7 +92,7 @@ export const dashboardStats = query({
 /**
  * Query interna para que los scrapers identifiquen un juego por su numeric_id.
  */
-export const getByNumericIdInternal = query({
+export const getByNumericIdInternal = internalQuery({
   args: { numeric_id: v.number() },
   handler: async (ctx, { numeric_id }) => {
     return await ctx.db

@@ -1,7 +1,6 @@
-import { mutation, query, action, internalMutation } from './_generated/server'
+import { mutation, query, internalMutation } from './_generated/server'
 import { v } from 'convex/values'
-import { api, internal } from './_generated/api'
-import { Id } from './_generated/dataModel'
+import { internal } from './_generated/api'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -26,12 +25,12 @@ async function triggerNotification(ctx: any, alert: any, details: any) {
   const now = Date.now()
   
   // Re-leer para evitar race condition (M7)
-  const freshAlert = await ctx.db.get(alert._id)
+  const freshAlert = await ctx.db.get("alerts", alert._id)
   if (!freshAlert || (now - (freshAlert.last_fired_at || 0) < 3600000)) {
     return
   }
 
-  await ctx.db.patch(alert._id, { last_fired_at: now })
+  await ctx.db.patch("alerts", alert._id, { last_fired_at: now })
 
   await ctx.db.insert('notifications', {
     owner_id: alert.owner_id,
@@ -48,6 +47,7 @@ async function triggerNotification(ctx: any, alert: any, details: any) {
 
 export const unreadCount = query({
   args: {},
+  returns: v.number(),
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity()
     if (!identity) return 0
@@ -167,8 +167,7 @@ export const checkAlertsInternal = internalMutation({
     for (const gameId of gameIds) {
       const activeAlerts = await ctx.db
         .query('alerts')
-        .withIndex('by_game', (q) => q.eq('game_id', gameId))
-        .filter((q) => q.eq(q.field('active'), true))
+        .withIndex('by_game_active', (q) => q.eq('game_id', gameId).eq('active', true))
         .collect()
 
       const gameItems = items.filter((i: any) => i.game_id === gameId)
@@ -180,7 +179,7 @@ export const checkAlertsInternal = internalMutation({
           const recentCount = (await ctx.db
             .query('messages')
             .withIndex('by_game_timestamp', (q) => q.eq('game_id', gameId).gt('timestamp', hourAgo))
-            .collect()
+            .take(5000)
           ).filter((m: any) => Array.isArray(m.labels) && m.labels.includes(alert.label))
           if (recentCount.length >= (alert.volume_threshold ?? 10)) {
             await triggerNotification(ctx, alert, {

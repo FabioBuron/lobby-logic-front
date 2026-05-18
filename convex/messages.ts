@@ -1,7 +1,6 @@
 import { mutation, query, internalMutation, internalQuery } from './_generated/server'
 import { v } from 'convex/values'
 import { paginationOptsValidator } from 'convex/server'
-import { Id } from './_generated/dataModel'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -96,7 +95,7 @@ export const listLowConfidence = query({
       .query('messages')
       .withIndex('by_low_confidence', (q) => q.eq('low_confidence', true).eq('game_id', game_id))
       .order('desc')
-      .collect()
+      .take(1000)
 
     // Filtrar descartados (L4)
     return { items: results.filter(m => !m.discarded) }
@@ -105,6 +104,15 @@ export const listLowConfidence = query({
 
 export const messageStats = query({
   args: { game_id: v.number(), since_ms: v.optional(v.number()) },
+  returns: v.object({
+    total: v.number(),
+    low_confidence: v.number(),
+    by_source: v.object({
+      discord: v.number(),
+      steam: v.number(),
+      reddit: v.number(),
+    }),
+  }),
   handler: async (ctx, { game_id, since_ms }) => {
     await requireGameAccess(ctx, game_id)
 
@@ -137,6 +145,11 @@ export const messageStats = query({
 
 export const labelStats = query({
   args: { game_id: v.number(), since_ms: v.optional(v.number()) },
+  returns: v.array(v.object({
+    label: v.string(),
+    count: v.number(),
+    pct: v.number(),
+  })),
   handler: async (ctx, { game_id, since_ms }) => {
     await requireGameAccess(ctx, game_id)
 

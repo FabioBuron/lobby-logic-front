@@ -205,6 +205,7 @@ export default defineSchema({
     volume_threshold: v.optional(v.number()),  // mensajes/hora para disparar
   })
     .index('by_game', ['game_id'])
+    .index('by_game_active', ['game_id', 'active'])
     .index('by_owner', ['owner_id']),
 
   counters: defineTable({
