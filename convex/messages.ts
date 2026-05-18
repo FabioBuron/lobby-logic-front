@@ -78,15 +78,30 @@ export const listLowConfidence = query({
 })
 
 export const messageStats = query({
-  args: { game_id: v.number() },
-  handler: async (ctx, { game_id }) => {
-    const lowConf = await ctx.db
+  args: { game_id: v.number(), since_ms: v.optional(v.number()) },
+  handler: async (ctx, { game_id, since_ms }) => {
+    const all = await ctx.db
       .query('messages')
-      .withIndex('by_low_confidence', (q) => q.eq('low_confidence', true).eq('game_id', game_id))
+      .withIndex('by_game_timestamp', (q) => q.eq('game_id', game_id))
       .collect()
-    
+
+    const filtered = since_ms
+      ? all.filter((m) => m.timestamp * 1000 >= since_ms)
+      : all
+
+    const lowConf = filtered.filter((m) => m.low_confidence)
+    const discord = filtered.filter((m) => m.source_type === 'discord')
+    const steam = filtered.filter((m) => m.source_type === 'steam')
+    const reddit = filtered.filter((m) => m.source_type === 'reddit')
+
     return {
+      total: filtered.length,
       low_confidence: lowConf.length,
+      by_source: {
+        discord: discord.length,
+        steam: steam.length,
+        reddit: reddit.length,
+      },
     }
   },
 })
@@ -103,12 +118,19 @@ export const labelStats = query({
       : messages
 
     const stats: Record<string, number> = {}
+    let total = 0
     for (const msg of filtered) {
       for (const label of (msg.labels ?? [])) {
         stats[label] = (stats[label] || 0) + 1
+        total++
       }
     }
-    return stats
+
+    return Object.entries(stats).map(([label, count]) => ({
+      label,
+      count,
+      pct: total > 0 ? Math.round((count / total) * 100) : 0,
+    }))
   },
 })
 

@@ -1451,8 +1451,8 @@ Buen hábito y algunos linters lo marcan. Ningún impacto funcional.
 | C2 | 🔴 | UI ↔︎ BACK | POST /api/games no envía `owner_id` requerido — crear juego falla siempre | ✅ Corregido: owner_id derivado en Convex |
 | C3 | 🔴 | UI ↔︎ BACK | `createGame` retorna string, route espera `{gameId, numeric_id}` | ✅ Corregido: retorna objeto {gameId, numeric_id} |
 | C4 | 🔴 | UI ↔︎ KERNEL | front llama `/embeddings` con `{text}`, kernel expone `/embed` con `{query, game_id}` | ✅ Corregido: path y payload unificados |
-| C5 | 🔴 | UI ↔︎ BACK | `messageStats` solo devuelve `low_confidence`, front lee `total`/`by_source.*` → crash overview |
-| C6 | 🔴 | UI ↔︎ BACK | `labelStats` devuelve `Record`, front hace `.map` → crash |
+| C5 | 🔴 | UI ↔︎ BACK | `messageStats` solo devuelve `low_confidence`, front lee `total`/`by_source.*` → crash overview | ✅ Corregido: devueltos campos total y by_source |
+| C6 | 🔴 | UI ↔︎ BACK | `labelStats` devuelve `Record`, front hace `.map` → crash | ✅ Corregido: ahora devuelve array con porcentajes |
 | C7 | 🔴 | UI | `router.replace` con `router` no definido → crash al cambiar filtros del feed |
 | C8 | 🔴 | UI ↔︎ BACK | `api.games.setGameActive` no existe — Settings revienta al hidratar |
 | C9 | 🔴 | UI ↔︎ BACK | `api.alerts.setAlertActive` y `api.alerts.markAsRead` no existen |
