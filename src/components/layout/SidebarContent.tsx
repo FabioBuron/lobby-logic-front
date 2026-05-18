@@ -11,7 +11,7 @@ import {
 
 interface SidebarContentProps {
   games: Array<{ _id: string; name: string; slug: string; active: boolean }> | undefined
-  activeGameId: string | null
+  activeGameId?: string | null
   currentPath: string
   onNavClick?: () => void
 }

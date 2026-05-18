@@ -47,7 +47,11 @@ export default function DashboardClient({
         top: 0, bottom: 0, left: 0,
         zIndex: 50,
       }} className="desktop-only">
-        <SidebarContent />
+        <SidebarContent 
+          games={games} 
+          currentPath={pathname} 
+          activeGameId={pathname.startsWith('/games/') ? pathname.split('/')[2] : null} 
+        />
       </aside>
 
       {/* Sidebar - Móvil (Overlay) */}
@@ -79,7 +83,12 @@ export default function DashboardClient({
             <IconClose />
           </button>
         </div>
-        <SidebarContent />
+        <SidebarContent 
+          games={games} 
+          currentPath={pathname} 
+          activeGameId={pathname.startsWith('/games/') ? pathname.split('/')[2] : null} 
+          onNavClick={() => setIsSidebarOpen(false)}
+        />
       </aside>
 
       {/* Main Content */}
