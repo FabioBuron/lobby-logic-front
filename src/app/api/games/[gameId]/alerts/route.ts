@@ -54,7 +54,6 @@ export async function POST(
       name,
       type,
       game_id: game.numeric_id,
-      owner_id: userId,
       phrase: type === 'semantic' ? phrase : undefined,
       embedding: type === 'semantic' ? embedding : undefined,
       similarity_threshold: type === 'semantic' ? similarity_threshold : undefined,
