@@ -1,13 +1,26 @@
-import { mutation, internalMutation } from './_generated/server'
+import { mutation } from './_generated/server'
 import { v } from 'convex/values'
-import { LABEL_TO_DB } from '../src/lib/labels'
 
 /**
- * Mutación interna para cargar datos de prueba desde la CLI.
+ * Mutación para cargar datos de prueba desde la UI (Dashboard).
  */
-export const seedMockData = internalMutation({
-  args: { game_id: v.number() },
+export const seedMockData = mutation({
+  args: { game_id: v.optional(v.number()) },
   handler: async (ctx, { game_id }) => {
+    // Si no se pasa game_id, buscamos el primer juego del usuario
+    let targetGameId = game_id
+    if (!targetGameId) {
+      const identity = await ctx.auth.getUserIdentity()
+      if (!identity) throw new Error('No autenticado')
+      
+      const game = await ctx.db.query('games')
+        .withIndex('by_owner', q => q.eq('owner_id', identity.subject))
+        .first()
+      
+      if (!game) throw new Error('Crea un juego primero para cargar datos de demo')
+      targetGameId = game.numeric_id
+    }
+
     const mockData = [
       {
         text: "The game crashes every time I open the inventory on my Steam Deck. Very annoying!",
@@ -41,22 +54,24 @@ export const seedMockData = internalMutation({
     ]
 
     let count = 0
-    for (const msgData of mockData) {
+    for (const [index, msgData] of mockData.entries()) {
       const messageId = await ctx.db.insert('messages', {
         ...msgData.message_data,
-        game_id: game_id,
+        game_id: targetGameId,
         text: msgData.text,
         source_type: msgData.source,
-        source_id: `seed_${Math.random()}`,
+        source_id: `seed_${Date.now()}_${index}`,
         timestamp: Date.now() / 1000,
+        fetched_at: Date.now(),
         labels: msgData.labels,
         low_confidence: false,
+        pipeline_phase: 6,
       })
 
       // Insertar chunks simulados
       await ctx.db.insert('chunks', {
         message_id: messageId,
-        game_id,
+        game_id: targetGameId,
         chunk_text: msgData.text,
         chunk_index: 0,
         embedding: new Array(768).fill(0).map(() => Math.random()),

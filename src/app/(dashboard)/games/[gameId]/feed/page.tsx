@@ -512,7 +512,7 @@ export default function FeedPage() {
     if (labels.size) p.set('labels', [...labels].join(','))
     p.set('period', String(period))
     if (lc) p.set('lc', '1')
-    router.replace(`${pathname}?${p.toString()}`, { scroll: false })
+    replace(`${pathname}?${p.toString()}`, { scroll: false })
   }
 
   function toggleSource(s: Source) {

@@ -319,7 +319,6 @@ export default function SettingsPage() {
 
   const games      = useQuery(api.games.listGames)
   const game       = games?.find(g => g._id === gameId)
-  const setActive  = useMutation(api.games.setGameActive)
 
   // Toggle optimista para el estado del juego
   const [optimisticGame, applyOptimisticGame] = useOptimistic(

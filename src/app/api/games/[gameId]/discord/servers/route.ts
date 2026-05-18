@@ -18,24 +18,12 @@ export async function GET(
     const game = await fetchQuery(api.games.getGame, { gameId: convexId }, { token })
     if (!game) return Response.json({ error: 'Not found' }, { status: 404 })
 
-    // Obtener servidores disponibles del bot
-    const botRes = await fetch(`${process.env.DISCORD_API_URL}/servers`, {
+    // Obtener servidores disponibles del bot filtrados por este juego
+    const botRes = await fetch(`${process.env.DISCORD_API_URL}/servers?game_id=${game.numeric_id}`, {
       headers: { 'X-API-Key': process.env.API_SECRET! },
     })
-    const { servers: allServers } = await botRes.json()
+    const servers = await botRes.json()
 
-    // Filtrar los que ya están monitoreados por este juego
-    const channelsRes = await fetch(`${process.env.DISCORD_API_URL}/channels/${game.numeric_id}`, {
-      headers: { 'X-API-Key': process.env.API_SECRET! },
-    })
-    const { channels } = await channelsRes.json()
-    const monitoredGuildIds = new Set(
-      channels
-        .filter((ch: any) => ch.game_id === game.numeric_id)
-        .map((ch: any) => ch.guild_id)
-    )
-
-    const servers = allServers.filter((s: any) => monitoredGuildIds.has(s.id))
     return Response.json({ servers })
   } catch {
     return Response.json({ servers: [] })

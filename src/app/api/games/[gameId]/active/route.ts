@@ -29,61 +29,32 @@ export async function POST(
   await fetchMutation(api.games.updateGame, { gameId: convexId, active }, { token })
 
   // 3. Notificar a scrapers
-  if (active) {
-    // Reactivar Steam
-    if (game.steam_enabled && game.steam_app_ids) {
-      for (const app_id of game.steam_app_ids) {
-        try {
-          await fetch(`${process.env.STEAM_API_URL}/games`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-API-Key': apiSecret },
-            body: JSON.stringify({ game_id: game.numeric_id, app_id, start_hour: game.scraper_start_hour }),
-          })
-        } catch {
-          errors.push(`Steam app_id ${app_id}: error al reactivar`)
-        }
+  const sources = [
+    { key: 'steam', enabled: game.steam_enabled },
+    { key: 'reddit', enabled: game.reddit_enabled },
+    { key: 'discord', enabled: game.discord_enabled }
+  ]
+
+  for (const src of sources) {
+    if (!src.enabled) continue
+    
+    const baseUrl = process.env[`${src.key.toUpperCase()}_API_URL`]
+    if (!baseUrl) continue
+
+    try {
+      const res = await fetch(`${baseUrl}/games/${game.numeric_id}/active`, {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json', 
+          'X-API-Key': apiSecret 
+        },
+        body: JSON.stringify({ active }),
+      })
+      if (!res.ok) {
+        errors.push(`${src.key}: error ${res.status} al ${active ? 'reactivar' : 'pausar'}`)
       }
-    }
-    // Reactivar Reddit
-    if (game.reddit_enabled && game.reddit_subreddits) {
-      for (const subreddit of game.reddit_subreddits) {
-        try {
-          await fetch(`${process.env.REDDIT_API_URL}/games`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-API-Key': apiSecret },
-            body: JSON.stringify({ game_id: game.numeric_id, subreddit, start_hour: game.scraper_start_hour }),
-          })
-        } catch {
-          errors.push(`Reddit r/${subreddit}: error al reactivar`)
-        }
-      }
-    }
-  } else {
-    // Pausar Steam
-    if (game.steam_enabled && game.steam_app_ids) {
-      for (const app_id of game.steam_app_ids) {
-        try {
-          await fetch(
-            `${process.env.STEAM_API_URL}/games/${game.numeric_id}/${app_id}`,
-            { method: 'DELETE', headers: { 'X-API-Key': apiSecret } }
-          )
-        } catch {
-          errors.push(`Steam app_id ${app_id}: error al pausar`)
-        }
-      }
-    }
-    // Pausar Reddit
-    if (game.reddit_enabled && game.reddit_subreddits) {
-      for (const subreddit of game.reddit_subreddits) {
-        try {
-          await fetch(
-            `${process.env.REDDIT_API_URL}/games/${game.numeric_id}/${subreddit}`,
-            { method: 'DELETE', headers: { 'X-API-Key': apiSecret } }
-          )
-        } catch {
-          errors.push(`Reddit r/${subreddit}: error al pausar`)
-        }
-      }
+    } catch {
+      errors.push(`${src.key}: fallo de conexión al ${active ? 'reactivar' : 'pausar'}`)
     }
   }
 

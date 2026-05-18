@@ -5,10 +5,32 @@ import { Id } from './_generated/dataModel'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+async function requireAuth(ctx: any): Promise<string> {
+  const identity = await ctx.auth.getUserIdentity()
+  if (!identity) {
+    throw new Error('No autenticado')
+  }
+  return identity.subject
+}
+
+async function requireGameAccess(ctx: any, game_id: number) {
+  const userId = await requireAuth(ctx)
+  const game = await ctx.db.query('games')
+    .withIndex('by_numeric_id', q => q.eq('numeric_id', game_id))
+    .first()
+  if (!game || game.owner_id !== userId) throw new Error('Sin permisos')
+  return game
+}
+
 export const fetchById = query({
   args: { id: v.id('messages') },
   handler: async (ctx, { id }) => {
-    return await ctx.db.get(id)
+    const msg = await ctx.db.get(id)
+    if (!msg) return null
+    await requireGameAccess(ctx, msg.game_id)
+    return msg
   },
 })
 
@@ -27,20 +49,23 @@ export const listMessages = query({
   handler: async (ctx, args) => {
     const { game_id, paginationOpts, source_types, since_ms, low_confidence, labels, messageId } = args
     
-    // Si queremos enfocar un mensaje concreto, nos aseguramos de que salga primero o ajustamos la query
-    // Por simplicidad en MVP, solo filtramos
-    
+    await requireGameAccess(ctx, game_id)
+
+    // Si hay exactamente una fuente, usamos el índice especializado
     let q = ctx.db.query('messages')
-      .withIndex('by_game_timestamp', q => q.eq('game_id', game_id))
-      .order('desc')
+    
+    if (source_types?.length === 1) {
+      q = q.withIndex('by_game_source', q => q.eq('game_id', game_id).eq('source_type', source_types[0]))
+    } else {
+      q = q.withIndex('by_game_timestamp', q => q.eq('game_id', game_id))
+    }
+    
+    const p = await q.order('desc').paginate(paginationOpts)
 
-    const p = await q.paginate(paginationOpts)
-
-    // Filtrado en memoria para criterios secundarios (Convex soporta filtros básicos pero 
-    // para lógica compleja de arrays o tiempo dinámico a veces es mejor filtrar en action/query)
+    // Filtrado en memoria para criterios secundarios
     p.page = p.page.filter(msg => {
-      // Filtro de plataforma
-      if (source_types && source_types.length > 0 && !source_types.includes(msg.source_type)) {
+      // Si hay múltiples plataformas, filtramos aquí (a falta de parallel queries en el wrapper actual)
+      if (source_types && source_types.length > 1 && !source_types.includes(msg.source_type)) {
         return false
       }
       // Filtro de fecha
@@ -51,9 +76,9 @@ export const listMessages = query({
       if (low_confidence !== undefined && msg.low_confidence !== low_confidence) {
         return false
       }
-      // Filtro de etiquetas (OR logic: si tiene cualquiera de las seleccionadas)
+      // Filtro de etiquetas (OR logic)
       if (labels && labels.length > 0) {
-        const hasMatch = (msg.labels ?? []).some(l => labels.includes(l))
+        const hasMatch = (msg.human_labels ?? msg.labels ?? []).some(l => labels.includes(l))
         if (!hasMatch) return false
       }
       return true
@@ -66,20 +91,23 @@ export const listMessages = query({
 export const listLowConfidence = query({
   args: { game_id: v.number() },
   handler: async (ctx, { game_id }) => {
-    const identity = await ctx.auth.getUserIdentity()
-    if (!identity) return []
+    await requireGameAccess(ctx, game_id)
 
-    return await ctx.db
+    const results = await ctx.db
       .query('messages')
       .withIndex('by_low_confidence', (q) => q.eq('low_confidence', true).eq('game_id', game_id))
       .order('desc')
       .collect()
+
+    return { items: results }
   },
 })
 
 export const messageStats = query({
   args: { game_id: v.number(), since_ms: v.optional(v.number()) },
   handler: async (ctx, { game_id, since_ms }) => {
+    await requireGameAccess(ctx, game_id)
+
     const all = await ctx.db
       .query('messages')
       .withIndex('by_game_timestamp', (q) => q.eq('game_id', game_id))
@@ -109,10 +137,13 @@ export const messageStats = query({
 export const labelStats = query({
   args: { game_id: v.number(), since_ms: v.optional(v.number()) },
   handler: async (ctx, { game_id, since_ms }) => {
+    await requireGameAccess(ctx, game_id)
+
     let q = ctx.db.query('messages')
       .withIndex('by_game_timestamp', q => q.eq('game_id', game_id))
     
-    const messages = await q.collect()
+    // Cap de seguridad (Audit A8)
+    const messages = await q.take(5000)
     const filtered = since_ms 
       ? messages.filter(m => m.timestamp * 1000 >= since_ms)
       : messages
@@ -120,7 +151,8 @@ export const labelStats = query({
     const stats: Record<string, number> = {}
     let total = 0
     for (const msg of filtered) {
-      for (const label of (msg.labels ?? [])) {
+      // Usar human_labels si existen, si no labels de ML
+      for (const label of (msg.human_labels ?? msg.labels ?? [])) {
         stats[label] = (stats[label] || 0) + 1
         total++
       }
@@ -137,10 +169,19 @@ export const labelStats = query({
 export const getChunksForMessage = query({
   args: { messageId: v.id('messages') },
   handler: async (ctx, { messageId }) => {
-    return await ctx.db
+    const msg = await ctx.db.get(messageId)
+    if (!msg) throw new Error('Mensaje no encontrado')
+    await requireGameAccess(ctx, msg.game_id)
+
+    const chunks = await ctx.db
       .query('chunks')
       .withIndex('by_message', (q) => q.eq('message_id', messageId))
       .collect()
+
+    // Ordenar y omitir embeddings pesados (Audit A4)
+    return chunks
+      .sort((a, b) => (a.chunk_index ?? 0) - (b.chunk_index ?? 0))
+      .map(({ embedding, ...rest }) => rest)
   },
 })
 
@@ -152,10 +193,30 @@ export const labelMessage = mutation({
     human_labels: v.array(v.string()) 
   },
   handler: async (ctx, { messageId, human_labels }) => {
+    const userId = await requireAuth(ctx)
+    const msg = await ctx.db.get(messageId)
+    if (!msg) throw new Error('Mensaje no encontrado')
+    await requireGameAccess(ctx, msg.game_id)
+
     await ctx.db.patch(messageId, {
       human_labels,
+      reviewed_by: userId,
+      reviewed_at: Date.now(),
       low_confidence: false,
-      labels: human_labels, // Actualizamos etiquetas denormalizadas
+      // NO sobreescribimos 'labels' para mantener trazabilidad (Audit M1)
+    })
+  },
+})
+
+export const discardMessage = mutation({
+  args: { messageId: v.id('messages') },
+  handler: async (ctx, { messageId }) => {
+    const msg = await ctx.db.get(messageId)
+    if (!msg) throw new Error('Mensaje no encontrado')
+    await requireGameAccess(ctx, msg.game_id)
+
+    await ctx.db.patch(messageId, {
+      low_confidence: false,
     })
   },
 })
@@ -180,7 +241,7 @@ export const insertBatchInternal = internalMutation({
 
       // Inserción del mensaje padre
       const messageId = await ctx.db.insert('messages', {
-        ...item.message_data,
+        ...item.message,
         game_id: item.game_id,
         timestamp: item.timestamp,
         low_confidence: item.chunks.some((c: any) => c.low_confidence),

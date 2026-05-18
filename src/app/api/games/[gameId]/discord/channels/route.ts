@@ -18,13 +18,47 @@ export async function GET(
     const game = await fetchQuery(api.games.getGame, { gameId: convexId }, { token })
     if (!game) return Response.json({ error: 'Not found' }, { status: 404 })
 
-    const res = await fetch(`${process.env.DISCORD_API_URL}/channels/${game.numeric_id}`, {
+    // list[ChannelResponse] (array plano)
+    const res = await fetch(`${process.env.DISCORD_API_URL}/channels?game_id=${game.numeric_id}`, {
       headers: { 'X-API-Key': process.env.API_SECRET! },
     })
-    const data = await res.json()
-    return Response.json(data)
+    const channels = await res.json()
+    return Response.json({ channels })
   } catch {
     return Response.json({ channels: [] })
+  }
+}
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ gameId: string }> }
+) {
+  const [{ userId, getToken }, { gameId }] = await Promise.all([auth(), params])
+  if (!userId) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const token = await getToken({ template: 'convex' })
+  const convexId = gameId as Id<'games'>
+  const { channel_id, use_name_as_context } = await req.json()
+
+  try {
+    const game = await fetchQuery(api.games.getGame, { gameId: convexId }, { token })
+    if (!game) return Response.json({ error: 'Not found' }, { status: 404 })
+
+    const res = await fetch(`${process.env.DISCORD_API_URL}/channels`, {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        'X-API-Key': process.env.API_SECRET! 
+      },
+      body: JSON.stringify({ 
+        channel_id, 
+        game_id: game.numeric_id, 
+        use_name_as_context 
+      }),
+    })
+    return new Response(null, { status: res.status })
+  } catch {
+    return Response.json({ error: 'Error de red' }, { status: 502 })
   }
 }
 
@@ -43,7 +77,7 @@ export async function PATCH(
     const game = await fetchQuery(api.games.getGame, { gameId: convexId }, { token })
     if (!game) return Response.json({ error: 'Not found' }, { status: 404 })
 
-    const res = await fetch(`${process.env.DISCORD_API_URL}/channels/${game.numeric_id}/${channel_id}`, {
+    const res = await fetch(`${process.env.DISCORD_API_URL}/channels/${channel_id}`, {
       method: 'PATCH',
       headers: { 
         'Content-Type': 'application/json',

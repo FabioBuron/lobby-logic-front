@@ -570,12 +570,11 @@ export default function SearchPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           query:          searchQuery,
-          convex_game_id: gameId,
+          game_id:        gameId,
           min_score:      minScore,
           limit,
         }),
       })
-
       if (res.status === 503) {
         setEngineStatus('down')
         setError('motor_unavailable')

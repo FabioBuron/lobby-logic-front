@@ -5,6 +5,23 @@ import { Id } from './_generated/dataModel'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+async function requireAuth(ctx: any): Promise<string> {
+  const identity = await ctx.auth.getUserIdentity()
+  if (!identity) {
+    throw new Error('No autenticado')
+  }
+  return identity.subject
+}
+
+async function requireGameAccess(ctx: any, game_id: number) {
+  const userId = await requireAuth(ctx)
+  const game = await ctx.db.query('games')
+    .withIndex('by_numeric_id', q => q.eq('numeric_id', game_id))
+    .first()
+  if (!game || game.owner_id !== userId) throw new Error('Sin permisos')
+  return game
+}
+
 async function triggerNotification(ctx: any, alert: any, details: any) {
   const now = Date.now()
   // Evitar spam: solo una notificación por alerta cada hora
@@ -18,7 +35,6 @@ async function triggerNotification(ctx: any, alert: any, details: any) {
     alert_id: alert._id,
     alert_name: alert.name,
     alert_type: alert.type,
-    timestamp: now,
     read: false,
     ...details,
   })
@@ -31,8 +47,7 @@ async function triggerNotification(ctx: any, alert: any, details: any) {
 export const listAlerts = query({
   args: { game_id: v.number() },
   handler: async (ctx, { game_id }) => {
-    const identity = await ctx.auth.getUserIdentity()
-    if (!identity) return []
+    await requireGameAccess(ctx, game_id)
 
     return await ctx.db
       .query('alerts')
@@ -44,12 +59,11 @@ export const listAlerts = query({
 export const listNotifications = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, { limit }) => {
-    const identity = await ctx.auth.getUserIdentity()
-    if (!identity) return []
+    const userId = await requireAuth(ctx)
 
     return await ctx.db
       .query('notifications')
-      .withIndex('by_owner', (q) => q.eq('owner_id', identity.subject))
+      .withIndex('by_owner', (q) => q.eq('owner_id', userId))
       .order('desc')
       .take(limit ?? 20)
   },
@@ -61,7 +75,6 @@ export const createAlert = mutation({
   args: {
     name: v.string(),
     type: v.union(v.literal("semantic"), v.literal("volume")),
-    owner_id: v.string(),
     game_id: v.number(),
     phrase: v.optional(v.string()),
     embedding: v.optional(v.array(v.float64())),
@@ -70,17 +83,25 @@ export const createAlert = mutation({
     volume_threshold: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    const owner_id = await requireAuth(ctx)
+    await requireGameAccess(ctx, args.game_id)
+
     return await ctx.db.insert('alerts', {
       ...args,
+      owner_id,
       active: true,
       last_fired_at: 0,
     })
   },
 })
 
-export const toggleAlert = mutation({
+export const setAlertActive = mutation({
   args: { id: v.id('alerts'), active: v.boolean() },
   handler: async (ctx, { id, active }) => {
+    const userId = await requireAuth(ctx)
+    const alert = await ctx.db.get(id)
+    if (!alert || alert.owner_id !== userId) throw new Error('Sin permisos')
+    
     await ctx.db.patch(id, { active })
   },
 })
@@ -88,6 +109,10 @@ export const toggleAlert = mutation({
 export const deleteAlert = mutation({
   args: { id: v.id('alerts') },
   handler: async (ctx, { id }) => {
+    const userId = await requireAuth(ctx)
+    const alert = await ctx.db.get(id)
+    if (!alert || alert.owner_id !== userId) throw new Error('Sin permisos')
+
     await ctx.db.delete(id)
   },
 })
@@ -95,12 +120,11 @@ export const deleteAlert = mutation({
 export const markAllAsRead = mutation({
   args: {},
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity()
-    if (!identity) return
+    const userId = await requireAuth(ctx)
 
     const unread = await ctx.db
       .query('notifications')
-      .withIndex('by_owner_read', (q) => q.eq('owner_id', identity.subject).eq('read', false))
+      .withIndex('by_owner_read', (q) => q.eq('owner_id', userId).eq('read', false))
       .collect()
 
     for (const n of unread) {
@@ -158,7 +182,7 @@ export const checkAlertsInternal = internalMutation({
               await triggerNotification(ctx, alert, {
                 message_id: item.message_id,
                 match_score: sim,
-                match_text: item.text,
+                matched_chunk: item.text,
               })
               break // Una notificación por batch es suficiente
             }

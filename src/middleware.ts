@@ -11,6 +11,9 @@ export default clerkMiddleware(async (auth, req) => {
   if (!isPublicRoute(req)) {
     const { userId } = await auth()
     if (!userId) {
+      if (req.nextUrl.pathname.startsWith('/api')) {
+        return Response.json({ error: 'Unauthorized' }, { status: 401 })
+      }
       const url = new URL('/login', req.url)
       return NextResponse.redirect(url)
     }
