@@ -82,14 +82,9 @@ export const listNotifications = query({
   handler: async (ctx, { game_id, limit }) => {
     const userId = await requireAuth(ctx)
 
-    let q = ctx.db
-      .query('notifications')
-
-    if (game_id !== undefined) {
-      q = q.withIndex('by_owner_game', (q: any) => q.eq('owner_id', userId).eq('game_id', game_id))
-    } else {
-      q = q.withIndex('by_owner', (q: any) => q.eq('owner_id', userId))
-    }
+    const q = game_id !== undefined
+      ? ctx.db.query('notifications').withIndex('by_owner_game', (q: any) => q.eq('owner_id', userId).eq('game_id', game_id))
+      : ctx.db.query('notifications').withIndex('by_owner', (q: any) => q.eq('owner_id', userId))
 
     return await q
       .order('desc')
