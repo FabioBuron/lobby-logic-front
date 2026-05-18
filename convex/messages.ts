@@ -190,7 +190,7 @@ export const getChunksForMessage = query({
     const chunks = await ctx.db
       .query('chunks')
       .withIndex('by_message', (q) => q.eq('message_id', messageId))
-      .collect()
+      .take(500)
 
     // Ordenar y omitir embeddings pesados (Audit A4)
     return chunks

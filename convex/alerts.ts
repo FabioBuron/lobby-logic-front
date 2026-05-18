@@ -69,7 +69,7 @@ export const listAlerts = query({
     return await ctx.db
       .query('alerts')
       .withIndex('by_game', (q) => q.eq('game_id', game_id))
-      .collect()
+      .take(1000)
   },
 })
 
@@ -142,7 +142,7 @@ export const markAllAsRead = mutation({
     const unread = await ctx.db
       .query('notifications')
       .withIndex('by_owner_read', (q) => q.eq('owner_id', userId).eq('read', false))
-      .collect()
+      .take(1000)
 
     for (const n of unread) {
       await ctx.db.patch("notifications", n._id, { read: true })
@@ -179,7 +179,7 @@ export const checkAlertsInternal = internalMutation({
           const recentCount = (await ctx.db
             .query('messages')
             .withIndex('by_game_timestamp', (q) => q.eq('game_id', gameId).gt('timestamp', hourAgo))
-            .take(5000)
+            .take(1000)
           ).filter((m: any) => Array.isArray(m.labels) && m.labels.includes(alert.label))
           if (recentCount.length >= (alert.volume_threshold ?? 10)) {
             await triggerNotification(ctx, alert, {
