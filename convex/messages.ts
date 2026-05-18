@@ -98,7 +98,7 @@ export const listLowConfidence = query({
       .take(1000)
 
     // Filtrar descartados (L4)
-    return { items: results.filter(m => !m.discarded) }
+    return results.filter(m => !m.discarded)
   },
 })
 
