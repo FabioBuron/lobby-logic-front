@@ -12,6 +12,7 @@ export async function GET(
   if (!userId) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
   const token = await getToken({ template: 'convex' })
+  if (!token) return Response.json({ error: 'Unauthorized' }, { status: 401 })
   const convexId = gameId as Id<'games'>
 
   try {
