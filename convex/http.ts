@@ -12,7 +12,7 @@ export const ingestBatch = httpAction(async (ctx, request) => {
   }
 
   // 2. Parse y validación de body
-  let body
+  let body: any
   try {
     body = await request.json()
   } catch {

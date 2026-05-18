@@ -15,7 +15,7 @@ async function requireAuth(ctx: any): Promise<string> {
 async function requireGameAccess(ctx: any, game_id: number) {
   const userId = await requireAuth(ctx)
   const game = await ctx.db.query('games')
-    .withIndex('by_numeric_id', q => q.eq('numeric_id', game_id))
+    .withIndex('by_numeric_id', (q: any) => q.eq('numeric_id', game_id))
     .first()
   if (!game || game.owner_id !== userId) throw new Error('Sin permisos')
   return game
@@ -50,39 +50,43 @@ export const listMessages = query({
     let q = ctx.db.query('messages')
     
     if (source_types?.length === 1) {
-      q = q.withIndex('by_game_source', q => q.eq('game_id', game_id).eq('source_type', source_types[0]))
+      const p = await q
+        .withIndex('by_game_source', (q: any) => q.eq('game_id', game_id).eq('source_type', source_types[0] as any))
+        .order('desc')
+        .paginate(paginationOpts)
+      
+      // Filtrado en memoria para criterios secundarios
+      p.page = p.page.filter(msg => {
+        if (!include_discarded && msg.discarded) return false
+        if (since_ms && msg.timestamp * 1000 < since_ms) return false
+        if (low_confidence !== undefined && msg.low_confidence !== low_confidence) return false
+        if (labels && labels.length > 0) {
+          const hasMatch = (msg.human_labels ?? msg.labels ?? []).some(l => labels.includes(l))
+          if (!hasMatch) return false
+        }
+        return true
+      })
+      return p
     } else {
-      q = q.withIndex('by_game_timestamp', q => q.eq('game_id', game_id))
+      const p = await q
+        .withIndex('by_game_timestamp', (q: any) => q.eq('game_id', game_id))
+        .order('desc')
+        .paginate(paginationOpts)
+
+      // Filtrado en memoria para criterios secundarios
+      p.page = p.page.filter(msg => {
+        if (!include_discarded && msg.discarded) return false
+        if (source_types && source_types.length > 1 && !source_types.includes(msg.source_type)) return false
+        if (since_ms && msg.timestamp * 1000 < since_ms) return false
+        if (low_confidence !== undefined && msg.low_confidence !== low_confidence) return false
+        if (labels && labels.length > 0) {
+          const hasMatch = (msg.human_labels ?? msg.labels ?? []).some(l => labels.includes(l))
+          if (!hasMatch) return false
+        }
+        return true
+      })
+      return p
     }
-    
-    const p = await q.order('desc').paginate(paginationOpts)
-
-    // Filtrado en memoria para criterios secundarios
-    p.page = p.page.filter(msg => {
-      // Filtrar descartados (L4)
-      if (!include_discarded && msg.discarded) return false
-
-      // Si hay múltiples plataformas, filtramos aquí (a falta de parallel queries en el wrapper actual)
-      if (source_types && source_types.length > 1 && !source_types.includes(msg.source_type)) {
-        return false
-      }
-      // Filtro de fecha
-      if (since_ms && msg.timestamp * 1000 < since_ms) {
-        return false
-      }
-      // Filtro de revisión
-      if (low_confidence !== undefined && msg.low_confidence !== low_confidence) {
-        return false
-      }
-      // Filtro de etiquetas (OR logic)
-      if (labels && labels.length > 0) {
-        const hasMatch = (msg.human_labels ?? msg.labels ?? []).some(l => labels.includes(l))
-        if (!hasMatch) return false
-      }
-      return true
-    })
-
-    return p
   },
 })
 

@@ -15,7 +15,7 @@ async function requireAuth(ctx: any): Promise<string> {
 async function requireGameAccess(ctx: any, game_id: number) {
   const userId = await requireAuth(ctx)
   const game = await ctx.db.query('games')
-    .withIndex('by_numeric_id', q => q.eq('numeric_id', game_id))
+    .withIndex('by_numeric_id', (q: any) => q.eq('numeric_id', game_id))
     .first()
   if (!game || game.owner_id !== userId) throw new Error('Sin permisos')
   return game

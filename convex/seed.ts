@@ -59,7 +59,7 @@ export const seedMockData = mutation({
         ...msgData.message_data,
         game_id: targetGameId,
         text: msgData.text,
-        source_type: msgData.source,
+        source_type: msgData.source as "discord" | "steam" | "reddit",
         source_id: `seed_${Date.now()}_${index}`,
         timestamp: Date.now() / 1000,
         fetched_at: Date.now(),
