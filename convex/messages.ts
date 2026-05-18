@@ -24,13 +24,10 @@ async function requireGameAccess(ctx: any, game_id: number) {
   return game
 }
 
-export const fetchById = query({
+export const fetchById = internalQuery({
   args: { id: v.id('messages') },
   handler: async (ctx, { id }) => {
-    const msg = await ctx.db.get(id)
-    if (!msg) return null
-    await requireGameAccess(ctx, msg.game_id)
-    return msg
+    return await ctx.db.get(id)
   },
 })
 
@@ -45,9 +42,10 @@ export const listMessages = query({
     low_confidence: v.optional(v.boolean()),
     labels: v.optional(v.array(v.string())),
     messageId: v.optional(v.string()), // para enfocar un mensaje concreto
+    include_discarded: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const { game_id, paginationOpts, source_types, since_ms, low_confidence, labels, messageId } = args
+    const { game_id, paginationOpts, source_types, since_ms, low_confidence, labels, messageId, include_discarded } = args
     
     await requireGameAccess(ctx, game_id)
 
@@ -64,6 +62,9 @@ export const listMessages = query({
 
     // Filtrado en memoria para criterios secundarios
     p.page = p.page.filter(msg => {
+      // Filtrar descartados (L4)
+      if (!include_discarded && msg.discarded) return false
+
       // Si hay múltiples plataformas, filtramos aquí (a falta de parallel queries en el wrapper actual)
       if (source_types && source_types.length > 1 && !source_types.includes(msg.source_type)) {
         return false
@@ -99,7 +100,8 @@ export const listLowConfidence = query({
       .order('desc')
       .collect()
 
-    return { items: results }
+    // Filtrar descartados (L4)
+    return { items: results.filter(m => !m.discarded) }
   },
 })
 
@@ -108,16 +110,17 @@ export const messageStats = query({
   handler: async (ctx, { game_id, since_ms }) => {
     await requireGameAccess(ctx, game_id)
 
-    const all = await ctx.db
+    // Cap de seguridad (Audit A8/A7 pattern)
+    const messages = await ctx.db
       .query('messages')
       .withIndex('by_game_timestamp', (q) => q.eq('game_id', game_id))
-      .collect()
+      .take(5000)
 
     const filtered = since_ms
-      ? all.filter((m) => m.timestamp * 1000 >= since_ms)
-      : all
+      ? messages.filter((m) => m.timestamp * 1000 >= since_ms)
+      : messages
 
-    const lowConf = filtered.filter((m) => m.low_confidence)
+    const lowConf = filtered.filter((m) => m.low_confidence && !m.discarded)
     const discord = filtered.filter((m) => m.source_type === 'discord')
     const steam = filtered.filter((m) => m.source_type === 'steam')
     const reddit = filtered.filter((m) => m.source_type === 'reddit')
@@ -217,6 +220,7 @@ export const discardMessage = mutation({
 
     await ctx.db.patch(messageId, {
       low_confidence: false,
+      discarded: true,
     })
   },
 })

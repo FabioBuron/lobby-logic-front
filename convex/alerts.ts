@@ -24,10 +24,14 @@ async function requireGameAccess(ctx: any, game_id: number) {
 
 async function triggerNotification(ctx: any, alert: any, details: any) {
   const now = Date.now()
-  // Evitar spam: solo una notificación por alerta cada hora
-  if (now - (alert.last_fired_at || 0) < 3600000) {
+  
+  // Re-leer para evitar race condition (M7)
+  const freshAlert = await ctx.db.get(alert._id)
+  if (!freshAlert || (now - (freshAlert.last_fired_at || 0) < 3600000)) {
     return
   }
+
+  await ctx.db.patch(alert._id, { last_fired_at: now })
 
   await ctx.db.insert('notifications', {
     owner_id: alert.owner_id,
@@ -38,11 +42,24 @@ async function triggerNotification(ctx: any, alert: any, details: any) {
     read: false,
     ...details,
   })
-
-  await ctx.db.patch(alert._id, { last_fired_at: now })
 }
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
+
+export const unreadCount = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity()
+    if (!identity) return 0
+    
+    // Audit M4: Badge "99+"
+    const unread = await ctx.db.query('notifications')
+      .withIndex('by_owner_read', q => q.eq('owner_id', identity.subject).eq('read', false))
+      .take(100)
+    
+    return unread.length
+  },
+})
 
 export const listAlerts = query({
   args: { game_id: v.number() },
@@ -172,20 +189,23 @@ export const checkAlertsInternal = internalMutation({
             })
           }
         } else if (alert.type === 'semantic' && alert.embedding) {
-          // 2. Alerta Semántica
-          // Buscamos si alguno de los nuevos chunks tiene alta similitud
+          // 2. Alerta Semántica (Audit M8: mejor match por mensaje)
+          const bestByMsg = new Map<string, { sim: number; item: any }>()
           for (const item of gameItems) {
             if (!item.embedding) continue
-            
             const sim = cosineSimilarity(alert.embedding, item.embedding)
             if (sim >= (alert.similarity_threshold ?? 0.85)) {
-              await triggerNotification(ctx, alert, {
-                message_id: item.message_id,
-                match_score: sim,
-                matched_chunk: item.text,
-              })
-              break // Una notificación por batch es suficiente
+              const prev = bestByMsg.get(item.message_id)
+              if (!prev || sim > prev.sim) bestByMsg.set(item.message_id, { sim, item })
             }
+          }
+          for (const { sim, item } of bestByMsg.values()) {
+            await triggerNotification(ctx, alert, {
+              message_id: item.message_id,
+              match_score: sim,
+              matched_chunk: item.text,
+            })
+            // break // cooldown en triggerNotification ya lo gestiona si es la misma alerta
           }
         }
       }
