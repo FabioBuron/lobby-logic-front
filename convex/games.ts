@@ -69,12 +69,12 @@ export const dashboardStats = query({
       const lowConf = await ctx.db
         .query('messages')
         .withIndex('by_low_confidence', (q) => q.eq('low_confidence', true).eq('game_id', game.numeric_id))
-        .collect()
+        .take(5000)
 
       const messages7d = await ctx.db
         .query('messages')
         .withIndex('by_game_timestamp', (q) => q.eq('game_id', game.numeric_id).gt('timestamp', Date.now()/1000 - 7*24*3600))
-        .collect()
+        .take(5000)
 
       stats[game.numeric_id] = {
         low_confidence_count: lowConf.length,
@@ -114,8 +114,16 @@ export const createGame = mutation({
   handler: async (ctx, args) => {
     const owner_id = await requireAuth(ctx)
 
-    // Generar ID numérico incremental
-    const counter = await ctx.db.query('counters').unique()
+    // A5: Comprobar unicidad de slug
+    const existing = await ctx.db.query('games')
+      .withIndex('by_slug', q => q.eq('slug', args.slug))
+      .first()
+    if (existing) throw new Error('Ya existe un juego con ese slug')
+
+    // Generar ID numérico incremental (A6: usando índice por nombre)
+    const counter = await ctx.db.query('counters')
+      .withIndex('by_name', q => q.eq('name', 'game_counter'))
+      .first()
     const numeric_id = (counter?.value || 0) + 1
     if (counter) {
       await ctx.db.patch(counter._id, { value: numeric_id })
@@ -207,8 +215,21 @@ export const cleanupGameData = internalMutation({
       deletedCount++
     }
 
-    // 2. Si no quedan notificaciones, proceder con mensajes y sus chunks (Lote de 50)
+    // M5: Borrar alertas vinculadas (Lote de 100)
     if (notifs.length === 0) {
+      const alerts = await ctx.db
+        .query('alerts')
+        .withIndex('by_game', q => q.eq('game_id', game_numeric_id))
+        .take(100)
+      
+      for (const a of alerts) {
+        await ctx.db.delete(a._id)
+        deletedCount++
+      }
+    }
+
+    // 2. Si no quedan notificaciones ni alertas, proceder con mensajes y sus chunks (Lote de 50)
+    if (notifs.length === 0 && deletedCount === 0) {
       const messages = await ctx.db
         .query('messages')
         .withIndex('by_game', (q) => q.eq('game_id', game_numeric_id))
