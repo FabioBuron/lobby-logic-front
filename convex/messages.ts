@@ -5,8 +5,6 @@ import { Id } from './_generated/dataModel'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
 async function requireAuth(ctx: any): Promise<string> {
   const identity = await ctx.auth.getUserIdentity()
   if (!identity) {
