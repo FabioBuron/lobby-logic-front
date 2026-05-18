@@ -130,13 +130,13 @@ export const setAlertActive = mutation({
 })
 
 export const deleteAlert = mutation({
-  args: { id: v.id('alerts') },
-  handler: async (ctx, { id }) => {
+  args: { alertId: v.id('alerts') },
+  handler: async (ctx, { alertId }) => {
     const userId = await requireAuth(ctx)
-    const alert = await ctx.db.get("alerts", id)
+    const alert = await ctx.db.get("alerts", alertId)
     if (!alert || alert.owner_id !== userId) throw new Error('Sin permisos')
 
-    await ctx.db.delete("alerts", id)
+    await ctx.db.delete("alerts", alertId)
   },
 })
 
