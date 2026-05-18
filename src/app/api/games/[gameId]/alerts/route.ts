@@ -26,14 +26,18 @@ export async function POST(
 
   const { type, name, phrase, similarity_threshold, label, volume_threshold } = validation.data
 
-  // 2. Si es semántica, necesitamos el vector de la frase
+  // 2. Obtener numeric_id del juego (necesario para el embedding)
+  const game = await fetchQuery(api.games.getGame, { gameId: convexId }, { token })
+  if (!game) return Response.json({ error: 'Juego no encontrado' }, { status: 404 })
+
+  // 3. Si es semántica, necesitamos el vector de la frase
   let embedding: number[] | undefined = undefined
   if (type === 'semantic' && phrase) {
     try {
-      const vectorRes = await fetch(`${process.env.SEARCH_API_URL}/embeddings`, {
+      const vectorRes = await fetch(`${process.env.SEARCH_API_URL}/embed`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-API-Key': process.env.API_SECRET! },
-        body: JSON.stringify({ text: phrase }),
+        body: JSON.stringify({ query: phrase, game_id: game.numeric_id }),
       })
       if (!vectorRes.ok) throw new Error('Error al generar embedding para la alerta')
       const data = await vectorRes.json()
@@ -42,10 +46,6 @@ export async function POST(
       return Response.json({ error: err.message }, { status: 500 })
     }
   }
-
-  // 3. Obtener numeric_id del juego
-  const game = await fetchQuery(api.games.getGame, { gameId: convexId }, { token })
-  if (!game) return Response.json({ error: 'Juego no encontrado' }, { status: 404 })
 
   // 4. Crear alerta en Convex
   const alertId = await fetchMutation(

@@ -27,12 +27,10 @@ export async function POST(req: Request) {
     if (!game) return Response.json({ error: 'Juego no encontrado' }, { status: 404 })
 
     // 3. Generar vector (Llamada al microservicio de Embeddings)
-    // En una implementación real, esto sería una llamada externa. 
-    // Aquí simulamos o llamamos a un endpoint de IA.
-    const vectorRes = await fetch(`${process.env.SEARCH_API_URL}/embeddings`, {
+    const vectorRes = await fetch(`${process.env.SEARCH_API_URL}/embed`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-API-Key': process.env.API_SECRET! },
-      body: JSON.stringify({ text: query }),
+      body: JSON.stringify({ query, game_id: game.numeric_id }),
     })
     
     if (!vectorRes.ok) throw new Error('Error al generar embeddings')
