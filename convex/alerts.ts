@@ -74,13 +74,24 @@ export const listAlerts = query({
 })
 
 export const listNotifications = query({
-  args: { limit: v.optional(v.number()) },
-  handler: async (ctx, { limit }) => {
+  args: { 
+    game_id: v.optional(v.number()),
+    limit: v.optional(v.number()) 
+  },
+  returns: v.array(v.any()), // v.any() por simplicidad en este bloque de fixes, pero podrías ser más estricto
+  handler: async (ctx, { game_id, limit }) => {
     const userId = await requireAuth(ctx)
 
-    return await ctx.db
+    let q = ctx.db
       .query('notifications')
-      .withIndex('by_owner', (q) => q.eq('owner_id', userId))
+
+    if (game_id !== undefined) {
+      q = q.withIndex('by_owner_game', (q: any) => q.eq('owner_id', userId).eq('game_id', game_id))
+    } else {
+      q = q.withIndex('by_owner', (q: any) => q.eq('owner_id', userId))
+    }
+
+    return await q
       .order('desc')
       .take(limit ?? 20)
   },

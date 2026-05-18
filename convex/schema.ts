@@ -247,6 +247,7 @@ export default defineSchema({
   })
     .index('by_owner', ['owner_id'])
     .index('by_owner_read', ['owner_id', 'read'])
-    .index('by_game', ['game_id']),
+    .index('by_game', ['game_id'])
+    .index('by_owner_game', ['owner_id', 'game_id']),
 
 })
