@@ -7,7 +7,7 @@ const http = httpRouter()
 export const ingestBatch = httpAction(async (ctx, request) => {
   // 1. Auth antes de parsear body
   const apiKey = request.headers.get('x-api-key')
-  if (apiKey !== process.env.API_SECRET) {
+  if (apiKey !== process.env.INGEST_API_KEY) {
     return new Response('Unauthorized', { status: 401 })
   }
 
