@@ -112,17 +112,16 @@ export const listMessages = query({
 
 export const listLowConfidence = query({
   args: { game_id: v.number() },
-  returns: v.object({ items: v.array(v.any()), capped: v.boolean() }),
+  returns: v.array(v.any()),
   handler: async (ctx, { game_id }) => {
     await requireGameAccess(ctx, game_id)
     const CAP = 1000
     const results = await ctx.db.query('messages')
       .withIndex('by_low_confidence', q => q.eq('low_confidence', true).eq('game_id', game_id))
-      .order('desc').take(CAP + 1)
+      .order('desc').take(CAP)
 
     // Filtrar descartados
-    const items = results.filter(m => !m.discarded)
-    return { items: items.slice(0, CAP), capped: results.length > CAP }
+    return results.filter(m => !m.discarded)
   },
 })
 export const messageStats = query({
