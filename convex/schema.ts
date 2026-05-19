@@ -222,7 +222,7 @@ export default defineSchema({
     owner_id: v.string(),   // subject JWT de Clerk
 
     game_id: v.number(), // numeric_id del juego
-    alert_id: v.string(), // _id de la alerta que la generó
+    alert_id: v.id('alerts'), // _id de la alerta que la generó
     alert_name: v.string(), // nombre de la alerta (desnormalizado para display)
     alert_type: v.union(
       v.literal('semantic'),
@@ -232,7 +232,7 @@ export default defineSchema({
     read: v.boolean(),      // false = sin leer (muestra badge en la campana)
 
     // ── Payload semántica (solo si alert_type === 'semantic') ──
-    message_id: v.optional(v.string()),
+    message_id: v.optional(v.id('messages')),
     // _id del mensaje que disparó la alerta
     matched_chunk: v.optional(v.string()),
     // texto del chunk que superó el threshold

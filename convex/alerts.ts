@@ -159,16 +159,20 @@ export const markAllAsRead = mutation({
   handler: async (ctx, { game_id }) => {
     const userId = await requireAuth(ctx)
 
-    const q = game_id !== undefined
-      ? ctx.db.query('notifications').withIndex('by_owner_game', (q: any) => q.eq('owner_id', userId).eq('game_id', game_id))
-      : ctx.db.query('notifications').withIndex('by_owner', (q: any) => q.eq('owner_id', userId))
-
-    const unread = await q
-      .filter((q) => q.eq(q.field('read'), false))
-      .take(1000)
-
-    for (const n of unread) {
-      await ctx.db.patch("notifications", n._id, { read: true })
+    if (game_id !== undefined) {
+      const all = await ctx.db
+        .query('notifications')
+        .withIndex('by_owner_game', q => q.eq('owner_id', userId).eq('game_id', game_id))
+        .take(1000)
+      for (const n of all) {
+        if (!n.read) await ctx.db.patch(n._id, { read: true })
+      }
+    } else {
+      const unread = await ctx.db
+        .query('notifications')
+        .withIndex('by_owner_read', q => q.eq('owner_id', userId).eq('read', false))
+        .take(1000)
+      for (const n of unread) await ctx.db.patch(n._id, { read: true })
     }
   },
 })
@@ -191,7 +195,7 @@ export const checkAlertsInternal = internalMutation({
       const activeAlerts = await ctx.db
         .query('alerts')
         .withIndex('by_game_active', (q) => q.eq('game_id', gameId).eq('active', true))
-        .collect()
+        .take(500)
 
       const gameItems = items.filter((i: any) => i.game_id === gameId)
 
@@ -203,7 +207,8 @@ export const checkAlertsInternal = internalMutation({
             .query('messages')
             .withIndex('by_game_timestamp', (q) => q.eq('game_id', gameId).gt('timestamp', hourAgo))
             .take(1000)
-          ).filter((m: any) => Array.isArray(m.labels) && m.labels.includes(alert.label))
+          ).filter((m: any) => (m.human_labels ?? m.labels ?? []).includes(alert.label))
+
           if (recentCount.length >= (alert.volume_threshold ?? 10)) {
             await triggerNotification(ctx, alert, {
               volume_count: recentCount.length,
@@ -227,7 +232,6 @@ export const checkAlertsInternal = internalMutation({
               match_score: sim,
               matched_chunk: item.text,
             })
-            // break // cooldown en triggerNotification ya lo gestiona si es la misma alerta
           }
         }
       }
