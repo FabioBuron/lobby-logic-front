@@ -572,9 +572,9 @@ export default function FeedPage() {
 
   // Filtrado final en cliente (solo para labels)
   const filtered = results?.filter(msg => {
-    // Filtro por etiquetas — usando el campo labels denormalizado
+    // Filtro por etiquetas — usando el campo labels denormalizado o la revisión manual
     if (activeLabels.size > 0) {
-      const msgLabels = new Set<string>(msg.labels ?? [])
+      const msgLabels = new Set<string>(msg.human_labels ?? msg.labels ?? [])
       const hasMatch = [...activeLabels].some(l => msgLabels.has(l))
       if (!hasMatch) return false
     }
