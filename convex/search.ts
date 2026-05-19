@@ -12,6 +12,11 @@ export const semanticSearch = action({
   handler: async (ctx, args): Promise<{ chunks: any[], messages: any[] }> => {
     const { query_vector, game_id, limit = 10, min_score = 0.5 } = args
 
+    const identity = await ctx.auth.getUserIdentity()
+    if (!identity) throw new Error('No autenticado')
+    const game = await ctx.runQuery(internal.games.getByNumericIdInternal, { numeric_id: game_id })
+    if (!game || game.owner_id !== identity.subject) throw new Error('Sin permisos')
+
     // 1. Búsqueda vectorial sobre chunks
     const results = await ctx.vectorSearch('chunks', 'by_embedding', {
       vector: query_vector,
