@@ -42,7 +42,7 @@ export async function PATCH(
   if (!game) return Response.json({ error: 'Juego no encontrado' }, { status: 404 })
 
   const errors: string[] = []
-  const apiSecret = process.env.API_SECRET!
+  const apiSecret = process.env.INGEST_API_KEY!
   const startHour = scraper_start_hour ?? game.scraper_start_hour ?? 9
 
   const syncTasks: Promise<void>[] = []
@@ -159,12 +159,13 @@ export async function PATCH(
   await Promise.all(syncTasks)
 
   // 3. Actualizar Convex
+  const { active } = validation.data
   await fetchMutation(
     api.games.updateGame,
     {
       gameId: convexId,
       name,
-      active: body.active, // Usar directamente del body si viene
+      active,
       steam_enabled,
       steam_app_ids,
       reddit_enabled,
@@ -199,18 +200,19 @@ export async function DELETE(
   if (!game) return Response.json({ error: 'Juego no encontrado' }, { status: 404 })
 
   const errors: string[] = []
-  const apiSecret = process.env.API_SECRET!
+  const apiSecret = process.env.INGEST_API_KEY!
   const syncTasks: Promise<void>[] = []
 
-  // Desactivar Steam
+  // 1. Desactivar Steam
   if (game.steam_enabled && game.steam_app_ids) {
     game.steam_app_ids.forEach(app_id => {
       syncTasks.push((async () => {
         try {
-          await fetch(
+          const res = await fetch(
             `${process.env.STEAM_API_URL}/games/${game.numeric_id}/${app_id}`,
             { method: 'DELETE', headers: { 'X-API-Key': apiSecret } }
           )
+          if (!res.ok) errors.push(`Steam app_id ${app_id}: HTTP ${res.status}`)
         } catch {
           errors.push(`Steam app_id ${app_id}: error de red`)
         }
@@ -218,15 +220,16 @@ export async function DELETE(
     })
   }
 
-  // Desactivar Reddit
+  // 2. Desactivar Reddit
   if (game.reddit_enabled && game.reddit_subreddits) {
     game.reddit_subreddits.forEach(subreddit => {
       syncTasks.push((async () => {
         try {
-          await fetch(
+          const res = await fetch(
             `${process.env.REDDIT_API_URL}/games/${game.numeric_id}/${subreddit}`,
             { method: 'DELETE', headers: { 'X-API-Key': apiSecret } }
           )
+          if (!res.ok) errors.push(`Reddit r/${subreddit}: HTTP ${res.status}`)
         } catch {
           errors.push(`Reddit r/${subreddit}: error de red`)
         }
@@ -234,11 +237,29 @@ export async function DELETE(
     })
   }
 
-  // Esperar sincronización y luego eliminar definitivamente en Convex
-  await Promise.all([
-    ...syncTasks,
-    fetchMutation(api.games.deleteGame, { gameId: convexId }, { token })
-  ])
+  // Esperar sincronización de scrapers
+  await Promise.all(syncTasks)
+
+  // 3. Desactivar canales Discord
+  if (game.discord_enabled) {
+    const channelsRes = await fetch(
+      `${process.env.DISCORD_API_URL}/channels?game_id=${game.numeric_id}`,
+      { headers: { 'X-API-Key': apiSecret } }
+    ).catch(() => null)
+    
+    if (channelsRes?.ok) {
+      const channels = await channelsRes.json().catch(() => [])
+      await Promise.allSettled(
+        channels.map((ch: any) =>
+          fetch(`${process.env.DISCORD_API_URL}/channels/${ch.channel_id}`,
+            { method: 'DELETE', headers: { 'X-API-Key': apiSecret } })
+        )
+      )
+    }
+  }
+
+  // 4. Sólo entonces borrar en Convex
+  await fetchMutation(api.games.deleteGame, { gameId: convexId }, { token })
 
   return Response.json({ status: 'deleted', errors })
 }
