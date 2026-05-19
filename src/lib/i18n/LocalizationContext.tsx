@@ -12,18 +12,15 @@ interface LocalizationContextType {
 const LocalizationContext = createContext<LocalizationContextType | undefined>(undefined)
 
 export const LocalizationProvider = ({ children }: { children: React.ReactNode }) => {
-  const [language, setLanguage] = useState<Language>('es')
+  const getInitialLanguage = (): Language => {
+    if (typeof window === 'undefined') return 'es'
+    const saved = localStorage.getItem('lobby-logic-lang')
+    return saved === 'en' || saved === 'es' ? saved : 'es'
+  }
 
-  // Cargar preferencia guardada
-  useEffect(() => {
-    const saved = localStorage.getItem('lobby-logic-lang') as Language
-    if (saved && (saved === 'es' || saved === 'en')) {
-      setLanguage(saved)
-    }
-  }, [])
+  const [language, setLanguage] = useState<Language>(getInitialLanguage)
 
-  const handleSetLanguage = useCallback((lang: Language) => {
-    setLanguage(lang)
+  const handleSetLanguage = useCallback((lang: Language) => {    setLanguage(lang)
     localStorage.setItem('lobby-logic-lang', lang)
   }, [])
 
