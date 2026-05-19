@@ -104,7 +104,8 @@ export const seedMockData = mutation({
         confidence_scores: Object.fromEntries(msgData.labels.map((l: string) => [l, 0.9])),
         cache_hit: false,
         embedding_method: 'late',
-      })      count++
+      })
+      count++
     }
     return { success: true, count }
   },
