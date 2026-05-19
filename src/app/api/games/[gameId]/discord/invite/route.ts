@@ -20,11 +20,14 @@ export async function GET(
     if (!game) return Response.json({ error: 'Not found' }, { status: 404 })
 
     const res = await fetch(`${process.env.DISCORD_API_URL}/invite`, {
-      headers: { 'X-API-Key': process.env.API_SECRET! },
+      headers: { 'X-API-Key': process.env.INGEST_API_KEY! },
     })
     const data = await res.json()
-    return Response.json(data)
+    if (data.invite_url) {
+      return Response.redirect(data.invite_url)
+    }
+    return Response.json({ error: 'No se pudo generar invitación' }, { status: 502 })
   } catch {
-    return Response.json({ invite_url: '#' })
+    return Response.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
