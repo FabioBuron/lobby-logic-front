@@ -490,7 +490,7 @@ export default function SearchPage() {
 
   // Cargar tags guardados o usar defaults
   useEffect(() => {
-    const saved = localStorage.getItem('lobby-logic-search-tags')
+    const saved = localStorage.getItem('lobby-logic-search-tags:v1')
     if (saved) {
       try {
         setSuggestedQueries(JSON.parse(saved))
