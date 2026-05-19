@@ -12,13 +12,15 @@ interface LocalizationContextType {
 const LocalizationContext = createContext<LocalizationContextType | undefined>(undefined)
 
 export const LocalizationProvider = ({ children }: { children: React.ReactNode }) => {
-  const getInitialLanguage = (): Language => {
-    if (typeof window === 'undefined') return 'es'
-    const saved = localStorage.getItem('lobby-logic-lang')
-    return saved === 'en' || saved === 'es' ? saved : 'es'
-  }
+  const [language, setLanguage] = useState<Language>('es')
 
-  const [language, setLanguage] = useState<Language>(getInitialLanguage)
+  // Audit A9: Sincronización segura tras hidratación para evitar parpadeos
+  useEffect(() => {
+    const saved = localStorage.getItem('lobby-logic-lang')
+    if (saved === 'en' || saved === 'es') {
+      setLanguage(saved)
+    }
+  }, [])
 
   const handleSetLanguage = useCallback((lang: Language) => {    setLanguage(lang)
     localStorage.setItem('lobby-logic-lang', lang)
