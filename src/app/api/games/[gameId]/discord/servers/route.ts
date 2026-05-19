@@ -21,12 +21,21 @@ export async function GET(
 
     // Obtener servidores disponibles del bot filtrados por este juego
     const botRes = await fetch(`${process.env.DISCORD_API_URL}/servers?game_id=${game.numeric_id}`, {
-      headers: { 'X-API-Key': process.env.API_SECRET! },
+      headers: { 'X-API-Key': process.env.INGEST_API_KEY! },
     })
+
+    if (!botRes.ok) {
+      const err = await botRes.json().catch(() => ({}))
+      console.error('Bot Discord error:', botRes.status, err)
+      return Response.json({ servers: [] }, { status: 502 })
+    }
+
     const servers = await botRes.json()
+    if (!Array.isArray(servers)) return Response.json({ servers: [] }, { status: 502 })
 
     return Response.json({ servers })
-  } catch {
+  } catch (err) {
+    console.error('Error en API servers:', err)
     return Response.json({ servers: [] })
   }
 }

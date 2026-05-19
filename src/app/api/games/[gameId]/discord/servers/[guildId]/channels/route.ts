@@ -21,11 +21,21 @@ export async function GET(
 
     const res = await fetch(
       `${process.env.DISCORD_API_URL}/servers/${guildId}/channels`,
-      { headers: { 'X-API-Key': process.env.API_SECRET! } }
+      { headers: { 'X-API-Key': process.env.INGEST_API_KEY! } }
     )
-    const channels = await res.json() // array plano
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      console.error('Bot Discord error:', res.status, err)
+      return Response.json({ channels: [] }, { status: 502 })
+    }
+
+    const channels = await res.json()
+    if (!Array.isArray(channels)) return Response.json({ channels: [] }, { status: 502 })
+    
     return Response.json({ channels })
-  } catch {
+  } catch (err) {
+    console.error('Error en API guild channels:', err)
     return Response.json({ channels: [] })
   }
 }
