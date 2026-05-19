@@ -54,17 +54,7 @@ interface Props {
   disabled?: boolean
 }
 
-import { useState, useEffect } from 'react'
-
 export function ScraperSchedulePicker({ value, onChange, disabled }: Props) {
-  const [now, setNow] = useState(new Date())
-
-  // Actualizar el contador cada minuto
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30000)
-    return () => clearInterval(timer)
-  }, [])
-
   const runTimes = getRunTimes(value)
   const minsUntil = minutesUntilNext(value)
   const hoursUntil = Math.floor(minsUntil / 60)
