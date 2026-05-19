@@ -69,7 +69,7 @@ export const listAlerts = query({
     return await ctx.db
       .query('alerts')
       .withIndex('by_game', (q) => q.eq('game_id', game_id))
-      .take(1000)
+      .take(100)
   },
 })
 

@@ -20,7 +20,7 @@ export const listGames = query({
     return await ctx.db
       .query('games')
       .withIndex('by_owner', (q) => q.eq('owner_id', userId))
-      .collect()
+      .take(100)
   },
 })
 
@@ -43,7 +43,7 @@ export const getGameBySlug = query({
     const game = await ctx.db
       .query('games')
       .withIndex('by_slug', (q) => q.eq('slug', slug))
-      .unique()
+      .first()
     
     if (!game || game.owner_id !== userId) {
       return null
@@ -66,7 +66,7 @@ export const dashboardStats = query({
     const games = await ctx.db
       .query('games')
       .withIndex('by_owner', (q) => q.eq('owner_id', userId))
-      .collect()
+      .take(100)
 
     const stats: Record<string, { low_confidence_count: number, messages_7d_count: number }> = {}
     for (const game of games) {
