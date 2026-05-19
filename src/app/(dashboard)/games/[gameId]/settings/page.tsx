@@ -349,7 +349,18 @@ export default function SettingsPage() {
     steam: 'checking', reddit: 'checking', discord: 'checking',
   })
 
-  // ... rest of effects ...
+  // Hidratar form cuando carga el juego
+  useEffect(() => {
+    if (!game || initialized) return
+    setName(game.name)
+    setSteamEnabled(game.steam_enabled)
+    setSteamIds((game.steam_app_ids ?? []).map(String))
+    setRedditEnabled(game.reddit_enabled)
+    setSubreddits(game.reddit_subreddits ?? [])
+    setDiscordEnabled(game.discord_enabled)
+    setScraperStartHour(game.scraper_start_hour ?? 9)
+    setInitialized(true)
+  }, [game, initialized])
 
   // Salud de scrapers
   useEffect(() => {
