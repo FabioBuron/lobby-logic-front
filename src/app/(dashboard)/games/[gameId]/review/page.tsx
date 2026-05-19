@@ -113,7 +113,8 @@ function ChunkDetail({ messageId }: { messageId: string }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
       {chunks.map((chunk, i) => {
         const needsReview = isLowConfidence(chunk.confidence_scores)
-        const maxConf = Math.max(...Object.values(chunk.confidence_scores).filter((v): v is number => v !== undefined))
+        const scores = Object.values(chunk.confidence_scores).filter((v): v is number => v !== undefined)
+        const maxConf = scores.length > 0 ? Math.max(...scores) : 0
 
         return (
           <div key={chunk._id} style={{

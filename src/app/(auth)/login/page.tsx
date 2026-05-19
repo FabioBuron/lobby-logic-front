@@ -95,6 +95,10 @@ export default function LoginPage() {
         if (result.status === 'complete') {
           await setActive({ session: result.createdSessionId })
           push('/')
+        } else if (result.status === 'needs_first_factor' || result.status === 'needs_second_factor') {
+          setError('Se requiere verificación adicional. Usa el portal de Clerk.')
+        } else {
+          setError(`Estado inesperado: ${result.status}`)
         }
       } else {
         const result = await signUp!.create({ emailAddress: email, password })
