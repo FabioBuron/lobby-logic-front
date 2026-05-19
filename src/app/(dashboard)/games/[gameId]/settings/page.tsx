@@ -499,22 +499,29 @@ async function handleSave() {
   }
 
   async function handleDelete() {
-    if (!deleteConfirm) { 
-      setDeleteConfirm(true); 
-      return 
+    if (!deleteConfirm) {
+      setDeleteConfirm(true);
+      return
     }
-    
+
     if (deleteConfirmName !== game?.name) return
 
     setDeleting(true)
+    setErrors([])
     try {
-      await fetch(`/api/games/${gameId}`, { method: 'DELETE' })
+      const res = await fetch(`/api/games/${gameId}`, { method: 'DELETE' })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        setErrors([data.error ?? 'No se pudo borrar el juego. Inténtalo de nuevo.'])
+        setDeleting(false)
+        return
+      }
       push('/')
     } catch {
+      setErrors(['Error de red al intentar eliminar el juego.'])
       setDeleting(false)
     }
   }
-
   if (!game) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
