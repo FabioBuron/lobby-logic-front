@@ -253,17 +253,18 @@ export const insertBatchInternal = internalMutation({
     for (const item of items) {
       // Deduplicación basada en el índice by_source
       const existing = await ctx.db.query('messages')
-        .withIndex('by_source', q => q.eq('source_type', item.source_type).eq('source_id', item.source_id))
-        .unique()
+        .withIndex('by_source', q => q.eq('source_type', item.source_type).eq('source_id', item.source_id))     
+        .first()
 
       if (existing) continue
 
       // Inserción del mensaje padre
       const messageId = await ctx.db.insert('messages', {
         ...item.message,
+        source_type: item.source_type,
+        source_id: item.source_id,
         game_id: item.game_id,
         timestamp: item.timestamp,
-        low_confidence: item.chunks.some((c: any) => c.low_confidence),
         labels: Array.from(new Set(item.chunks.flatMap((c: any) => c.labels))),
       })
 
@@ -274,9 +275,12 @@ export const insertBatchInternal = internalMutation({
           message_id: messageId,
           game_id: item.game_id,
         })
-        newChunks.push({ ...chunk, _id: chunkId })
-      }
-      count++
+        newChunks.push({
+          ...chunk,
+          _id: chunkId,
+          message_id: messageId,
+        })
+      }      count++
     }
     return { count, newChunks }
   },
