@@ -53,12 +53,8 @@ export function HighlightedText({
   const content = useMemo(() => {
     if (!chunks || chunks.length === 0) return <span>{fullText}</span>
 
-    // Ordenar chunks por aparición en el texto
-    const sortedChunks = [...chunks].sort((a, b) => {
-      const idxA = fullText.indexOf(a.chunk_text)
-      const idxB = fullText.indexOf(b.chunk_text)
-      return idxA - idxB
-    })
+    // Ordenar chunks por índice del pipeline
+    const sortedChunks = [...chunks].sort((a, b) => a.chunk_index - b.chunk_index)
 
     const hasFilter = activeLabels.length > 0
 
@@ -78,11 +74,11 @@ export function HighlightedText({
 
       matchingChunks.forEach((chunk, i) => {
         if (i > 0) filteredElements.push(<span key={`sep-${i}`} style={{ color: 'var(--color-muted)', margin: '0 8px' }}>...</span>)
-        
+
         const primaryLabel = chunk.labels.find((l: string) => activeLabels.includes(l)) || chunk.labels[0]
         const translated = translateLabel(primaryLabel, language)
         const textColor = LABEL_TEXT_COLORS[translated] || LABEL_TEXT_COLORS[primaryLabel] || 'inherit'
-        
+
         filteredElements.push(
           <span
             key={chunk._id}
@@ -108,9 +104,12 @@ export function HighlightedText({
 
     for (const chunk of sortedChunks) {
       const index = fullText.indexOf(chunk.chunk_text, currentIndex)
-      
-      if (index !== -1) {
-        if (index > currentIndex) {
+
+      if (index === -1) {
+        // Fallback si el texto está normalizado: pintarlo sin resaltar
+        elements.push(<span key={`fallback-${chunk._id}`}>{chunk.chunk_text}</span>)
+        continue
+      }        if (index > currentIndex) {
           elements.push(
             <span key={`text-${currentIndex}`}>
               {fullText.substring(currentIndex, index)}
