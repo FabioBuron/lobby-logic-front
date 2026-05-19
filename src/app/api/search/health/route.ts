@@ -1,7 +1,12 @@
+import { auth } from '@clerk/nextjs/server'
+
 export async function GET() {
+  const { userId } = await auth()
+  if (!userId) return new Response(null, { status: 401 })
+
   try {
     const res = await fetch(`${process.env.SEARCH_API_URL}/health`, {
-      headers: { 'X-API-Key': process.env.API_SECRET! },
+      headers: { 'X-API-Key': process.env.INGEST_API_KEY! },
       signal: AbortSignal.timeout(3000),
     })
     if (!res.ok) return new Response(null, { status: 503 })

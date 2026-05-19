@@ -9,6 +9,14 @@ export async function GET(
   if (!userId) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { src } = await params
+
+  const ALLOWED = ['steam', 'reddit', 'discord'] as const
+  type AllowedSrc = typeof ALLOWED[number]
+
+  if (!ALLOWED.includes(src as AllowedSrc)) {
+    return Response.json({ error: 'Fuente desconocida' }, { status: 404 })
+  }
+
   const baseUrl = process.env[`${src.toUpperCase()}_API_URL`]
 
   if (!baseUrl) {
@@ -17,7 +25,7 @@ export async function GET(
 
   try {
     const res = await fetch(`${baseUrl}/health`, {
-      headers: { 'X-API-Key': process.env.API_SECRET! },
+      headers: { 'X-API-Key': process.env.INGEST_API_KEY! },
       next: { revalidate: 30 }
     })
     

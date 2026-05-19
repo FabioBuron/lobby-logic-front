@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     // 3. Generar vector (Llamada al microservicio de Embeddings)
     const vectorRes = await fetch(`${process.env.SEARCH_API_URL}/embed`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-API-Key': process.env.API_SECRET! },
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': process.env.INGEST_API_KEY! },
       body: JSON.stringify({ query, game_id: game.numeric_id }),
     })
     
