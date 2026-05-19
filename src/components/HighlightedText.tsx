@@ -109,78 +109,79 @@ export function HighlightedText({
         // Fallback si el texto está normalizado: pintarlo sin resaltar
         elements.push(<span key={`fallback-${chunk._id}`}>{chunk.chunk_text}</span>)
         continue
-      }        if (index > currentIndex) {
-          elements.push(
-            <span key={`text-${currentIndex}`}>
-              {fullText.substring(currentIndex, index)}
-            </span>
-          )
-        }
-
-        const isMatch = matchingChunkIds.has(chunk._id)
-        const isLowConf = isLowConfidence(chunk.confidence_scores)
-        
-        // Si estamos en revisión, queremos resaltar especialmente lo que tiene baja confianza
-        const shouldHighlightLowConf = highlightLowConfidence && isLowConf
-        const shouldHighlightLabel = hasFilter ? isMatch : chunk.labels.length > 0
-
-        if (shouldHighlightLowConf) {
-          elements.push(
-            <span
-              key={chunk._id}
-              style={{
-                backgroundColor: 'rgba(212, 160, 23, 0.25)', // Color ámbar de advertencia
-                color: '#b8880f',
-                padding: '1px 3px',
-                margin: '0 1px',
-                borderRadius: 'var(--rounded-sm)',
-                borderBottom: '2px solid #d4a017',
-                fontWeight: 600,
-                lineHeight: 1.65,
-                boxDecorationBreak: 'clone',
-                WebkitBoxDecorationBreak: 'clone',
-              }}
-            >
-              {chunk.chunk_text}
-            </span>
-          )
-        } else if (shouldHighlightLabel) {
-          const labelToShow = hasFilter 
-            ? (chunk.labels.find((l: string) => activeLabels.includes(l)) || chunk.labels[0])
-            : chunk.labels[0]
-          
-          const translated = translateLabel(labelToShow, language)
-          const textColor = LABEL_TEXT_COLORS[translated] || LABEL_TEXT_COLORS[labelToShow] || 'inherit'
-
-          elements.push(
-            <span
-              key={chunk._id}
-              style={{
-                backgroundColor: LABEL_COLORS[translated] || LABEL_COLORS[labelToShow] || 'transparent',
-                color: textColor,
-                padding: '1px 3px',
-                margin: '0 1px',
-                borderRadius: 'var(--rounded-sm)',
-                borderBottom: `2px solid ${textColor}40`,
-                fontWeight: 600,
-                lineHeight: 1.65,
-                boxDecorationBreak: 'clone',
-                WebkitBoxDecorationBreak: 'clone',
-              }}
-            >
-              {chunk.chunk_text}
-            </span>
-          )
-        } else {
-          elements.push(
-            <span key={chunk._id}>
-              {chunk.chunk_text}
-            </span>
-          )
-        }
-
-        currentIndex = index + chunk.chunk_text.length
       }
+
+      if (index > currentIndex) {
+        elements.push(
+          <span key={`text-${currentIndex}`}>
+            {fullText.substring(currentIndex, index)}
+          </span>
+        )
+      }
+
+      const isMatch = matchingChunkIds.has(chunk._id)
+      const isLowConf = isLowConfidence(chunk.confidence_scores)
+      
+      // Si estamos en revisión, queremos resaltar especialmente lo que tiene baja confianza
+      const shouldHighlightLowConf = highlightLowConfidence && isLowConf
+      const shouldHighlightLabel = hasFilter ? isMatch : chunk.labels.length > 0
+
+      if (shouldHighlightLowConf) {
+        elements.push(
+          <span
+            key={chunk._id}
+            style={{
+              backgroundColor: 'rgba(212, 160, 23, 0.25)', // Color ámbar de advertencia
+              color: '#b8880f',
+              padding: '1px 3px',
+              margin: '0 1px',
+              borderRadius: 'var(--rounded-sm)',
+              borderBottom: '2px solid #d4a017',
+              fontWeight: 600,
+              lineHeight: 1.65,
+              boxDecorationBreak: 'clone',
+              WebkitBoxDecorationBreak: 'clone',
+            }}
+          >
+            {chunk.chunk_text}
+          </span>
+        )
+      } else if (shouldHighlightLabel) {
+        const labelToShow = hasFilter 
+          ? (chunk.labels.find((l: string) => activeLabels.includes(l)) || chunk.labels[0])
+          : chunk.labels[0]
+        
+        const translated = translateLabel(labelToShow, language)
+        const textColor = LABEL_TEXT_COLORS[translated] || LABEL_TEXT_COLORS[labelToShow] || 'inherit'
+
+        elements.push(
+          <span
+            key={chunk._id}
+            style={{
+              backgroundColor: LABEL_COLORS[translated] || LABEL_COLORS[labelToShow] || 'transparent',
+              color: textColor,
+              padding: '1px 3px',
+              margin: '0 1px',
+              borderRadius: 'var(--rounded-sm)',
+              borderBottom: `2px solid ${textColor}40`,
+              fontWeight: 600,
+              lineHeight: 1.65,
+              boxDecorationBreak: 'clone',
+              WebkitBoxDecorationBreak: 'clone',
+            }}
+          >
+            {chunk.chunk_text}
+          </span>
+        )
+      } else {
+        elements.push(
+          <span key={chunk._id}>
+            {chunk.chunk_text}
+          </span>
+        )
+      }
+
+      currentIndex = index + chunk.chunk_text.length
     }
 
     // Añadir el resto del texto si queda
