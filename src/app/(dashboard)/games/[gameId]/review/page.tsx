@@ -223,7 +223,8 @@ export default function ReviewPage() {
   const [submitting, setSubmitting] = useState(false)
   const [reviewed, setReviewed] = useState(0)
 
-  const queue = messages ?? []
+  const queue = messages?.items ?? []
+  const isCapped = messages?.capped ?? false
   const total = queue.length
   const current = queue[selectedIdx]
 

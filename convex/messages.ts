@@ -31,81 +31,100 @@ export const fetchById = internalQuery({
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
 export const listMessages = query({
-  args: { 
-    game_id: v.number(), 
+  args: {
+    game_id: v.number(),
     paginationOpts: paginationOptsValidator,
     source_types: v.optional(v.array(v.string())),
     since_ms: v.optional(v.number()),
     low_confidence: v.optional(v.boolean()),
     labels: v.optional(v.array(v.string())),
-    messageId: v.optional(v.string()), // para enfocar un mensaje concreto
     include_discarded: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const { game_id, paginationOpts, source_types, since_ms, low_confidence, labels, messageId, include_discarded } = args
-    
+    const { game_id, paginationOpts, source_types, since_ms, low_confidence, labels, include_discarded } = args
+
     await requireGameAccess(ctx, game_id)
 
-    // Si hay exactamente una fuente, usamos el índice especializado
-    let q = ctx.db.query('messages')
-    
-    if (source_types?.length === 1) {
-      const p = await q
-        .withIndex('by_game_source', (q: any) => q.eq('game_id', game_id).eq('source_type', source_types[0] as any))
-        .order('desc')
-        .paginate(paginationOpts)
-      
-      // Filtrado en memoria para criterios secundarios
-      p.page = p.page.filter(msg => {
-        if (!include_discarded && msg.discarded) return false
-        if (since_ms && msg.timestamp * 1000 < since_ms) return false
-        if (low_confidence !== undefined && msg.low_confidence !== low_confidence) return false
-        if (labels && labels.length > 0) {
-          const hasMatch = (msg.human_labels ?? msg.labels ?? []).some(l => labels.includes(l))
-          if (!hasMatch) return false
-        }
-        return true
-      })
-      return p
-    } else {
-      const p = await q
-        .withIndex('by_game_timestamp', (q: any) => q.eq('game_id', game_id))
+    // Si busca low_confidence, usamos el índice dedicado
+    if (low_confidence === true) {
+      const p = await ctx.db.query('messages')
+        .withIndex('by_low_confidence', q => q.eq('low_confidence', true).eq('game_id', game_id))
         .order('desc')
         .paginate(paginationOpts)
 
-      // Filtrado en memoria para criterios secundarios
       p.page = p.page.filter(msg => {
         if (!include_discarded && msg.discarded) return false
-        if (source_types && source_types.length > 1 && !source_types.includes(msg.source_type)) return false
         if (since_ms && msg.timestamp * 1000 < since_ms) return false
-        if (low_confidence !== undefined && msg.low_confidence !== low_confidence) return false
+        if (source_types && source_types.length > 0 && !source_types.includes(msg.source_type)) return false
         if (labels && labels.length > 0) {
-          const hasMatch = (msg.human_labels ?? msg.labels ?? []).some(l => labels.includes(l))
+          const hasMatch = (msg.human_labels ?? msg.labels ?? []).some((l: string) => labels.includes(l))
           if (!hasMatch) return false
         }
         return true
       })
       return p
     }
+
+    // Si hay exactamente una fuente, usamos el índice por fuente
+    if (source_types?.length === 1) {
+      const p = await ctx.db.query('messages')
+        .withIndex('by_game_source', q => q.eq('game_id', game_id).eq('source_type', source_types[0] as any))
+        .order('desc')
+        .paginate(paginationOpts)
+
+      p.page = p.page.filter(msg => {
+        if (!include_discarded && msg.discarded) return false
+        if (since_ms && msg.timestamp * 1000 < since_ms) return false
+        if (low_confidence !== undefined && msg.low_confidence !== low_confidence) return false
+        if (labels && labels.length > 0) {
+          const hasMatch = (msg.human_labels ?? msg.labels ?? []).some((l: string) => labels.includes(l))
+          if (!hasMatch) return false
+        }
+        return true
+      })
+      return p
+    }
+
+    // Por defecto: usar by_game_timestamp que nos permite acotar por since_ms de forma eficiente
+    let q = ctx.db.query('messages')
+      .withIndex('by_game_timestamp', q => {
+        const range = q.eq('game_id', game_id)
+        return since_ms !== undefined ? range.gte('timestamp', since_ms / 1000) : range
+      })
+      .order('desc')
+
+    const p = await q.paginate(paginationOpts)
+
+    // Filtrado en memoria para criterios secundarios
+    p.page = p.page.filter(msg => {
+      if (!include_discarded && msg.discarded) return false
+      if (source_types && source_types.length > 0 && !source_types.includes(msg.source_type)) return false
+      if (low_confidence !== undefined && msg.low_confidence !== low_confidence) return false
+      if (labels && labels.length > 0) {
+        const hasMatch = (msg.human_labels ?? msg.labels ?? []).some((l: string) => labels.includes(l))
+        if (!hasMatch) return false
+      }
+      return true
+    })
+    return p
   },
 })
 
 export const listLowConfidence = query({
   args: { game_id: v.number() },
+  returns: v.object({ items: v.array(v.any()), capped: v.boolean() }),
   handler: async (ctx, { game_id }) => {
     await requireGameAccess(ctx, game_id)
+    const CAP = 1000
+    const results = await ctx.db.query('messages')
+      .withIndex('by_low_confidence', q => q.eq('low_confidence', true).eq('game_id', game_id))
+      .order('desc').take(CAP + 1)
 
-    const results = await ctx.db
-      .query('messages')
-      .withIndex('by_low_confidence', (q) => q.eq('low_confidence', true).eq('game_id', game_id))
-      .order('desc')
-      .take(1000)
-
-    // Filtrar descartados (L4)
-    return results.filter(m => !m.discarded)
+    // Filtrar descartados
+    const items = results.filter(m => !m.discarded)
+    return { items: items.slice(0, CAP), capped: results.length > CAP }
   },
 })
-
 export const messageStats = query({
   args: { game_id: v.number(), since_ms: v.optional(v.number()) },
   returns: v.object({
