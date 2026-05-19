@@ -23,8 +23,13 @@ next-env.d.ts
 .agents/
 .claude/
 skills-lock.json
-*.md
+
+# Exclusiones de Markdown
 docs/
+*.md
+!README.md
+!CHANGELOG.md
+!CONTRIBUTING.md
 
 # Bases de datos y modelos locales
 models/
