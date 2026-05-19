@@ -240,21 +240,20 @@ export const cleanupGameData = internalMutation({
         .take(50)
 
       for (const msg of messages) {
-        const chunks = await ctx.db
-          .query('chunks')
-          .withIndex('by_message', (q) => q.eq('message_id', msg._id))
-          .take(100)
-        
-        for (const c of chunks) {
-          await ctx.db.delete("chunks", c._id)
-          deletedCount++
+        while (true) {
+          const chunks = await ctx.db
+            .query('chunks')
+            .withIndex('by_message', (q) => q.eq('message_id', msg._id))
+            .take(100)
+          if (chunks.length === 0) break
+          for (const c of chunks) {
+            await ctx.db.delete("chunks", c._id)
+            deletedCount++
+          }
         }
-        if (chunks.length === 0) {
-          await ctx.db.delete("messages", msg._id)
-          deletedCount++
-        }
-      }
-    }
+        await ctx.db.delete("messages", msg._id)
+        deletedCount++
+      }    }
 
     // 3. Reagendación recursiva si aún existen datos por borrar
     if (deletedCount > 0) {
