@@ -16,18 +16,45 @@ export const seedMockData = mutation({
       const game = await ctx.db.query('games')
         .withIndex('by_owner', q => q.eq('owner_id', identity.subject))
         .first()
-      
-      if (!game) throw new Error('Crea un juego primero para cargar datos de demo')
-      targetGameId = game.numeric_id
-    }
 
-    const mockData = [
+      if (!game) {
+        const counter = await ctx.db.query('counters')
+          .withIndex('by_name', q => q.eq('name', 'game_counter')).first()
+        const numeric_id = (counter?.value ?? 0) + 1
+
+        await ctx.db.insert('games', {
+          name: 'Demo Game',
+          slug: 'demo-game',
+          owner_id: identity.subject,
+          numeric_id,
+          active: false,
+          steam_enabled: false,
+          steam_app_ids: [],
+          reddit_enabled: false,
+          reddit_subreddits: [],
+          discord_enabled: false,
+          scraper_start_hour: 9,
+          created_at: Date.now(),
+          updated_at: Date.now(),
+        })
+
+        if (counter) {
+          await ctx.db.patch(counter._id, { value: numeric_id })
+        } else {
+          await ctx.db.insert('counters', { name: 'game_counter', value: numeric_id })
+        }
+        targetGameId = numeric_id
+      } else {
+        targetGameId = game.numeric_id
+      }
+      }
+
+      const mockData = [
       {
         text: "The game crashes every time I open the inventory on my Steam Deck. Very annoying!",
         labels: ["Bug", "Performance"],
         source: "steam",
         message_data: {
-          author: "Gamer123",
           hours_played: 120,
           recommended: false,
         }
@@ -37,7 +64,6 @@ export const seedMockData = mutation({
         labels: ["Appreciation"],
         source: "reddit",
         message_data: {
-          author: "u/cool_player",
           reddit_type: "post",
           url: "https://reddit.com/r/game/comments/123",
         }
@@ -47,14 +73,13 @@ export const seedMockData = mutation({
         labels: ["Balance", "Criticism"],
         source: "discord",
         message_data: {
-          author: "Warrior99",
           channel_name: "balance-feedback",
         }
       }
-    ]
+      ]
 
-    let count = 0
-    for (const [index, msgData] of mockData.entries()) {
+      let count = 0
+      for (const [index, msgData] of mockData.entries()) {
       const messageId = await ctx.db.insert('messages', {
         ...msgData.message_data,
         game_id: targetGameId,
@@ -74,13 +99,12 @@ export const seedMockData = mutation({
         game_id: targetGameId,
         chunk_text: msgData.text,
         chunk_index: 0,
-        embedding: new Array(768).fill(0).map(() => Math.random()),
+        embedding: new Array(768).fill(0.0),
         labels: msgData.labels,
         confidence_scores: Object.fromEntries(msgData.labels.map((l: string) => [l, 0.9])),
         cache_hit: false,
         embedding_method: 'late',
-      })
-      count++
+      })      count++
     }
     return { success: true, count }
   },
