@@ -483,12 +483,18 @@ async function handleSave() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ active: newActive }),
       })
-      if (!res.ok) {
-        throw new Error('Error al cambiar estado')
+      
+      const data = await res.json()
+      if (!res.ok || data.errors?.length) {
+        const msg = data.errors?.join(', ') ?? 'Error al cambiar estado'
+        setErrors([`Pausar/reanudar: ${msg}`])
+        // revertir optimista
+        startTransition(() => applyOptimisticGame(!newActive))
       }
     } catch (err) {
       console.error('Error al cambiar estado de juego:', err)
-      // El rollback ocurre porque el estado real en Convex no cambiará si la API falla
+      setErrors(['Error de red al cambiar estado'])
+      startTransition(() => applyOptimisticGame(!newActive))
     }
   }
 

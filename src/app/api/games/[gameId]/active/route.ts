@@ -23,7 +23,7 @@ export async function POST(
   if (!game) return Response.json({ error: 'Juego no encontrado' }, { status: 404 })
 
   const errors: string[] = []
-  const apiSecret = process.env.API_SECRET!
+  const apiSecret = process.env.INGEST_API_KEY!
 
   // 2. Actualizar estado en Convex
   await fetchMutation(api.games.updateGame, { gameId: convexId, active }, { token })
@@ -37,16 +37,16 @@ export async function POST(
 
   for (const src of sources) {
     if (!src.enabled) continue
-    
+
     const baseUrl = process.env[`${src.key.toUpperCase()}_API_URL`]
     if (!baseUrl) continue
 
     try {
       const res = await fetch(`${baseUrl}/games/${game.numeric_id}/active`, {
         method: 'PATCH',
-        headers: { 
-          'Content-Type': 'application/json', 
-          'X-API-Key': apiSecret 
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-Key': apiSecret
         },
         body: JSON.stringify({ active }),
       })
@@ -58,8 +58,8 @@ export async function POST(
     }
   }
 
-  return Response.json({
-    status: errors.length === 0 ? 'ok' : 'ok_with_errors',
-    errors,
-  })
-}
+  if (errors.length > 0) {
+    return Response.json({ status: 'ok_with_errors', errors }, { status: 207 })
+  }
+  return Response.json({ status: 'ok', errors: [] })
+  }
