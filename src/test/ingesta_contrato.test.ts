@@ -1,11 +1,15 @@
 import { test, expect, describe } from 'vitest'
-import { v } from 'convex/values'
 
 /**
- * Simulamos el validador ingestItem definido en convex/messages.ts
- * para verificar que los payloads reales de la auditoría pasarían.
- * 
- * Basado exactamente en el ingestItem que definí en convex/messages.ts:
+ * Test de humo del contrato de ingesta.
+ *
+ * Importante: esto NO ejecuta el validador real de Convex. Solo valida
+ * fixtures sanitizados que deben coincidir con el payload final enviado
+ * a `messages.ingestAndCheckAlertsInternal`.
+ *
+ * Para cubrir propiedades extra rechazadas por `v.object`, hay que anadir
+ * una prueba de integracion con Convex o exportar un helper de normalizacion
+ * y testearlo antes de llamar a la mutation.
  */
 const ingestItemValidator = {
   source_type: ["discord", "steam", "reddit"],
@@ -38,9 +42,13 @@ function validateIngestItem(item: any) {
 
   // 3. Chunks
   if (!Array.isArray(item.chunks)) return false
+  const allowedChunkFields = new Set(ingestItemValidator.chunks.required)
   for (const chunk of item.chunks) {
     for (const field of ingestItemValidator.chunks.required) {
       if (chunk[field] === undefined) return false
+    }
+    for (const field of Object.keys(chunk)) {
+      if (!allowedChunkFields.has(field)) return false
     }
   }
 
@@ -176,3 +184,21 @@ describe('Validación de contrato de Ingesta (Auditoría Post-V6)', () => {
     expect(validateIngestItem(payload)).toBe(false)
   })
 })
+  test('Debe rechazar game_id dentro de chunks porque Convex v.object no acepta campos extra', () => {
+    const payload = {
+      source_type: "steam",
+      source_id: "steam_rev_2",
+      game_id: 1,
+      timestamp: 1621524002,
+      message: {
+        text: "Gran juego",
+        fetched_at: Date.now(),
+        low_confidence: false,
+        pipeline_phase: 6,
+        app_id: 570,
+      },
+      chunks: [{ ...baseChunk, game_id: 1 }],
+    }
+
+    expect(validateIngestItem(payload)).toBe(false)
+  })
