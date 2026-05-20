@@ -30,13 +30,18 @@ export async function POST(
   const game = await fetchQuery(api.games.getGame, { gameId: convexId }, { token })
   if (!game) return Response.json({ error: 'Juego no encontrado' }, { status: 404 })
 
-  // 3. Si es semántica, necesitamos el vector de la frase
+  // 3. Si es semantica, necesitamos el vector de la frase
   let embedding: number[] | undefined = undefined
   if (data.type === 'semantic') {
+    const searchApiSecret = process.env.SEARCH_API_SECRET ?? process.env.API_SECRET
+    if (!searchApiSecret) {
+      return Response.json({ error: 'SEARCH_API_SECRET/API_SECRET no configurado' }, { status: 500 })
+    }
+
     try {
       const vectorRes = await fetch(`${process.env.SEARCH_API_URL}/embed`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)! },
+        headers: { 'Content-Type': 'application/json', 'X-API-Key': searchApiSecret },
         body: JSON.stringify({ query: data.phrase, game_id: game.numeric_id }),
       })
       if (!vectorRes.ok) throw new Error('Error al generar embedding para la alerta')
