@@ -3,6 +3,52 @@ import { v } from 'convex/values'
 import { paginationOptsValidator } from 'convex/server'
 import { evaluateAlerts } from './alerts'
 
+const ingestItem = v.object({
+  source_type: v.union(v.literal("discord"), v.literal("steam"), v.literal("reddit")),
+  source_id: v.string(),
+  game_id: v.number(),
+  timestamp: v.number(),
+  message: v.object({
+    text: v.string(),
+    context_json: v.optional(v.string()),
+    language: v.optional(v.string()),
+    fetched_at: v.number(),
+    low_confidence: v.boolean(),
+    pipeline_phase: v.number(),
+    channel_id: v.optional(v.string()),
+    channel_name: v.optional(v.string()),
+    guild_id: v.optional(v.string()),
+    is_reply: v.optional(v.boolean()),
+    reply_to_id: v.optional(v.string()),
+    has_attachments: v.optional(v.boolean()),
+    app_id: v.optional(v.number()),
+    recommended: v.optional(v.boolean()),
+    hours_played: v.optional(v.number()),
+    score: v.optional(v.number()),
+    url: v.optional(v.string()),
+    early_access: v.optional(v.boolean()),
+    parent_id: v.optional(v.string()),
+    reddit_type: v.optional(v.string()),
+  }),
+  chunks: v.array(v.object({
+    chunk_text: v.string(),
+    chunk_index: v.number(),
+    labels: v.array(v.string()),
+    confidence_scores: v.object({
+      Bug: v.optional(v.float64()),
+      Balance: v.optional(v.float64()),
+      Criticism: v.optional(v.float64()),
+      Suggestion: v.optional(v.float64()),
+      Appreciation: v.optional(v.float64()),
+      Performance: v.optional(v.float64()),
+      Junk: v.optional(v.float64()),
+    }),
+    cache_hit: v.boolean(),
+    embedding: v.array(v.float64()),
+    embedding_method: v.union(v.literal("late"), v.literal("classic")),
+  })),
+})
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 async function requireAuth(ctx: any): Promise<string> {
@@ -25,7 +71,7 @@ async function requireGameAccess(ctx: any, game_id: number) {
 export const fetchById = internalQuery({
   args: { id: v.id('messages') },
   handler: async (ctx, { id }) => {
-    return await ctx.db.get("messages", id)
+    return await ctx.db.get(id)
   },
 })
 
@@ -143,7 +189,6 @@ export const messageStats = query({
   handler: async (ctx, { game_id, since_ms }) => {
     await requireGameAccess(ctx, game_id)
 
-    // Cap de seguridad y orden correcto (Audit R2)
     let q = ctx.db.query('messages')
       .withIndex('by_game_timestamp', q => {
         const range = q.eq('game_id', game_id)
@@ -151,9 +196,10 @@ export const messageStats = query({
       })
       .order('desc')
 
-    const filtered = await q.take(5000)
+    const recent = await q.take(5000)
+    const filtered = recent.filter(m => !m.discarded)
 
-    const lowConf = filtered.filter((m) => m.low_confidence && !m.discarded)
+    const lowConf = filtered.filter((m) => m.low_confidence)
     const discord = filtered.filter((m) => m.source_type === 'discord')
     const steam = filtered.filter((m) => m.source_type === 'steam')
     const reddit = filtered.filter((m) => m.source_type === 'reddit')
@@ -235,11 +281,11 @@ export const labelMessage = mutation({
   },
   handler: async (ctx, { messageId, human_labels }) => {
     const userId = await requireAuth(ctx)
-    const msg = await ctx.db.get("messages", messageId)
+    const msg = await ctx.db.get(messageId)
     if (!msg) throw new Error('Mensaje no encontrado')
     await requireGameAccess(ctx, msg.game_id)
 
-    await ctx.db.patch("messages", messageId, {
+    await ctx.db.patch(messageId, {
       human_labels,
       reviewed_by: userId,
       reviewed_at: Date.now(),
@@ -252,11 +298,11 @@ export const labelMessage = mutation({
 export const discardMessage = mutation({
   args: { messageId: v.id('messages') },
   handler: async (ctx, { messageId }) => {
-    const msg = await ctx.db.get("messages", messageId)
+    const msg = await ctx.db.get(messageId)
     if (!msg) throw new Error('Mensaje no encontrado')
     await requireGameAccess(ctx, msg.game_id)
 
-    await ctx.db.patch("messages", messageId, {
+    await ctx.db.patch(messageId, {
       low_confidence: false,
       discarded: true,
     })
@@ -286,9 +332,7 @@ async function insertBatchLogic(ctx: any, items: any[]) {
 
     if (existing) continue
 
-    const lowConfidence = item.chunks.some((c: any) => 
-      Object.values(c.confidence_scores).some((score: any) => score < 0.85)
-    )
+    const lowConfidence = item.message.low_confidence
 
     // Inserción del mensaje padre
     const messageId = await ctx.db.insert('messages', {
@@ -321,31 +365,7 @@ async function insertBatchLogic(ctx: any, items: any[]) {
 
 export const insertBatchInternal = internalMutation({
   args: { 
-    items: v.array(v.object({
-      source_type: v.union(v.literal("discord"), v.literal("steam"), v.literal("reddit")),
-      source_id: v.string(),
-      game_id: v.number(),
-      timestamp: v.number(),
-      message: v.object({
-        text: v.string(),
-        channel_id: v.optional(v.string()),
-        channel_name: v.optional(v.string()),
-        recommended: v.optional(v.boolean()),
-        hours_played: v.optional(v.number()),
-        reddit_type: v.optional(v.string()),
-        url: v.optional(v.string()),
-        is_reply: v.optional(v.boolean()),
-        reply_to_id: v.optional(v.string()),
-      }),
-      chunks: v.array(v.object({
-        chunk_text: v.string(),
-        chunk_index: v.number(),
-        labels: v.array(v.string()),
-        confidence_scores: v.record(v.string(), v.number()),
-        cache_hit: v.optional(v.boolean()),
-        embedding: v.optional(v.array(v.float64())),
-      })),
-    }))
+    items: v.array(ingestItem)
   },
   handler: async (ctx, { items }) => {
     return await insertBatchLogic(ctx, items)
@@ -354,31 +374,7 @@ export const insertBatchInternal = internalMutation({
 
 export const ingestAndCheckAlertsInternal = internalMutation({
   args: { 
-    items: v.array(v.object({
-      source_type: v.union(v.literal("discord"), v.literal("steam"), v.literal("reddit")),
-      source_id: v.string(),
-      game_id: v.number(),
-      timestamp: v.number(),
-      message: v.object({
-        text: v.string(),
-        channel_id: v.optional(v.string()),
-        channel_name: v.optional(v.string()),
-        recommended: v.optional(v.boolean()),
-        hours_played: v.optional(v.number()),
-        reddit_type: v.optional(v.string()),
-        url: v.optional(v.string()),
-        is_reply: v.optional(v.boolean()),
-        reply_to_id: v.optional(v.string()),
-      }),
-      chunks: v.array(v.object({
-        chunk_text: v.string(),
-        chunk_index: v.number(),
-        labels: v.array(v.string()),
-        confidence_scores: v.record(v.string(), v.number()),
-        cache_hit: v.optional(v.boolean()),
-        embedding: v.optional(v.array(v.float64())),
-      })),
-    }))
+    items: v.array(ingestItem)
   },
   handler: async (ctx, { items }) => {
     const { count, newChunks } = await insertBatchLogic(ctx, items)
@@ -403,7 +399,7 @@ export const fetchByIds = internalQuery({
   handler: async (ctx, { ids }) => {
     const results = []
     for (const id of ids) {
-      const doc = await ctx.db.get("messages", id)
+      const doc = await ctx.db.get(id)
       if (doc) results.push(doc)
     }
     return results
