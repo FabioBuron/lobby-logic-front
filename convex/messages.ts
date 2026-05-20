@@ -24,7 +24,7 @@ async function requireGameAccess(ctx: any, game_id: number) {
 export const fetchById = internalQuery({
   args: { id: v.id('messages') },
   handler: async (ctx, { id }) => {
-    return await ctx.db.get("messages", id)
+    return await ctx.db.get(id)
   },
 })
 
@@ -205,7 +205,7 @@ export const labelStats = query({
 export const getChunksForMessage = query({
   args: { messageId: v.id('messages') },
   handler: async (ctx, { messageId }) => {
-    const msg = await ctx.db.get("messages", messageId)
+    const msg = await ctx.db.get(messageId)
     if (!msg) throw new Error('Mensaje no encontrado')
     await requireGameAccess(ctx, msg.game_id)
 
@@ -230,11 +230,11 @@ export const labelMessage = mutation({
   },
   handler: async (ctx, { messageId, human_labels }) => {
     const userId = await requireAuth(ctx)
-    const msg = await ctx.db.get("messages", messageId)
+    const msg = await ctx.db.get(messageId)
     if (!msg) throw new Error('Mensaje no encontrado')
     await requireGameAccess(ctx, msg.game_id)
 
-    await ctx.db.patch("messages", messageId, {
+    await ctx.db.patch(messageId, {
       human_labels,
       reviewed_by: userId,
       reviewed_at: Date.now(),
@@ -247,11 +247,11 @@ export const labelMessage = mutation({
 export const discardMessage = mutation({
   args: { messageId: v.id('messages') },
   handler: async (ctx, { messageId }) => {
-    const msg = await ctx.db.get("messages", messageId)
+    const msg = await ctx.db.get(messageId)
     if (!msg) throw new Error('Mensaje no encontrado')
     await requireGameAccess(ctx, msg.game_id)
 
-    await ctx.db.patch("messages", messageId, {
+    await ctx.db.patch(messageId, {
       low_confidence: false,
       discarded: true,
     })
@@ -309,7 +309,7 @@ export const fetchByIds = internalQuery({
   handler: async (ctx, { ids }) => {
     const results = []
     for (const id of ids) {
-      const doc = await ctx.db.get("messages", id)
+      const doc = await ctx.db.get(id)
       if (doc) results.push(doc)
     }
     return results
