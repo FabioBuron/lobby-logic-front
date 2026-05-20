@@ -62,7 +62,8 @@ export default defineSchema({
       v.literal('reddit')
     ),
     source_id: v.string(),
-    // message_id (Discord) | recommendationid (Steam) | id (Reddit)
+    // message_id (Discord) | recommendationid (Steam) 
+    // Reddit: "post:{id}" o "comment:{id}" para evitar colisiones de namespace (Audit D7)
     game_id: v.number(),      // numeric_id del juego (no el _id de Convex)
 
     // ── Contenido ─────────────────────────────────────────────
