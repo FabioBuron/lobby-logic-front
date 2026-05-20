@@ -356,6 +356,7 @@ async function insertBatchLogic(ctx: any, items: any[]) {
         ...chunk,
         _id: chunkId,
         message_id: messageId,
+        game_id: item.game_id,
       })
     }
     count++
