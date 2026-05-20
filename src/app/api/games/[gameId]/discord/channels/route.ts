@@ -21,7 +21,7 @@ export async function GET(
 
     // list[ChannelResponse] (array plano)
     const res = await fetch(`${process.env.DISCORD_API_URL}/channels?game_id=${game.numeric_id}`, {
-      headers: { 'X-API-Key': (process.env.API_SECRET || process.env.INGEST_API_KEY)! },
+      headers: { 'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)! },
     })
 
     if (!res.ok) {
@@ -60,7 +60,7 @@ export async function GET(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-API-Key': (process.env.API_SECRET || process.env.INGEST_API_KEY)!
+        'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)!
       },
       body: JSON.stringify({
         channel_id,
@@ -94,7 +94,7 @@ export async function GET(
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        'X-API-Key': (process.env.API_SECRET || process.env.INGEST_API_KEY)!
+        'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)!
       },
       body: JSON.stringify({ use_name_as_context }),
     })

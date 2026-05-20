@@ -25,7 +25,7 @@ export async function GET(
 
   try {
     const res = await fetch(`${baseUrl}/health`, {
-      headers: { 'X-API-Key': (process.env.API_SECRET || process.env.INGEST_API_KEY)! },
+      headers: { 'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)! },
       next: { revalidate: 30 }
     })
     

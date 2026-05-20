@@ -5,10 +5,11 @@ import { internal } from './_generated/api'
 const http = httpRouter()
 
 export const ingestBatch = httpAction(async (ctx, request) => {
-  // 1. Auth (Audit D3: unificar con API_SECRET)
+  // 1. Auth (Audit N5: Separar secretos)
+  const secret = process.env.CONVEX_INGEST_API_KEY ?? process.env.INGEST_API_KEY
+  if (!secret) return new Response('Ingest secret not configured', { status: 500 })
+
   const apiKey = request.headers.get('x-api-key')
-  const secret = process.env.API_SECRET || process.env.INGEST_API_KEY
-  
   if (!apiKey || apiKey !== secret) {
     return new Response('Unauthorized', { status: 401 })
   }

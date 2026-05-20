@@ -21,7 +21,7 @@ export async function GET(
 
     const res = await fetch(
       `${process.env.DISCORD_API_URL}/servers/${guildId}/channels`,
-      { headers: { 'X-API-Key': (process.env.API_SECRET || process.env.INGEST_API_KEY)! } }
+      { headers: { 'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)! } }
     )
 
     if (!res.ok) {

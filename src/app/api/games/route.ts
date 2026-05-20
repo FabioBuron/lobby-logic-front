@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
   }
 
   const errors: string[] = []
-  const apiSecret = process.env.API_SECRET!
+  const apiSecret = (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)!
   const startHour = scraper_start_hour ?? 9
   const syncTasks: Promise<void>[] = []
 

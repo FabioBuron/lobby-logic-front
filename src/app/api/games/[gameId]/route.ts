@@ -42,7 +42,7 @@ export async function PATCH(
   if (!game) return Response.json({ error: 'Juego no encontrado' }, { status: 404 })
 
   const errors: string[] = []
-  const apiSecret = (process.env.API_SECRET || process.env.INGEST_API_KEY)!
+  const apiSecret = (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)!
   const startHour = scraper_start_hour ?? game.scraper_start_hour ?? 9
 
   const syncTasks: Promise<void>[] = []
@@ -200,7 +200,7 @@ export async function DELETE(
   if (!game) return Response.json({ error: 'Juego no encontrado' }, { status: 404 })
 
   const errors: string[] = []
-  const apiSecret = (process.env.API_SECRET || process.env.INGEST_API_KEY)!
+  const apiSecret = (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)!
   const syncTasks: Promise<void>[] = []
 
   // 1. Desactivar Steam
