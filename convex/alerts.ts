@@ -2,6 +2,18 @@ import { mutation, query, internalMutation } from './_generated/server'
 import { v } from 'convex/values'
 import { internal } from './_generated/api'
 
+
+type Alert = {
+  _id: any;
+  type: 'volume' | 'semantic';
+  label?: string;
+  embedding?: number[];
+  volume_threshold?: number;
+  similarity_threshold?: number;
+  name: string;
+  game_id: number;
+  owner_id: string;
+};
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 async function requireAuth(ctx: any): Promise<string> {
@@ -22,7 +34,7 @@ async function requireGameAccess(ctx: any, game_id: number) {
 }
 
 async function triggerNotification(ctx: any, alert: any, details: any) {
-  const now = Date.now()
+  const now = ctx.scheduler.wallClock()
   
   // Re-leer para evitar race condition (M7)
   const freshAlert = await ctx.db.get(alert._id)
