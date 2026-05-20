@@ -31,15 +31,25 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}))
   const validated = searchSchema.safeParse(body)
 
+  if (!validated.success) {
+    return Response.json(
+      { error: validated.error.issues[0]?.message ?? 'Payload invalido' },
+      { status: 422 }
+    )
+  }
+
+  const { query, game_id, limit, min_score } = validated.data
+
   try {
     // 2. Validar que el usuario es dueño del juego
     const games = await fetchQuery(api.games.listGames, {}, { token })
-    const game = games.find(g => g._id === game_id || g.numeric_id === game_id)
+    const numericGameId = typeof game_id === 'number' ? game_id : Number(game_id)
+    const game = games.find(g => g._id === game_id || g.numeric_id === numericGameId)
     if (!game) return Response.json({ error: 'Juego no encontrado' }, { status: 404 })
 
     // 3. Generar vector (Llamada al microservicio de Embeddings)
     // Usamos API_SECRET según Auditoría D3
-    const apiSecret = (process.env.API_SECRET || process.env.INGEST_API_KEY)!
+    const apiSecret = (process.env.SEARCH_API_SECRET ?? process.env.API_SECRET)!
     
     const vectorRes = await fetch(`${process.env.SEARCH_API_URL}/embed`, {
       method: 'POST',
