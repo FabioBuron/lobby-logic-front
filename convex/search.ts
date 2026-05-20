@@ -10,24 +10,30 @@ export const semanticSearch = action({
     min_score: v.optional(v.number()),
   },
   handler: async (ctx, args): Promise<{ chunks: any[], messages: any[] }> => {
-    const { query_vector, game_id, limit = 10, min_score = 0.5 } = args
+    const { query_vector, game_id } = args
+    const safeLimit = Math.min(Math.max(Math.trunc(args.limit ?? 10), 1), 50)
+    const safeMinScore = Math.min(Math.max(args.min_score ?? 0.5, 0), 1)
+
+    if (query_vector.length !== 768) {
+      throw new Error('Vector de busqueda invalido')
+    }
 
     const identity = await ctx.auth.getUserIdentity()
     if (!identity) throw new Error('No autenticado')
     const game = await ctx.runQuery(internal.games.getByNumericIdInternal, { numeric_id: game_id })
     if (!game || game.owner_id !== identity.subject) throw new Error('Sin permisos')
 
-    // 1. Búsqueda vectorial sobre chunks
+    // 1. Busqueda vectorial sobre chunks
     const results = await ctx.vectorSearch('chunks', 'by_embedding', {
       vector: query_vector,
       filter: (q) => q.eq('game_id', game_id),
-      limit,
+      limit: safeLimit,
     })
 
     if (results.length === 0) return { chunks: [], messages: [] }
 
-    // 2. Filtrar por score mínimo
-    const filtered = results.filter((r) => r._score >= min_score)
+    // 2. Filtrar por score minimo
+    const filtered = results.filter((r) => r._score >= safeMinScore)
     if (filtered.length === 0) return { chunks: [], messages: [] }
 
     // 3. Hidratar chunks y obtener mensajes asociados
