@@ -195,17 +195,18 @@ export async function evaluateAlerts(ctx: any, items: any[]) {
     const gameItems = items.filter((i: any) => i.game_id === gameId)
 
     // 1. Alertas de Volumen (Audit R4: una sola query por juego)
-    const volumeAlerts = activeAlerts.filter(a => a.type === 'volume' && a.label)
+    const volumeAlerts = activeAlerts.filter((a: Alert) => a.type === 'volume' && a.label)
     if (volumeAlerts.length > 0) {
-      const hourAgo = Date.now() / 1000 - 3600
+      const hourAgo = ctx.scheduler.wallClock() / 1000 - 3600
       const recent = await ctx.db
         .query('messages')
         .withIndex('by_game_timestamp', (q: any) => q.eq('game_id', gameId).gt('timestamp', hourAgo))
         .take(5000)
       
       const countsByLabel = new Map<string, number>()
-      for (const m of recent) {
-        for (const l of (m.human_labels ?? m.labels ?? [])) {
+      for (const m of recent as any[]) {
+        const labels: string[] = m.human_labels ?? m.labels ?? []
+        for (const l of labels) {
           countsByLabel.set(l, (countsByLabel.get(l) ?? 0) + 1)
         }
       }
@@ -222,7 +223,7 @@ export async function evaluateAlerts(ctx: any, items: any[]) {
     }
 
     // 2. Alertas Semánticas
-    const semanticAlerts = activeAlerts.filter(a => a.type === 'semantic' && a.embedding)
+    const semanticAlerts = activeAlerts.filter((a: Alert) => a.type === 'semantic' && a.embedding)
     for (const alert of semanticAlerts) {
       const bestByMsg = new Map<string, { sim: number; item: any }>()
       for (const item of gameItems) {
