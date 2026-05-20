@@ -25,12 +25,12 @@ async function triggerNotification(ctx: any, alert: any, details: any) {
   const now = Date.now()
   
   // Re-leer para evitar race condition (M7)
-  const freshAlert = await ctx.db.get(alert._id)
+  const freshAlert = await ctx.db.get("alerts", alert._id)
   if (!freshAlert || (now - (freshAlert.last_fired_at || 0) < 3600000)) {
     return
   }
 
-  await ctx.db.patch(alert._id, { last_fired_at: now })
+  await ctx.db.patch("alerts", alert._id, { last_fired_at: now })
 
   await ctx.db.insert('notifications', {
     owner_id: alert.owner_id,
@@ -122,10 +122,10 @@ export const setAlertActive = mutation({
   args: { alertId: v.id('alerts'), active: v.boolean() },
   handler: async (ctx, { alertId, active }) => {
     const userId = await requireAuth(ctx)
-    const alert = await ctx.db.get(alertId)
+    const alert = await ctx.db.get("alerts", alertId)
     if (!alert || alert.owner_id !== userId) throw new Error('Sin permisos')
     
-    await ctx.db.patch(alertId, { active })
+    await ctx.db.patch("alerts", alertId, { active })
   },
 })
 
@@ -133,10 +133,10 @@ export const deleteAlert = mutation({
   args: { alertId: v.id('alerts') },
   handler: async (ctx, { alertId }) => {
     const userId = await requireAuth(ctx)
-    const alert = await ctx.db.get(alertId)
+    const alert = await ctx.db.get("alerts", alertId)
     if (!alert || alert.owner_id !== userId) throw new Error('Sin permisos')
 
-    await ctx.db.delete(alertId)
+    await ctx.db.delete("alerts", alertId)
   },
 })
 
@@ -146,9 +146,9 @@ export const markAsRead = mutation({
     const userId = await requireAuth(ctx)
     
     for (const id of notificationIds) {
-      const n = await ctx.db.get(id)
+      const n = await ctx.db.get("notifications", id)
       if (n && n.owner_id === userId) {
-        await ctx.db.patch(id, { read: true })
+        await ctx.db.patch("notifications", id, { read: true })
       }
     }
   },
@@ -165,14 +165,14 @@ export const markAllAsRead = mutation({
         .withIndex('by_owner_game', q => q.eq('owner_id', userId).eq('game_id', game_id))
         .take(1000)
       for (const n of all) {
-        if (!n.read) await ctx.db.patch(n._id, { read: true })
+        if (!n.read) await ctx.db.patch("notifications", n._id, { read: true })
       }
     } else {
       const unread = await ctx.db
         .query('notifications')
         .withIndex('by_owner_read', q => q.eq('owner_id', userId).eq('read', false))
         .take(1000)
-      for (const n of unread) await ctx.db.patch(n._id, { read: true })
+      for (const n of unread) await ctx.db.patch("notifications", n._id, { read: true })
     }
   },
 })

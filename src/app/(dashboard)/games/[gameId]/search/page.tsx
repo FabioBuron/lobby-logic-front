@@ -612,11 +612,11 @@ export default function SearchPage() {
 
   // ── Navegar al mensaje ────────────────────────────────────────────────────
 
-  function navigateToMessage(sourceMessageId: string) {
+  function navigateToMessage(messageId: string) {
     // El message_id en resultados de búsqueda es el source_id del scraper.
     // Navegar al feed — el usuario puede buscar manualmente.
     // Cuando se implemente deep-link con getMessageBySource, se puede pasar el _id aquí.
-    router.push(`/games/${gameId}/feed`)
+    router.push(`/games/${gameId}/feed?messageId=${messageId}`)
   }
 
   const engineIsDown = engineStatus === 'down'

@@ -2,14 +2,15 @@
   "name": "lobby-logic",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@12.0.1",
   "scripts": {
     "dev": "next dev",
-    "build": "npx convex codegen && next build",
+    "build": "pnpm convex codegen && next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test": "pnpm vitest run",
+    "test:watch": "pnpm vitest",
+    "test:e2e": "pnpm playwright test"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.3.0",

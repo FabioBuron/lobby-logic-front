@@ -6,16 +6,16 @@ export const fetchByIds = internalQuery({
   handler: async (ctx, { ids }) => {
     const results = []
     for (const id of ids) {
-      const doc = await ctx.db.get(id)
+      const doc = await ctx.db.get("chunks", id)
       if (doc) results.push(doc)
     }
     return results
-    },
-    })
+  },
+})
 
-    export const getById = internalQuery({
-    args: { id: v.id('chunks') },
-    handler: async (ctx, { id }) => {
-    return await ctx.db.get(id)
-    },
-    })
+export const fetchById = internalQuery({
+  args: { id: v.id('chunks') },
+  handler: async (ctx, { id }) => {
+    return await ctx.db.get("chunks", id)
+  },
+})

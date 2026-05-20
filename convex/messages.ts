@@ -25,7 +25,7 @@ async function requireGameAccess(ctx: any, game_id: number) {
 export const fetchById = internalQuery({
   args: { id: v.id('messages') },
   handler: async (ctx, { id }) => {
-    return await ctx.db.get(id)
+    return await ctx.db.get("messages", id)
   },
 })
 
@@ -113,16 +113,20 @@ export const listMessages = query({
 
 export const listLowConfidence = query({
   args: { game_id: v.number() },
-  returns: v.array(v.any()),
+  returns: v.object({ items: v.array(v.any()), capped: v.boolean() }),
   handler: async (ctx, { game_id }) => {
     await requireGameAccess(ctx, game_id)
     const CAP = 1000
     const results = await ctx.db.query('messages')
       .withIndex('by_low_confidence', q => q.eq('low_confidence', true).eq('game_id', game_id))
-      .order('desc').take(CAP)
+      .order('desc').take(CAP + 1)
 
     // Filtrar descartados
-    return results.filter(m => !m.discarded)
+    const raw = results.filter(m => !m.discarded)
+    return { 
+      items: raw.slice(0, CAP), 
+      capped: raw.length > CAP 
+    }
   },
 })
 export const messageStats = query({
@@ -231,11 +235,11 @@ export const labelMessage = mutation({
   },
   handler: async (ctx, { messageId, human_labels }) => {
     const userId = await requireAuth(ctx)
-    const msg = await ctx.db.get(messageId)
+    const msg = await ctx.db.get("messages", messageId)
     if (!msg) throw new Error('Mensaje no encontrado')
     await requireGameAccess(ctx, msg.game_id)
 
-    await ctx.db.patch(messageId, {
+    await ctx.db.patch("messages", messageId, {
       human_labels,
       reviewed_by: userId,
       reviewed_at: Date.now(),
@@ -248,11 +252,11 @@ export const labelMessage = mutation({
 export const discardMessage = mutation({
   args: { messageId: v.id('messages') },
   handler: async (ctx, { messageId }) => {
-    const msg = await ctx.db.get(messageId)
+    const msg = await ctx.db.get("messages", messageId)
     if (!msg) throw new Error('Mensaje no encontrado')
     await requireGameAccess(ctx, msg.game_id)
 
-    await ctx.db.patch(messageId, {
+    await ctx.db.patch("messages", messageId, {
       low_confidence: false,
       discarded: true,
     })
@@ -399,7 +403,7 @@ export const fetchByIds = internalQuery({
   handler: async (ctx, { ids }) => {
     const results = []
     for (const id of ids) {
-      const doc = await ctx.db.get(id)
+      const doc = await ctx.db.get("messages", id)
       if (doc) results.push(doc)
     }
     return results

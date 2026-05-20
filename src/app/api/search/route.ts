@@ -1,8 +1,7 @@
 import { auth } from '@clerk/nextjs/server'
-import { fetchAction, fetchQuery } from 'convex/nextjs'
+import { fetchAction, fetchMutation, fetchQuery } from 'convex/nextjs'
 import { api } from '@/convex/_generated/api'
 import { Id } from '@/convex/_generated/dataModel'
-import { rateLimit } from '@/lib/rateLimit'
 import { z } from 'zod'
 
 const searchSchema = z.object({
@@ -16,22 +15,21 @@ export async function POST(req: Request) {
   const { userId, getToken } = await auth()
   if (!userId) return new Response('Unauthorized', { status: 401 })
 
-  // 1. Rate Limit
-  const { success } = rateLimit(`search-${userId}`, 30, 60000) // 30 req/min
+  const token = await getToken({ template: 'convex' })
+  if (!token) return Response.json({ error: 'Token no disponible' }, { status: 401 })
+
+  // 1. Rate Limit persistente (Audit B6 + GitHub Integration)
+  const { success } = await fetchMutation(
+    api.rateLimit.consume, 
+    { key: `search-${userId}`, limit: 30, windowMs: 60000 }, 
+    { token }
+  )
   if (!success) {
     return Response.json({ error: 'Demasiadas peticiones. Inténtalo en un minuto.' }, { status: 429 })
   }
 
   const body = await req.json().catch(() => ({}))
   const validated = searchSchema.safeParse(body)
-  
-  if (!validated.success) {
-    return Response.json({ error: 'Parámetros inválidos', details: validated.error.format() }, { status: 400 })
-  }
-
-  const { query, game_id, limit, min_score } = validated.data
-  const token = await getToken({ template: 'convex' })
-  if (!token) return Response.json({ error: 'Token no disponible' }, { status: 401 })
 
   try {
     // 2. Validar que el usuario es dueño del juego

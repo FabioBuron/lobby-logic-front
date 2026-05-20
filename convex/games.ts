@@ -28,7 +28,7 @@ export const getGame = query({
   args: { gameId: v.id('games') },
   handler: async (ctx, { gameId }) => {
     const userId = await requireAuth(ctx)
-    const game = await ctx.db.get(gameId)
+    const game = await ctx.db.get("games", gameId)
     if (!game || game.owner_id !== userId) {
       return null
     }
@@ -130,7 +130,7 @@ export const createGame = mutation({
       .first()
     const numeric_id = (counter?.value || 0) + 1
     if (counter) {
-      await ctx.db.patch(counter._id, { value: numeric_id })
+      await ctx.db.patch("counters", counter._id, { value: numeric_id })
     } else {
       await ctx.db.insert('counters', { name: 'game_counter', value: numeric_id })
     }
@@ -163,12 +163,12 @@ export const updateGame = mutation({
   },
   handler: async (ctx, { gameId, ...args }) => {
     const userId = await requireAuth(ctx)
-    const existing = await ctx.db.get(gameId)
+    const existing = await ctx.db.get("games", gameId)
     if (!existing || existing.owner_id !== userId) {
       throw new Error('Permiso denegado')
     }
 
-    await ctx.db.patch(gameId, {
+    await ctx.db.patch("games", gameId, {
       ...args,
       updated_at: Date.now(),
     })
@@ -182,7 +182,7 @@ export const deleteGame = mutation({
   args: { gameId: v.id('games') },
   handler: async (ctx, { gameId }) => {
     const userId = await requireAuth(ctx)
-    const game = await ctx.db.get(gameId)
+    const game = await ctx.db.get("games", gameId)
     if (!game || game.owner_id !== userId) {
       throw new Error('Permiso denegado')
     }
@@ -192,7 +192,7 @@ export const deleteGame = mutation({
       game_numeric_id: game.numeric_id 
     })
 
-    await ctx.db.delete(gameId)
+    await ctx.db.delete("games", gameId)
   },
 })
 
@@ -215,7 +215,7 @@ export const cleanupGameData = internalMutation({
       .take(100)
     
     for (const n of notifs) {
-      await ctx.db.delete(n._id)
+      await ctx.db.delete("notifications", n._id)
       deletedCount++
     }
 
@@ -227,7 +227,7 @@ export const cleanupGameData = internalMutation({
         .take(100)
       
       for (const a of alerts) {
-        await ctx.db.delete(a._id)
+        await ctx.db.delete("alerts", a._id)
         deletedCount++
       }
     }
@@ -247,11 +247,11 @@ export const cleanupGameData = internalMutation({
             .take(100)
           if (chunks.length === 0) break
           for (const c of chunks) {
-            await ctx.db.delete(c._id)
+            await ctx.db.delete("chunks", c._id)
             deletedCount++
           }
         }
-        await ctx.db.delete(msg._id)
+        await ctx.db.delete("messages", msg._id)
         deletedCount++
       }    }
 

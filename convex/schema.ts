@@ -212,6 +212,13 @@ export default defineSchema({
     name: v.string(),   // "game_numeric_id"
     value: v.number(),
   }).index('by_name', ['name']),
+
+  rate_limits: defineTable({
+    key: v.string(),
+    count: v.number(),
+    reset_at: v.number(),
+  }).index('by_key', ['key']),
+
   // ─────────────────────────────────────────────────────────────────────────
   // NOTIFICATIONS
   // Notificaciones generadas cuando una alerta se dispara.
