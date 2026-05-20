@@ -245,15 +245,10 @@ export async function evaluateAlerts(ctx: any, items: any[]) {
 }
 
 /**
- * Función interna llamada tras la ingesta de mensajes.
- * Evalúa las alertas activas contra los nuevos chunks.
+ * La evaluacion de alertas de ingesta se ejecuta desde
+ * `messages.ingestAndCheckAlertsInternal`, dentro de la misma mutation
+ * que inserta los mensajes. No mantener una segunda entrada con v.any().
  */
-export const checkAlertsInternal = internalMutation({
-  args: { items: v.array(v.any()) },
-  handler: async (ctx, { items }) => {
-    await evaluateAlerts(ctx, items)
-  },
-})
 
 // ─── Utilidades Matemáticas ───────────────────────────────────────────────────
 
