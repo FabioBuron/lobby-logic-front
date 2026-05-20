@@ -21,7 +21,7 @@ export async function GET(
 
     // Obtener servidores disponibles del bot filtrados por este juego
     const botRes = await fetch(`${process.env.DISCORD_API_URL}/servers?game_id=${game.numeric_id}`, {
-      headers: { 'X-API-Key': process.env.INGEST_API_KEY! },
+      headers: { 'X-API-Key': (process.env.API_SECRET || process.env.INGEST_API_KEY)! },
     })
 
     if (!botRes.ok) {

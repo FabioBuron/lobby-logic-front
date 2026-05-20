@@ -565,30 +565,21 @@ export default function FeedPage() {
         source_types: querySources,
         since_ms: sinceMs,
         low_confidence: onlyLowConf ? true : undefined,
+        labels: activeLabels.size > 0 ? Array.from(activeLabels) : undefined,
       }
       : 'skip',
     { initialNumItems: 50 }
   )
 
-  // Filtrado final en cliente (solo para labels)
-  const filtered = results?.filter(msg => {
-    // Filtro por etiquetas — usando el campo labels denormalizado o la revisión manual
-    if (activeLabels.size > 0) {
-      const msgLabels = new Set<string>(msg.human_labels ?? msg.labels ?? [])
-      const hasMatch = [...activeLabels].some(l => msgLabels.has(l))
-      if (!hasMatch) return false
-    }
-
-    return true
-  }) ?? []
+  // Filtrado final en cliente (solo si fuera necesario para campos no soportados en query)
+  const filtered = results ?? []
 
   const activeFilterCount =
     activeSources.size +
     activeLabels.size +
     (periodMs !== 7 * 24 * 60 * 60 * 1000 ? 1 : 0) +
     (onlyLowConf ? 1 : 0)
-  const filteringInClient = activeSources.size > 1
-  const filteredRatio = results?.length ? filtered.length / results.length : 1
+  const filteredRatio = 1
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)', position: 'relative' }}>
       

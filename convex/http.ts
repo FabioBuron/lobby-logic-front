@@ -5,9 +5,11 @@ import { internal } from './_generated/api'
 const http = httpRouter()
 
 export const ingestBatch = httpAction(async (ctx, request) => {
-  // 1. Auth antes de parsear body
+  // 1. Auth (Audit D3: unificar con API_SECRET)
   const apiKey = request.headers.get('x-api-key')
-  if (apiKey !== process.env.INGEST_API_KEY) {
+  const secret = process.env.API_SECRET || process.env.INGEST_API_KEY
+  
+  if (!apiKey || apiKey !== secret) {
     return new Response('Unauthorized', { status: 401 })
   }
 
@@ -25,20 +27,8 @@ export const ingestBatch = httpAction(async (ctx, request) => {
     return new Response('Missing or invalid "messages" array', { status: 400 })
   }
 
-  // 3. Lógica
-  const result = await ctx.runMutation(internal.messages.insertBatchInternal, { items: msgItems })
-  
-  // Analizar alertas en segundo plano
-  // Transformar chunks insertados para evaluación
-  const alertItems = result.newChunks.map((c: any) => ({
-    game_id: c.game_id,
-    labels: c.labels,
-    embedding: c.embedding,
-    text: c.chunk_text,
-    message_id: c.message_id,
-  }))
-
-  await ctx.runMutation(internal.alerts.checkAlertsInternal, { items: alertItems })
+  // 3. Lógica atómica (Audit B4: Evitar pérdida de alertas en reintentos)
+  const result = await ctx.runMutation(internal.messages.ingestAndCheckAlertsInternal, { items: msgItems })
 
   return Response.json({ success: true, count: result.count })
 })

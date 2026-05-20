@@ -43,7 +43,8 @@ export const semanticSearch = action({
 
     return {
       chunks: chunks.map((c) => ({
-        ...c,
+        chunk_id: c._id,
+        chunk_text: c.chunk_text,
         score: scoreById.get(c._id) ?? 0,
         labels: c.labels,
         confidence_scores: c.confidence_scores,

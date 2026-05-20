@@ -20,7 +20,7 @@ export async function GET(
     if (!game) return Response.json({ error: 'Not found' }, { status: 404 })
 
     const res = await fetch(`${process.env.DISCORD_API_URL}/invite`, {
-      headers: { 'X-API-Key': process.env.INGEST_API_KEY! },
+      headers: { 'X-API-Key': (process.env.API_SECRET || process.env.INGEST_API_KEY)! },
     })
     const data = await res.json()
     if (data.invite_url) {

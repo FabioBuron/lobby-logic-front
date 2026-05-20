@@ -23,7 +23,7 @@ export async function POST(
   if (!game) return Response.json({ error: 'Juego no encontrado' }, { status: 404 })
 
   const errors: string[] = []
-  const apiSecret = process.env.INGEST_API_KEY!
+  const apiSecret = (process.env.API_SECRET || process.env.INGEST_API_KEY)!
 
   // 2. Actualizar estado en Convex
   await fetchMutation(api.games.updateGame, { gameId: convexId, active }, { token })

@@ -179,6 +179,70 @@ export const markAllAsRead = mutation({
 
 // ─── Lógica de Procesamiento de Alertas ──────────────────────────────────────
 
+export async function evaluateAlerts(ctx: any, items: any[]) {
+  if (items.length === 0) return
+
+  // Agrupar items por juego para optimizar queries
+  const gameIds = Array.from(new Set(items.map((i: any) => i.game_id)))
+
+  for (const gameId of gameIds) {
+    const activeAlerts = await ctx.db
+      .query('alerts')
+      .withIndex('by_game_active', (q: any) => q.eq('game_id', gameId).eq('active', true))
+      .take(500)
+
+    const gameItems = items.filter((i: any) => i.game_id === gameId)
+
+    // 1. Alertas de Volumen (Audit R4: una sola query por juego)
+    const volumeAlerts = activeAlerts.filter(a => a.type === 'volume' && a.label)
+    if (volumeAlerts.length > 0) {
+      const hourAgo = Date.now() / 1000 - 3600
+      const recent = await ctx.db
+        .query('messages')
+        .withIndex('by_game_timestamp', (q: any) => q.eq('game_id', gameId).gt('timestamp', hourAgo))
+        .take(5000)
+      
+      const countsByLabel = new Map<string, number>()
+      for (const m of recent) {
+        for (const l of (m.human_labels ?? m.labels ?? [])) {
+          countsByLabel.set(l, (countsByLabel.get(l) ?? 0) + 1)
+        }
+      }
+
+      for (const alert of volumeAlerts) {
+        const count = countsByLabel.get(alert.label!) ?? 0
+        if (count >= (alert.volume_threshold ?? 10)) {
+          await triggerNotification(ctx, alert, {
+            volume_count: count,
+            volume_label: alert.label,
+          })
+        }
+      }
+    }
+
+    // 2. Alertas Semánticas
+    const semanticAlerts = activeAlerts.filter(a => a.type === 'semantic' && a.embedding)
+    for (const alert of semanticAlerts) {
+      const bestByMsg = new Map<string, { sim: number; item: any }>()
+      for (const item of gameItems) {
+        if (!item.embedding) continue
+        const sim = cosineSimilarity(alert.embedding!, item.embedding)
+        if (sim >= (alert.similarity_threshold ?? 0.85)) {
+          const prev = bestByMsg.get(item.message_id)
+          if (!prev || sim > prev.sim) bestByMsg.set(item.message_id, { sim, item })
+        }
+      }
+      for (const { sim, item } of bestByMsg.values()) {
+        await triggerNotification(ctx, alert, {
+          message_id: item.message_id,
+          match_score: sim,
+          matched_chunk: item.text,
+        })
+      }
+    }
+  }
+}
+
 /**
  * Función interna llamada tras la ingesta de mensajes.
  * Evalúa las alertas activas contra los nuevos chunks.
@@ -186,56 +250,7 @@ export const markAllAsRead = mutation({
 export const checkAlertsInternal = internalMutation({
   args: { items: v.array(v.any()) },
   handler: async (ctx, { items }) => {
-    if (items.length === 0) return
-
-    // Agrupar items por juego para optimizar queries
-    const gameIds = Array.from(new Set(items.map((i: any) => i.game_id)))
-
-    for (const gameId of gameIds) {
-      const activeAlerts = await ctx.db
-        .query('alerts')
-        .withIndex('by_game_active', (q) => q.eq('game_id', gameId).eq('active', true))
-        .take(500)
-
-      const gameItems = items.filter((i: any) => i.game_id === gameId)
-
-      for (const alert of activeAlerts) {
-        if (alert.type === 'volume' && alert.label) {
-          // 1. Alerta de Volumen
-          const hourAgo = Date.now() / 1000 - 3600
-          const recentCount = (await ctx.db
-            .query('messages')
-            .withIndex('by_game_timestamp', (q) => q.eq('game_id', gameId).gt('timestamp', hourAgo))
-            .take(1000)
-          ).filter((m: any) => (m.human_labels ?? m.labels ?? []).includes(alert.label))
-
-          if (recentCount.length >= (alert.volume_threshold ?? 10)) {
-            await triggerNotification(ctx, alert, {
-              volume_count: recentCount.length,
-              volume_label: alert.label,
-            })
-          }
-        } else if (alert.type === 'semantic' && alert.embedding) {
-          // 2. Alerta Semántica (Audit M8: mejor match por mensaje)
-          const bestByMsg = new Map<string, { sim: number; item: any }>()
-          for (const item of gameItems) {
-            if (!item.embedding) continue
-            const sim = cosineSimilarity(alert.embedding, item.embedding)
-            if (sim >= (alert.similarity_threshold ?? 0.85)) {
-              const prev = bestByMsg.get(item.message_id)
-              if (!prev || sim > prev.sim) bestByMsg.set(item.message_id, { sim, item })
-            }
-          }
-          for (const { sim, item } of bestByMsg.values()) {
-            await triggerNotification(ctx, alert, {
-              message_id: item.message_id,
-              match_score: sim,
-              matched_chunk: item.text,
-            })
-          }
-        }
-      }
-    }
+    await evaluateAlerts(ctx, items)
   },
 })
 
