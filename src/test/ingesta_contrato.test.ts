@@ -183,7 +183,7 @@ describe('Validación de contrato de Ingesta (Auditoría Post-V6)', () => {
     }
     expect(validateIngestItem(payload)).toBe(false)
   })
-})
+
   test('Debe rechazar game_id dentro de chunks porque Convex v.object no acepta campos extra', () => {
     const payload = {
       source_type: "steam",
@@ -202,3 +202,4 @@ describe('Validación de contrato de Ingesta (Auditoría Post-V6)', () => {
 
     expect(validateIngestItem(payload)).toBe(false)
   })
+})
