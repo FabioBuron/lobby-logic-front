@@ -208,10 +208,11 @@ export default function ReviewPage() {
   // Cola de mensajes con baja confianza — query específica según §4.7
   // Si el backend aún no tiene listLowConfidence, usar listMessages como fallback:
   // api.messages.listMessages con { game_id, low_confidence: true }
-  const messages = useQuery(
+  const result = useQuery(
     api.messages.listLowConfidence,
     game ? { game_id: game.numeric_id } : 'skip'
   )
+  const messages = result?.items
 
   const labelMessage = useMutation(api.messages.labelMessage)
   const discardMessage = useMutation(api.messages.discardMessage)
