@@ -572,7 +572,7 @@ export default function FeedPage() {
   )
 
   // Filtrado final en cliente (solo si fuera necesario para campos no soportados en query)
-
+  const filtered = results ?? []
 
   const activeFilterCount =
     activeSources.size +
