@@ -572,14 +572,13 @@ export default function FeedPage() {
   )
 
   // Filtrado final en cliente (solo si fuera necesario para campos no soportados en query)
-  const filtered = results ?? []
+
 
   const activeFilterCount =
     activeSources.size +
     activeLabels.size +
     (periodMs !== 7 * 24 * 60 * 60 * 1000 ? 1 : 0) +
     (onlyLowConf ? 1 : 0)
-  const filteredRatio = 1
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)', position: 'relative' }}>
       
@@ -846,19 +845,7 @@ export default function FeedPage() {
         </motion.div>
       )}
 
-      {/* ── Cargar más ── */}
-      {filteringInClient && filteredRatio < 0.5 && (
-        <div style={{
-          textAlign: 'center',
-          padding: 'var(--space-sm)',
-          color: 'var(--color-muted)',
-          fontSize: 12,
-          fontFamily: 'var(--font-mono)',
-        }}>
-          Filtrando en cliente — algunos resultados pueden no aparecer.
-          Activa solo una fuente para resultados completos.
-        </div>
-      )}
+
       {status === 'CanLoadMore' && (
         <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 'var(--space-md)' }}>
           <button
