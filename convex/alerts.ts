@@ -34,7 +34,7 @@ async function requireGameAccess(ctx: any, game_id: number) {
 }
 
 async function triggerNotification(ctx: any, alert: any, details: any) {
-  const now = ctx.scheduler.wallClock()
+  const now = Date.now()
   
   // Re-leer para evitar race condition (M7)
   const freshAlert = await ctx.db.get(alert._id)
@@ -209,7 +209,7 @@ export async function evaluateAlerts(ctx: any, items: any[]) {
     // 1. Alertas de Volumen (Audit R4: una sola query por juego)
     const volumeAlerts = activeAlerts.filter((a: Alert) => a.type === 'volume' && a.label)
     if (volumeAlerts.length > 0) {
-      const hourAgo = ctx.scheduler.wallClock() / 1000 - 3600
+      const hourAgo = Date.now() / 1000 - 3600
       const recent = await ctx.db
         .query('messages')
         .withIndex('by_game_timestamp', (q: any) => q.eq('game_id', gameId).gt('timestamp', hourAgo))
