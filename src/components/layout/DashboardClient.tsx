@@ -21,10 +21,10 @@ export default function DashboardClient({
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
   const pathname = usePathname()
   
-  const games = useQuery(api.games.listGames)
-  const serverUnreadCount = useQuery(api.alerts.unreadCount)
+  const { isLoaded, isSignedIn } = useAuth()
+  const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
+  const serverUnreadCount = useQuery(api.alerts.unreadCount, isLoaded && isSignedIn ? {} : 'skip')
   const unreadCount = serverUnreadCount ?? 0
-
   // Cerrar sidebar al cambiar de ruta (móvil)
   useEffect(() => {
     setIsSidebarOpen(false)
