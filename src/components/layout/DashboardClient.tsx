@@ -129,13 +129,16 @@ export default function DashboardClient({
             <Link href="/" style={{ textDecoration: 'none', color: 'inherit' }} className="mobile-only">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <div style={{ 
-                  width: 24, height: 24, 
-                  backgroundColor: 'var(--color-ink)', 
-                  borderRadius: 4, 
+                  height: 24, 
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  overflow: 'hidden'
                 }}>
-                  <Image src="/logo.svg" alt="L" width={24} height={24} />
+                  <Image 
+                    src="/logo.svg" 
+                    alt="L" 
+                    width={20} 
+                    height={24} 
+                    style={{ imageRendering: 'pixelated', shapeRendering: 'crispEdges' } as any}
+                  />
                 </div>
                 <span style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 400 }}>Lobby Logic</span>
               </div>
