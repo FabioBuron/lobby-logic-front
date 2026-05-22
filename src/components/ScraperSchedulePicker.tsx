@@ -7,22 +7,63 @@
  * de la hora elegida. Muestra las tres ejecuciones diarias resultantes.
  *
  * El usuario interactúa en su HORA LOCAL, pero el componente persiste y recibe
- * un valor en HORA UTC (entero 0–23).
+ * un valor basado en la HORA DE MADRID (Europa/Madrid), que es la zona horaria del VPS.
  */
 
 // ─── Helpers de conversión ───────────────────────────────────────────────────
 
-/** Convierte una hora LOCAL (0-23) a su equivalente UTC */
-function localToUtc(localHour: number): number {
-  const date = new Date()
-  date.setHours(localHour, 0, 0, 0)
-  return date.getUTCHours()
+/** 
+ * Convierte un objeto Date a una hora específica en una zona horaria 
+ * Devuelve un número entero 0-23
+ */
+function getHourInTimezone(date: Date, tz: string): number {
+  return parseInt(new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    hour12: false,
+    timeZone: tz
+  }).format(date), 10)
 }
 
-/** Convierte una hora UTC (0-23) a su equivalente LOCAL */
-function utcToLocal(utcHour: number): number {
+/** 
+ * Crea una fecha para hoy a una hora específica en una zona horaria determinada 
+ */
+function createDateForHourInTZ(hour: number, tz: string): Date {
+  // Obtenemos el offset actual de la zona horaria objetivo
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hour12: false, timeZone: tz
+  })
+  
+  const parts = formatter.formatToParts(new Date())
+  const map: Record<string, string> = {}
+  parts.forEach(p => map[p.type] = p.value)
+  
+  // Creamos una fecha ISO string manual para esa zona
+  const iso = `${map.year}-${map.month}-${map.day}T${String(hour).padStart(2, '0')}:00:00`
+  
+  // Esto nos da la fecha local de esa zona, pero JavaScript la parsea como local del sistema
+  // Para ser precisos y evitar errores de offset, usamos un truco de Date
+  const tempDate = new Date()
+  const offsetFormatter = new Intl.DateTimeFormat('en-GB', { 
+    timeZone: tz, 
+    timeZoneName: 'short' 
+  })
+  const tzName = offsetFormatter.formatToParts(tempDate).find(p => p.type === 'timeZoneName')?.value
+  
+  return new Date(`${iso} ${tzName || ''}`)
+}
+
+/** Convierte una hora LOCAL (0-23) a su equivalente en MADRID (VPS) */
+function localToMadrid(localHour: number): number {
   const date = new Date()
-  date.setUTCHours(utcHour, 0, 0, 0)
+  date.setHours(localHour, 0, 0, 0)
+  return getHourInTimezone(date, 'Europa/Madrid')
+}
+
+/** Convierte una hora de MADRID (0-23) a su equivalente LOCAL del usuario */
+function madridToLocal(madridHour: number): number {
+  const date = createDateForHourInTZ(madridHour, 'Europa/Madrid')
   return date.getHours()
 }
 
@@ -31,30 +72,28 @@ function fmtHour(h: number): string {
   return `${String(h).padStart(2, '0')}:00`
 }
 
-/** Devuelve las tres horas de ejecución diaria dado un start_hour (en la misma zona que la entrada) */
+/** Devuelve las tres horas de ejecución diaria dado un start_hour */
 function getRunTimes(startHour: number): string[] {
   return [0, 8, 16].map(offset => fmtHour((startHour + offset) % 24))
 }
 
-/** Devuelve los minutos que faltan para la próxima ejecución */
-function minutesUntilNextUtc(startUtcHour: number): number {
+/** Devuelve los minutos que faltan para la próxima ejecución basándose en Madrid */
+function minutesUntilNextMadrid(startMadridHour: number): number {
   const now = new Date()
-  const currentMinutes = now.getUTCHours() * 60 + now.getUTCMinutes()
+  const currentMadridHour = getHourInTimezone(now, 'Europa/Madrid')
+  const currentMadridMinutes = currentMadridHour * 60 + now.getMinutes()
   
-  // Obtener las 3 horas del día en UTC
   const runs = [0, 8, 16]
-    .map(offset => ((startUtcHour + offset) % 24) * 60)
+    .map(offset => ((startMadridHour + offset) % 24) * 60)
     .sort((a, b) => a - b)
 
-  // Encontrar la primera que sea posterior a la hora actual
-  const next = runs.find(r => r > currentMinutes)
+  const next = runs.find(r => r > currentMadridMinutes)
   
   if (next !== undefined) {
-    return next - currentMinutes
+    return next - currentMadridMinutes
   }
   
-  // Si ya pasaron todas hoy, la próxima es la primera de mañana
-  return (runs[0] + 24 * 60) - currentMinutes
+  return (runs[0] + 24 * 60) - currentMadridMinutes
 }
 
 // ─── Opciones de hora ─────────────────────────────────────────────────────────
@@ -64,25 +103,25 @@ const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => i)
 // ─── Componente ───────────────────────────────────────────────────────────────
 
 interface Props {
-  value: number // Siempre UTC (0-23)
-  onChange: (h: number) => void // Envía UTC (0-23)
+  value: number // Siempre Hora de Madrid (0-23)
+  onChange: (h: number) => void // Envía Hora de Madrid (0-23)
   disabled?: boolean
 }
 
 export function ScraperSchedulePicker({ value, onChange, disabled }: Props) {
-  // Convertimos el valor UTC que viene de la DB a la hora local del usuario
-  const localValue = utcToLocal(value)
+  // Convertimos el valor de Madrid que viene de la DB a la hora local del usuario
+  const localValue = madridToLocal(value)
   
   const localRunTimes = getRunTimes(localValue)
-  const utcRunTimes = getRunTimes(value)
+  const madridRunTimes = getRunTimes(value)
   
-  const minsUntil = minutesUntilNextUtc(value)
+  const minsUntil = minutesUntilNextMadrid(value)
   const hoursUntil = Math.floor(minsUntil / 60)
   const minsRem = minsUntil % 60
 
   const handleLocalChange = (newLocalHour: number) => {
-    // Cuando el usuario elige una hora local, la guardamos como UTC
-    onChange(localToUtc(newLocalHour))
+    // Cuando el usuario elige una hora local, la guardamos como hora de Madrid
+    onChange(localToMadrid(newLocalHour))
   }
 
   return (
@@ -154,13 +193,13 @@ export function ScraperSchedulePicker({ value, onChange, disabled }: Props) {
           border: '1px solid var(--color-hairline-soft)',
           width: 'fit-content'
         }}>
-          <span className="text-section-ribbon" style={{ fontSize: 9, opacity: 0.7 }}>Sincronización UTC</span>
+          <span className="text-section-ribbon" style={{ fontSize: 9, opacity: 0.7 }}>VPS (Madrid)</span>
           <code style={{ 
             fontFamily: 'var(--font-mono)', 
             fontSize: 11, 
             color: 'var(--color-muted)' 
           }}>
-            {utcRunTimes.join(', ')} UTC
+            {madridRunTimes.join(', ')} CEST/CET
           </code>
         </div>
       </div>
