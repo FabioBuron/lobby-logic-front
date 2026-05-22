@@ -792,17 +792,43 @@ async function handleSave() {
                       {[1, 2].map(i => <div key={'skel-' + i} className="skeleton" style={{ height: 44, borderRadius: 'var(--rounded-md)' }} />)}
                     </div>
                   ) : discordChannels.length === 0 ? (
-                    <div style={{
-                      padding: 'var(--space-lg)',
-                      backgroundColor: 'var(--color-surface-soft)',
-                      border: '1px dashed var(--color-hairline)',
-                      borderRadius: 'var(--rounded-md)',
-                      display: 'flex',
-                      justifyContent: 'center'
-                    }}>
-                      <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>No hay canales configurados</p>
+                  <div style={{
+                    padding: 'var(--space-lg)',
+                    backgroundColor: 'var(--color-surface-soft)',
+                    border: '1px dashed var(--color-hairline)',
+                    borderRadius: 'var(--rounded-md)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 'var(--space-md)',
+                    textAlign: 'center'
+                  }}>
+                    <div style={{ color: 'var(--color-muted)', marginBottom: 4 }}>
+                      <IconDiscord size={32} />
                     </div>
+                    <div>
+                      <p className="text-body-sm" style={{ color: 'var(--color-ink)', fontWeight: 600 }}>No hay canales configurados</p>
+                      <p className="text-body-sm" style={{ color: 'var(--color-muted)', fontSize: 12 }}>Para monitorizar Discord, primero debes invitar al bot y seleccionar un servidor.</p>
+                    </div>
+                    <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap', justifyContent: 'center' }}>
+                      <a 
+                        href={`/api/games/${gameId}/discord/invite`} 
+                        target="_blank" 
+                        rel="noopener noreferrer" 
+                        className="btn btn-primary btn-sm"
+                      >
+                        Invitar bot ↗
+                      </a>
+                      <button 
+                        onClick={fetchDiscordChannels}
+                        className="btn btn-secondary btn-sm"
+                      >
+                        Actualizar lista
+                      </button>
+                    </div>
+                  </div>
                   ) : (
+
                     discordChannels.map(ch => (
                       <DiscordChannelRow
                         key={ch.channel_id}
