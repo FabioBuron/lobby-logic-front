@@ -155,7 +155,30 @@ export async function PATCH(
     }
   }
 
-  
+  // ── Actualizar start_hour en Reddit si cambió ────────────────────────────
+  if (scraper_start_hour !== undefined && scraper_start_hour !== game.scraper_start_hour) {
+    const activeSubs = game.reddit_subreddits ?? []
+    if ((reddit_enabled ?? game.reddit_enabled) && activeSubs.length > 0) {
+      activeSubs.forEach(subreddit => {
+        syncTasks.push((async () => {
+          try {
+            await fetch(
+              `${process.env.REDDIT_API_URL}/games/${game.numeric_id}/${subreddit}`,
+              { method: 'DELETE', headers: { 'X-API-Key': apiSecret } }
+            )
+            const res = await fetch(`${process.env.REDDIT_API_URL}/games`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-API-Key': apiSecret },
+              body: JSON.stringify({ game_id: game.numeric_id, subreddit, start_hour: scraper_start_hour }),
+            })
+            if (!res.ok) errors.push(`Reddit start_hour r/${subreddit}: ${res.statusText}`)
+          } catch {
+            errors.push(`Reddit start_hour r/${subreddit}: error de red`)
+          }
+        })())
+      })
+    }
+  }
   // ── Actualizar start_hour en Steam si cambió ─────────────────────────────
   if (scraper_start_hour !== undefined && scraper_start_hour !== game.scraper_start_hour) {
     const activeIds = game.steam_app_ids ?? []
