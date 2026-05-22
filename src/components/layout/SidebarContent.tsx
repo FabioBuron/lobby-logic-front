@@ -23,13 +23,15 @@ export default function SidebarContent({
   onNavClick,
 }: SidebarContentProps) {
   const { signOut } = useClerk()
-  const { t } = useTranslation()
+  const { t, isLoaded } = useTranslation()
   const { push } = useRouter()
 
   async function handleSignOut() {
     await signOut()
     push('/login')
   }
+
+  if (!isLoaded) return null
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: 'var(--space-lg) var(--space-sm)' }}>

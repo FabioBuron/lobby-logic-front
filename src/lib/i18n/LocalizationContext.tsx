@@ -7,19 +7,22 @@ interface LocalizationContextType {
   language: Language
   setLanguage: (lang: Language) => void
   t: (key: TranslationKey) => string
+  isLoaded: boolean
 }
 
 const LocalizationContext = createContext<LocalizationContextType | undefined>(undefined)
 
 export const LocalizationProvider = ({ children }: { children: React.ReactNode }) => {
-  // Intentamos obtener el idioma inicial de localStorage de forma segura
-  const [language, setLanguage] = useState<Language>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('lobby-logic-lang')
-      if (saved === 'en' || saved === 'es') return saved as Language
+  const [language, setLanguage] = useState<Language>('es')
+  const [isLoaded, setIsLoaded] = useState(false)
+
+  useEffect(() => {
+    const saved = localStorage.getItem('lobby-logic-lang')
+    if (saved === 'en' || saved === 'es') {
+      setLanguage(saved as Language)
     }
-    return 'es'
-  })
+    setIsLoaded(true)
+  }, [])
 
   const handleSetLanguage = useCallback((lang: Language) => {
     setLanguage(lang)
@@ -36,7 +39,7 @@ export const LocalizationProvider = ({ children }: { children: React.ReactNode }
   }, [language])
 
   return (
-    <LocalizationContext.Provider value={{ language, setLanguage: handleSetLanguage, t }}>
+    <LocalizationContext.Provider value={{ language, setLanguage: handleSetLanguage, t, isLoaded }}>
       {children}
     </LocalizationContext.Provider>
   )
