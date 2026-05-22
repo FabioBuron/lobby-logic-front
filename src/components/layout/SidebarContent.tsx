@@ -38,14 +38,17 @@ export default function SidebarContent({
         <Link href="/" onClick={onNavClick} style={{ textDecoration: 'none', display: 'block' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
             <div style={{
-              width: 32, height: 32,
-              backgroundColor: 'var(--color-ink)',
-              borderRadius: 'var(--rounded-md)',
+              height: 32,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0,
-              overflow: 'hidden'
             }}>
-              <Image src="/logo.svg" alt="Lobby Logic" width={32} height={32} />
+              <Image 
+                src="/logo.svg" 
+                alt="Lobby Logic" 
+                width={26.6} 
+                height={32} 
+                style={{ imageRendering: 'pixelated', shapeRendering: 'crispEdges' } as any}
+              />
             </div>
             <div>
               <div style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 400, color: 'var(--color-ink)', lineHeight: 1.1 }}>
