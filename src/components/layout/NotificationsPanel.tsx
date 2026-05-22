@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery, useMutation } from 'convex/react'
+import { useAuth } from '@clerk/nextjs'
 import { api } from '@/convex/_generated/api'
 import { formatDistanceToNow } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -32,7 +33,11 @@ interface NotificationsPanelProps {
 }
 
 export default function NotificationsPanel({ onClose, games }: NotificationsPanelProps) {
-  const notifications = useQuery(api.alerts.listNotifications, { limit: 30 }) as Notification[] | undefined
+  const { isLoaded, isSignedIn } = useAuth()
+  const notifications = useQuery(
+    api.alerts.listNotifications, 
+    isLoaded && isSignedIn ? { limit: 30 } : 'skip'
+  ) as Notification[] | undefined
   const markAsRead = useMutation(api.alerts.markAsRead)
   const markAllAsRead = useMutation(api.alerts.markAllAsRead)
   const { push } = useRouter()

@@ -344,6 +344,7 @@ function SkeletonCard() {
 }
 
 import { useTranslation } from '@/lib/i18n/LocalizationContext'
+import { useAuth } from '@clerk/nextjs'
 
 export interface DashboardPageClientProps {
   initialGames?: Game[]
@@ -352,8 +353,18 @@ export interface DashboardPageClientProps {
 
 export default function DashboardPageClient({ initialGames, userName }: DashboardPageClientProps) {
   const { t } = useTranslation()
-  const gamesQuery = useQuery(api.games.listGames)
-  const dashboardStats = useQuery(api.games.dashboardStats)
+  const { isLoaded, isSignedIn } = useAuth()
+  
+  const gamesQuery = useQuery(
+    api.games.listGames,
+    isLoaded && isSignedIn ? {} : 'skip'
+  )
+  
+  const dashboardStats = useQuery(
+    api.games.dashboardStats,
+    isLoaded && isSignedIn ? {} : 'skip'
+  )
+  
   const setupDemo = useMutation(api.seed.seedMockData)
   const [demoLoading, setDemoLoading] = useState(false)
   

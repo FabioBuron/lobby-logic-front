@@ -4,6 +4,7 @@ import { useQuery } from 'convex/react'
 import { api } from '@/convex/_generated/api'
 import { useParams, usePathname } from 'next/navigation'
 import Link from 'next/link'
+import { useAuth } from '@clerk/nextjs'
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 
@@ -109,7 +110,8 @@ export default function GameLayoutClient({ children }: GameLayoutClientProps) {
   const pathname = usePathname()
   const gameId = params.gameId as string
 
-  const games = useQuery(api.games.listGames)
+  const { isLoaded, isSignedIn } = useAuth()
+  const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
   const game = games?.find(g => g._id === gameId)
   const gameNumericId = game?.numeric_id
 
