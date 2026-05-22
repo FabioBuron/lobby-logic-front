@@ -7,7 +7,7 @@
  * de la hora elegida. Muestra las tres ejecuciones diarias resultantes.
  *
  * El usuario interactúa en su HORA LOCAL, pero el componente persiste y recibe
- * un valor basado en la HORA DE MADRID (Europa/Madrid), que es la zona horaria del VPS.
+ * un valor basado en la HORA DE MADRID (Europe/Madrid), que es la zona horaria del VPS.
  */
 
 // ─── Helpers de conversión ───────────────────────────────────────────────────
@@ -58,12 +58,12 @@ function createDateForHourInTZ(hour: number, tz: string): Date {
 function localToMadrid(localHour: number): number {
   const date = new Date()
   date.setHours(localHour, 0, 0, 0)
-  return getHourInTimezone(date, 'Europa/Madrid')
+  return getHourInTimezone(date, 'Europe/Madrid')
 }
 
 /** Convierte una hora de MADRID (0-23) a su equivalente LOCAL del usuario */
 function madridToLocal(madridHour: number): number {
-  const date = createDateForHourInTZ(madridHour, 'Europa/Madrid')
+  const date = createDateForHourInTZ(madridHour, 'Europe/Madrid')
   return date.getHours()
 }
 
@@ -80,7 +80,7 @@ function getRunTimes(startHour: number): string[] {
 /** Devuelve los minutos que faltan para la próxima ejecución basándose en Madrid */
 function minutesUntilNextMadrid(startMadridHour: number): number {
   const now = new Date()
-  const currentMadridHour = getHourInTimezone(now, 'Europa/Madrid')
+  const currentMadridHour = getHourInTimezone(now, 'Europe/Madrid')
   const currentMadridMinutes = currentMadridHour * 60 + now.getMinutes()
   
   const runs = [0, 8, 16]
