@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useClerk } from '@clerk/nextjs'
 import { useTranslation } from '@/lib/i18n/LocalizationContext'
@@ -42,8 +43,9 @@ export default function SidebarContent({
               borderRadius: 'var(--rounded-md)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0,
+              overflow: 'hidden'
             }}>
-              <span style={{ color: 'var(--color-primary)', fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 18, lineHeight: 1 }}>L</span>
+              <Image src="/logo.svg" alt="Lobby Logic" width={32} height={32} />
             </div>
             <div>
               <div style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 400, color: 'var(--color-ink)', lineHeight: 1.1 }}>

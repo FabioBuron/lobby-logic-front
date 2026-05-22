@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useAuth } from '@clerk/nextjs'
 import { usePathname, useRouter } from 'next/navigation'
 import { useQuery } from 'convex/react'
@@ -127,8 +128,16 @@ export default function DashboardClient({
             
             <Link href="/" style={{ textDecoration: 'none', color: 'inherit' }} className="mobile-only">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ width: 24, height: 24, backgroundColor: 'var(--color-ink)', color: 'white', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 'bold' }}>L</div>
-                <span className="text-title-sm" style={{ fontSize: 16 }}>Lobby Logic</span>
+                <div style={{ 
+                  width: 24, height: 24, 
+                  backgroundColor: 'var(--color-ink)', 
+                  borderRadius: 4, 
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  overflow: 'hidden'
+                }}>
+                  <Image src="/logo.svg" alt="L" width={24} height={24} />
+                </div>
+                <span style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 400 }}>Lobby Logic</span>
               </div>
             </Link>
           </div>
