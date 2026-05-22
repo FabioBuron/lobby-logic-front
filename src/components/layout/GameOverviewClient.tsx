@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import { useQuery, usePaginatedQuery } from 'convex/react'
+import { useAuth } from '@clerk/nextjs'
 import { api } from '@/convex/_generated/api'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -194,8 +195,10 @@ export default function GameOverviewClient() {
 
   const [periodMs, setPeriodMs] = useState(7 * 24 * 60 * 60 * 1000)
 
+  const { isLoaded, isSignedIn } = useAuth()
+
   // Queries
-  const games   = useQuery(api.games.listGames)
+  const games   = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
   const game    = games?.find(g => g._id === gameId)
   const sinceMs = useMemo(() => Date.now() - periodMs, [periodMs])
 

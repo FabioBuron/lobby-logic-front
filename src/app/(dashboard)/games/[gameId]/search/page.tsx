@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { useQuery } from 'convex/react'
+import { useQuery, useAction } from 'convex/react'
+import { useAuth } from '@clerk/nextjs'
 import { api } from '@/convex/_generated/api'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Settings2, ChevronDown, ChevronUp, Plus, X } from 'lucide-react'
@@ -518,8 +519,9 @@ export default function SearchPage() {
     saveTags(suggestedQueries.filter(t => t !== q))
   }
 
+  const { isLoaded, isSignedIn } = useAuth()
   // Juego activo
-  const games = useQuery(api.games.listGames)
+  const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
   const game  = games?.find(g => g._id === gameId)
 
   // ── Health check del motor ────────────────────────────────────────────────

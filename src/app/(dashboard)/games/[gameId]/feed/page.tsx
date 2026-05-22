@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useQuery, usePaginatedQuery } from 'convex/react'
+import { useAuth } from '@clerk/nextjs'
 import { api } from '@/convex/_generated/api'
 import { useParams, useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { HighlightedText } from '@/components/HighlightedText'
@@ -548,8 +549,9 @@ export default function FeedPage() {
     replace(pathname, { scroll: false })
   }
 
+  const { isLoaded, isSignedIn } = useAuth()
   // Juego activo
-  const games = useQuery(api.games.listGames)
+  const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
   const game = games?.find(g => g._id === gameId)
 
   // Query de mensajes

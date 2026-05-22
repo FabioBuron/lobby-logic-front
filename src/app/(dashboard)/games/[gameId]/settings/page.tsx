@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useOptimistic, startTransition } from 'react'
 import { useQuery, useMutation } from 'convex/react'
+import { useAuth } from '@clerk/nextjs'
 import { api } from '@/convex/_generated/api'
 import { useParams, useRouter } from 'next/navigation'
 import { getChannelHint } from '@/lib/channelHints'
@@ -317,7 +318,8 @@ export default function SettingsPage() {
   const { push, replace } = useRouter()
   const gameId = params.gameId as string
 
-  const games      = useQuery(api.games.listGames)
+  const { isLoaded, isSignedIn } = useAuth()
+  const games      = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
   const game       = games?.find(g => g._id === gameId)
 
   // Toggle optimista para el estado del juego

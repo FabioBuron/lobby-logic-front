@@ -2,6 +2,7 @@
 
 import { useState, useOptimistic, startTransition } from 'react'
 import { useQuery, useMutation } from 'convex/react'
+import { useAuth } from '@clerk/nextjs'
 import { api } from '@/convex/_generated/api'
 import { useParams } from 'next/navigation'
 import { formatDistanceToNow } from 'date-fns'
@@ -611,7 +612,8 @@ export default function AlertsPage() {
   const params = useParams()
   const gameId = params.gameId as string
 
-  const games = useQuery(api.games.listGames)
+  const { isLoaded, isSignedIn } = useAuth()
+  const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
   const game = games?.find(g => g._id === gameId)
 
   const alertsRaw = useQuery(
