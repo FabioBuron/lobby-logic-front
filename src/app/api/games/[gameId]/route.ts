@@ -155,6 +155,32 @@ export async function PATCH(
     }
   }
 
+  
+  // ── Actualizar start_hour en Steam si cambió ─────────────────────────────
+  if (scraper_start_hour !== undefined && scraper_start_hour !== game.scraper_start_hour) {
+    const activeIds = game.steam_app_ids ?? []
+    if ((steam_enabled ?? game.steam_enabled) && activeIds.length > 0) {
+      activeIds.forEach(app_id => {
+        syncTasks.push((async () => {
+          try {
+            await fetch(
+              `${process.env.STEAM_API_URL}/games/${game.numeric_id}/${app_id}`,
+              { method: 'DELETE', headers: { 'X-API-Key': apiSecret } }
+            )
+            const res = await fetch(`${process.env.STEAM_API_URL}/games`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-API-Key': apiSecret },
+              body: JSON.stringify({ game_id: game.numeric_id, app_id, start_hour: scraper_start_hour }),
+            })
+            if (!res.ok) errors.push(`Steam start_hour ${app_id}: ${res.statusText}`)
+          } catch {
+            errors.push(`Steam start_hour ${app_id}: error de red`)
+          }
+        })())
+      })
+    }
+  }
+
   // 2. Sincronizar con Kernel
   await Promise.all(syncTasks)
 
