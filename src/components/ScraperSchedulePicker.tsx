@@ -177,29 +177,9 @@ export function ScraperSchedulePicker({ value = 0, onChange, disabled }: Props) 
       </div>
 
       <div style={{ marginTop: 4 }}>
-        <p className="text-body-sm" style={{ color: 'var(--color-muted)', marginBottom: 4 }}>
-          El scraper correrá cada 8 horas: <span style={{ fontWeight: 600, color: 'var(--color-ink)' }}>{localRunTimes.join(', ')}</span> (Local).
+        <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>
+          El scraper correrá cada 8 horas: <span style={{ fontWeight: 600, color: 'var(--color-ink)' }}>{localRunTimes.join(', ')}</span>.
         </p>
-        
-        <div style={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: 8, 
-          padding: '8px 12px', 
-          backgroundColor: 'var(--color-surface-soft)', 
-          borderRadius: 'var(--rounded-md)',
-          border: '1px solid var(--color-hairline-soft)',
-          width: 'fit-content'
-        }}>
-          <span className="text-section-ribbon" style={{ fontSize: 9, opacity: 0.7 }}>VPS (Madrid)</span>
-          <code style={{ 
-            fontFamily: 'var(--font-mono)', 
-            fontSize: 11, 
-            color: 'var(--color-muted)' 
-          }}>
-            {madridRunTimes.join(', ')} CEST/CET
-          </code>
-        </div>
       </div>
 
       <p className="text-eyebrow" style={{ color: 'var(--color-muted-soft)', fontSize: 11, marginTop: 4 }}>
