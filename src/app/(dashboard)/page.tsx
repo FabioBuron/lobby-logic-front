@@ -1,12 +1,7 @@
 import { currentUser } from '@clerk/nextjs/server'
-import DashboardPageClient from '@/components/layout/DashboardPageClient'
+import AuthenticatedDashboard from '@/components/layout/AuthenticatedDashboard'
 
 export default async function DashboardPage() {
   const user = await currentUser()
-  
-  return (
-    <DashboardPageClient 
-      userName={user?.firstName} 
-    />
-  )
+  return <AuthenticatedDashboard userName={user?.firstName} />
 }
