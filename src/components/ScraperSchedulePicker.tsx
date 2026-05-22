@@ -6,29 +6,44 @@
  * Selector de hora de inicio del scraper. El scraper corre cada 8h a partir
  * de la hora elegida. Muestra las tres ejecuciones diarias resultantes.
  *
- * Valor: entero 0–23 representando la hora UTC de la primera ejecución.
+ * El usuario interactúa en su HORA LOCAL, pero el componente persiste y recibe
+ * un valor en HORA UTC (entero 0–23).
  */
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// ─── Helpers de conversión ───────────────────────────────────────────────────
+
+/** Convierte una hora LOCAL (0-23) a su equivalente UTC */
+function localToUtc(localHour: number): number {
+  const date = new Date()
+  date.setHours(localHour, 0, 0, 0)
+  return date.getUTCHours()
+}
+
+/** Convierte una hora UTC (0-23) a su equivalente LOCAL */
+function utcToLocal(utcHour: number): number {
+  const date = new Date()
+  date.setUTCHours(utcHour, 0, 0, 0)
+  return date.getHours()
+}
 
 /** Formatea un entero 0–23 como "HH:00" */
 function fmtHour(h: number): string {
   return `${String(h).padStart(2, '0')}:00`
 }
 
-/** Devuelve las tres horas de ejecución diaria dado un start_hour */
+/** Devuelve las tres horas de ejecución diaria dado un start_hour (en la misma zona que la entrada) */
 function getRunTimes(startHour: number): string[] {
   return [0, 8, 16].map(offset => fmtHour((startHour + offset) % 24))
 }
 
 /** Devuelve los minutos que faltan para la próxima ejecución */
-function minutesUntilNext(startHour: number): number {
+function minutesUntilNextUtc(startUtcHour: number): number {
   const now = new Date()
   const currentMinutes = now.getUTCHours() * 60 + now.getUTCMinutes()
   
-  // Obtener las 3 horas del día y ordenarlas ascendentemente
+  // Obtener las 3 horas del día en UTC
   const runs = [0, 8, 16]
-    .map(offset => ((startHour + offset) % 24) * 60)
+    .map(offset => ((startUtcHour + offset) % 24) * 60)
     .sort((a, b) => a - b)
 
   // Encontrar la primera que sea posterior a la hora actual
@@ -49,29 +64,39 @@ const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => i)
 // ─── Componente ───────────────────────────────────────────────────────────────
 
 interface Props {
-  value: number
-  onChange: (h: number) => void
+  value: number // Siempre UTC (0-23)
+  onChange: (h: number) => void // Envía UTC (0-23)
   disabled?: boolean
 }
 
 export function ScraperSchedulePicker({ value, onChange, disabled }: Props) {
-  const runTimes = getRunTimes(value)
-  const minsUntil = minutesUntilNext(value)
+  // Convertimos el valor UTC que viene de la DB a la hora local del usuario
+  const localValue = utcToLocal(value)
+  
+  const localRunTimes = getRunTimes(localValue)
+  const utcRunTimes = getRunTimes(value)
+  
+  const minsUntil = minutesUntilNextUtc(value)
   const hoursUntil = Math.floor(minsUntil / 60)
   const minsRem = minsUntil % 60
+
+  const handleLocalChange = (newLocalHour: number) => {
+    // Cuando el usuario elige una hora local, la guardamos como UTC
+    onChange(localToUtc(newLocalHour))
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xs)' }}>
 
       <label className="label" htmlFor="scraper-start-hour">
-        Primera ejecución del scraper (UTC)
+        Primera ejecución diaria (Tu hora local)
       </label>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)' }}>
         <select
           id="scraper-start-hour"
-          value={value}
-          onChange={e => onChange(Number(e.target.value))}
+          value={localValue}
+          onChange={e => handleLocalChange(Number(e.target.value))}
           disabled={disabled}
           className="input"
           style={{
@@ -84,13 +109,13 @@ export function ScraperSchedulePicker({ value, onChange, disabled }: Props) {
         >
           {HOUR_OPTIONS.map(h => (
             <option key={h} value={h}>
-              {fmtHour(h)} UTC
+              {fmtHour(h)}
             </option>
           ))}
         </select>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          {runTimes.map((t, i) => (
+          {localRunTimes.map((t, i) => (
             <span
               key={t}
               className="badge"
@@ -111,26 +136,43 @@ export function ScraperSchedulePicker({ value, onChange, disabled }: Props) {
               {t}
             </span>
           ))}
-          <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 12 }}>
-            UTC
-          </span>
         </div>
       </div>
 
-      <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>
-        El scraper correrá a las{' '}
-        <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-body-strong)' }}>
-          {runTimes.join(', ')}
-        </span>{' '}
-        UTC — cada 8 horas.
-      </p>
+      <div style={{ marginTop: 4 }}>
+        <p className="text-body-sm" style={{ color: 'var(--color-muted)', marginBottom: 4 }}>
+          El scraper correrá cada 8 horas: <span style={{ fontWeight: 600, color: 'var(--color-ink)' }}>{localRunTimes.join(', ')}</span> (Local).
+        </p>
+        
+        <div style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          gap: 8, 
+          padding: '8px 12px', 
+          backgroundColor: 'var(--color-surface-soft)', 
+          borderRadius: 'var(--rounded-md)',
+          border: '1px solid var(--color-hairline-soft)',
+          width: 'fit-content'
+        }}>
+          <span className="text-section-ribbon" style={{ fontSize: 9, opacity: 0.7 }}>Sincronización UTC</span>
+          <code style={{ 
+            fontFamily: 'var(--font-mono)', 
+            fontSize: 11, 
+            color: 'var(--color-muted)' 
+          }}>
+            {utcRunTimes.join(', ')} UTC
+          </code>
+        </div>
+      </div>
 
-      <p className="text-eyebrow" style={{ color: 'var(--color-muted-soft)', fontSize: 12 }}>
+      <p className="text-eyebrow" style={{ color: 'var(--color-muted-soft)', fontSize: 11, marginTop: 4 }}>
         Próxima ejecución en{' '}
-        {hoursUntil > 0
-          ? `${hoursUntil}h ${minsRem}min`
-          : `${minsRem}min`
-        }
+        <span style={{ color: 'var(--color-warning)', fontWeight: 600 }}>
+          {hoursUntil > 0
+            ? `${hoursUntil}h ${minsRem}min`
+            : `${minsRem}min`
+          }
+        </span>
       </p>
     </div>
   )
