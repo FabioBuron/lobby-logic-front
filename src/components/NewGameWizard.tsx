@@ -132,7 +132,7 @@ function StepBar({ current }: { current: Step }) {
 // ─── Componente Principal ─────────────────────────────────────────────────────
 
 export default function NewGameWizard({ hideHeader }: { hideHeader?: boolean }) {
-  const { push } = useRouter()
+  const router = useRouter()
 
   // ── Estado del wizard ──────────────────────────────────────────────────────
   const [step, setStep] = useState<Step>(1)
@@ -219,7 +219,7 @@ export default function NewGameWizard({ hideHeader }: { hideHeader?: boolean }) 
         await loadDiscordServers(finalGameId)
         setStep(3)
       } else {
-        replace(`/games/${finalGameId}`)
+        router.replace(`/games/${finalGameId}`)
         router.refresh()
       }
     } catch {
@@ -297,7 +297,7 @@ export default function NewGameWizard({ hideHeader }: { hideHeader?: boolean }) 
       await new Promise(resolve => setTimeout(resolve, 2500))
     }
 
-    replace(`/games/${createdGameId}`)
+    router.replace(`/games/${createdGameId}`)
     router.refresh()
   }
 
@@ -407,7 +407,7 @@ export default function NewGameWizard({ hideHeader }: { hideHeader?: boolean }) 
                       if (discordEnabled) {
                         loadDiscordServers(createdGameId).then(() => setStep(3))
                       } else {
-                        replace(`/games/${createdGameId}`)
+                        router.replace(`/games/${createdGameId}`)
                         router.refresh()
                       }
                     }}
