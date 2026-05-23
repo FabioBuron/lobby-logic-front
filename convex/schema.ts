@@ -39,6 +39,8 @@ export default defineSchema({
     //   si start_hour = 0  → corre a las 00:00, 08:00, 16:00 UTC
     // Si es undefined el scraper usa su default interno (normalmente 00:00 UTC).
 
+    last_viewed_at: v.optional(v.number()), // unix timestamp ms — última visita al feed
+
     created_at: v.number(),   // unix timestamp ms
     updated_at: v.number(),   // unix timestamp ms
   })
