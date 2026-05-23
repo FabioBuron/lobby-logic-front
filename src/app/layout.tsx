@@ -7,6 +7,13 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'Lobby Logic',
   description: 'Análisis de feedback de videojuegos en tiempo real',
+  viewport: {
+    width: 'device-width',
+    initialScale: 1,
+    maximumScale: 1,
+    userScalable: false,
+    viewportFit: 'cover',
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
