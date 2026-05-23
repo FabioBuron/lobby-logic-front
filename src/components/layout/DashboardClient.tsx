@@ -172,21 +172,7 @@ export default function DashboardClient({
                     style={{ position: 'fixed', inset: 0, zIndex: 81 }} 
                     onClick={() => setIsNotificationsOpen(false)} 
                   />
-                  <div style={{
-                    position: 'absolute',
-                    top: 'calc(100% + 8px)',
-                    right: 0,
-                    width: '320px',
-                    maxHeight: '480px',
-                    backgroundColor: 'var(--color-canvas)',
-                    border: '1px solid var(--color-hairline)',
-                    borderRadius: 'var(--rounded-lg)',
-                    boxShadow: '0 10px 30px rgba(0,0,0,0.1)',
-                    zIndex: 82,
-                    overflow: 'hidden',
-                  }}>
-                    <NotificationsPanel onClose={() => setIsNotificationsOpen(false)} games={games} />
-                  </div>
+                  <NotificationsPanel onClose={() => setIsNotificationsOpen(false)} games={games} />
                 </>
               )}
             </div>
