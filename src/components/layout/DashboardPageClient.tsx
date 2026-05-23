@@ -484,6 +484,18 @@ export default function DashboardPageClient({ initialGames, userName }: Dashboar
           0%, 100% { opacity: 1; }
           50% { opacity: 0.4; }
         }
+        @media (max-width: 600px) {
+          .dashboard-header {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: var(--space-lg) !important;
+          }
+          .dashboard-header > div:last-child {
+            width: 100%;
+            display: grid !important;
+            grid-template-columns: 1fr 1fr;
+          }
+        }
       `}</style>
     </div>
   )

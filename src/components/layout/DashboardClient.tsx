@@ -120,7 +120,7 @@ export default function DashboardClient({
           backgroundColor: 'rgba(250, 249, 245, 0.8)',
           backdropFilter: 'blur(8px)',
           zIndex: 80,
-        }}>
+        }} className="top-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)' }}>
             <button 
               className="btn btn-icon mobile-only" 
@@ -204,6 +204,9 @@ export default function DashboardClient({
           }
           .main-content {
             padding: var(--space-md) !important;
+          }
+          .top-header {
+            padding: 0 var(--space-md) !important;
           }
         }
       `}</style>

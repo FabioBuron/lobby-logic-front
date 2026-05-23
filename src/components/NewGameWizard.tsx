@@ -89,7 +89,7 @@ function StepBar({ current }: { current: Step }) {
     { n: 3, label: 'Discord' },
   ]
   return (
-    <div style={{ display: 'flex', gap: 0, marginBottom: 'var(--space-xl)' }}>
+    <div className="step-bar" style={{ display: 'flex', gap: 0, marginBottom: 'var(--space-xl)' }}>
       {steps.map(({ n, label }, i) => {
         const done = n < current
         const active = n === current
@@ -108,7 +108,7 @@ function StepBar({ current }: { current: Step }) {
               }}>
                 {done ? '✓' : n}
               </div>
-              <span className="text-eyebrow" style={{
+              <span className="text-eyebrow step-label" style={{
                 fontSize: 10,
                 color: active ? 'var(--color-ink)' : done ? 'var(--color-muted)' : 'var(--color-muted-soft)',
               }}>
@@ -125,6 +125,16 @@ function StepBar({ current }: { current: Step }) {
           </div>
         )
       })}
+      <style jsx>{`
+        @media (max-width: 480px) {
+          .step-label {
+            display: none;
+          }
+          .step-bar {
+            justify-content: center;
+          }
+        }
+      `}</style>
     </div>
   )
 }
