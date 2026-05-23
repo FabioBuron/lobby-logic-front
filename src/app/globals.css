@@ -997,18 +997,25 @@ body {
 
 ::view-transition-group(root) {
   animation-timing-function: var(--expo-out);
-  animation-duration: 0.8s;
 }
 
 ::view-transition-new(root) {
   mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="white"/></svg>')
     center / 0 no-repeat;
-  animation: reveal-scale 1s forwards;
+  animation: reveal-scale 1s;
+  animation-fill-mode: both;
 }
 
-::view-transition-old(root) {
+::view-transition-old(root),
+[data-theme='dark']::view-transition-old(root) {
   animation: none;
+  animation-fill-mode: both;
   z-index: -1;
+}
+
+[data-theme='dark']::view-transition-new(root) {
+  animation: reveal-scale 1s;
+  animation-fill-mode: both;
 }
 
 @keyframes reveal-scale {
@@ -1020,6 +1027,20 @@ body {
 /* Evitar transiciones en elementos que no queremos que parpadeen */
 .theme-toggle {
   view-transition-name: theme-toggle-button;
+}
+
+/* ─────────────────────────────────────────────
+   FEED FILTERS (Móvil)
+───────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .feed-filters > div {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: var(--space-md) !important;
+  }
+  .feed-filters .divider {
+    display: none;
+  }
 }
 
 /* ─────────────────────────────────────────────
