@@ -196,7 +196,7 @@ export const seedMockData = mutation({
           timestamp: Date.now() / 1000,
           fetched_at: Date.now(),
           labels: msgData.labels,
-          low_confidence: false,
+          low_confidence: index % 2 === 0, // Alternar para tener algunos en revisión
           pipeline_phase: 6,
         })
 
