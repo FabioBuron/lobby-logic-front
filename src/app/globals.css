@@ -980,6 +980,49 @@ body {
 }
 
 /* ─────────────────────────────────────────────
+   VIEW TRANSITIONS API
+───────────────────────────────────────────── */
+
+:root {
+  --expo-out: linear(
+    0 0%, 0.1684 2.66%, 0.3165 5.49%,
+    0.446 8.52%, 0.5581 11.78%,
+    0.6535 15.29%, 0.7341 19.11%,
+    0.8011 23.3%, 0.8557 27.93%,
+    0.8962 32.68%, 0.9283 38.01%,
+    0.9529 44.08%, 0.9711 51.14%,
+    0.9833 59.06%, 0.9915 68.74%, 1 100%
+  );
+}
+
+::view-transition-group(root) {
+  animation-timing-function: var(--expo-out);
+  animation-duration: 0.8s;
+}
+
+::view-transition-new(root) {
+  mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="white"/></svg>')
+    center / 0 no-repeat;
+  animation: reveal-scale 1s forwards;
+}
+
+::view-transition-old(root) {
+  animation: none;
+  z-index: -1;
+}
+
+@keyframes reveal-scale {
+  to {
+    mask-size: 250vmax;
+  }
+}
+
+/* Evitar transiciones en elementos que no queremos que parpadeen */
+.theme-toggle {
+  view-transition-name: theme-toggle-button;
+}
+
+/* ─────────────────────────────────────────────
    ACCESSIBILITY — REDUCED MOTION
 ───────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
@@ -990,5 +1033,9 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  
+  ::view-transition-group(root) {
+    animation: none !important;
   }
 }

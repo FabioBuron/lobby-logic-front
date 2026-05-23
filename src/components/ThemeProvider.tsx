@@ -26,9 +26,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const toggleTheme = () => {
     const newTheme = theme === 'light' ? 'dark' : 'light'
-    setTheme(newTheme)
-    document.documentElement.setAttribute('data-theme', newTheme)
-    localStorage.setItem('theme', newTheme)
+    
+    const update = () => {
+      setTheme(newTheme)
+      document.documentElement.setAttribute('data-theme', newTheme)
+      localStorage.setItem('theme', newTheme)
+    }
+
+    // @ts-ignore
+    if (!document.startViewTransition) {
+      update()
+    } else {
+      // @ts-ignore
+      document.startViewTransition(update)
+    }
   }
 
   return (
