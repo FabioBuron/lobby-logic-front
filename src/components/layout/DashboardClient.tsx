@@ -31,6 +31,11 @@ export default function DashboardClient({
     setIsSidebarOpen(false)
   }, [pathname])
 
+  const toggleNotifications = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    setIsNotificationsOpen(prev => !prev)
+  }
+
   return (
     <div className="dashboard-layout" style={{ 
       display: 'flex', 
@@ -150,7 +155,7 @@ export default function DashboardClient({
             <div style={{ position: 'relative' }}>
               <button 
                 className="btn btn-icon" 
-                onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
+                onClick={toggleNotifications}
                 style={{ position: 'relative' }}
               >
                 <IconBell />
