@@ -36,6 +36,18 @@ export const getGame = query({
   },
 })
 
+export const markGameAsViewed = mutation({
+  args: { gameId: v.id('games') },
+  handler: async (ctx, { gameId }) => {
+    const userId = await requireAuth(ctx)
+    const game = await ctx.db.get(gameId)
+    if (!game || game.owner_id !== userId) {
+      throw new Error('Sin permisos o juego no encontrado')
+    }
+    await ctx.db.patch(gameId, { last_viewed_at: Date.now() })
+  },
+})
+
 export const getGameBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, { slug }) => {
