@@ -184,7 +184,7 @@ export default function DashboardClient({
           </div>
         </header>
 
-        <main style={{ padding: 'var(--space-xl)', flex: 1 }}>
+        <main style={{ padding: 'var(--space-xl)', flex: 1 }} className="main-content">
           {children}
         </main>
       </div>
@@ -201,6 +201,9 @@ export default function DashboardClient({
           }
           header .btn[aria-label="Abrir menú"] {
             display: flex !important;
+          }
+          .main-content {
+            padding: var(--space-md) !important;
           }
         }
       `}</style>
