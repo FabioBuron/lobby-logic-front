@@ -8,12 +8,13 @@ import { useParams } from 'next/navigation'
 import { HighlightedText } from '@/components/HighlightedText'
 import { formatDistanceToNow } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
 import { translateLabel, isLowConfidence } from '@/lib/labels'
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
-const ALL_LABELS = ['Bug', 'Balance', 'Crítica', 'Sugerencia', 'Aprecio', 'Rendimiento', 'Junk'] as const
+const ALL_LABELS = ['Bug', 'Balance', 'Crítica', 'Sugerencia', 'Aprecio', 'Rendimiento'] as const
 type Label = typeof ALL_LABELS[number]
 
 const SOURCE_COLORS: Record<string, string> = {
@@ -25,12 +26,9 @@ const SOURCE_COLORS: Record<string, string> = {
 const LABEL_COLORS: Record<string, string> = {
   Bug: '#c64545', Balance: '#d4a017', Crítica: '#6c6a64',
   Sugerencia: '#5db8a6', Aprecio: '#5db872', Rendimiento: '#cc785c',
-  Junk: '#8e8b82',
   // Fallbacks
   Criticism: '#6c6a64', Suggestion: '#5db8a6', Appreciation: '#5db872', Performance: '#cc785c',
 }
-
-// ... rest of icons ...
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 
@@ -42,7 +40,7 @@ function IconCheck({ size = 14 }: { size?: number }) {
   )
 }
 
-function IconSkip({ size = 14 }: { size?: number }) {
+function IconNext({ size = 14 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 14 14" fill="none">
       <path d="M5 3l5 4-5 4M9 7h-8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
@@ -203,14 +201,12 @@ function LabelCheckbox({ label, checked, onChange }: {
 export default function ReviewPage() {
   const params = useParams()
   const gameId = params.gameId as string
+  const { t } = useTranslation()
 
   const { isLoaded, isSignedIn } = useAuth()
   const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
   const game = games?.find(g => g._id === gameId)
 
-  // Cola de mensajes con baja confianza — query específica según §4.7
-  // Si el backend aún no tiene listLowConfidence, usar listMessages como fallback:
-  // api.messages.listMessages con { game_id, low_confidence: true }
   const result = useQuery(
     api.messages.listLowConfidence,
     game ? { game_id: game.numeric_id } : 'skip'
@@ -219,10 +215,8 @@ export default function ReviewPage() {
 
   const labelMessage = useMutation(api.messages.labelMessage)
   const discardMessage = useMutation(api.messages.discardMessage)
-  const markAsJunk = useMutation(api.messages.markAsJunk)
   
   const [discarding, setDiscarding] = useState(false)
-  const [junking, setJunking] = useState(false)
 
   // Estado de la UI
   const [selectedIdx, setSelectedIdx] = useState(0)
@@ -260,7 +254,7 @@ export default function ReviewPage() {
     }
   }
 
-  function handleSkip() {
+  function handleNext() {
     setHumanLabels(new Set())
     setSelectedIdx(idx => (idx + 1) % total)
   }
@@ -280,20 +274,6 @@ export default function ReviewPage() {
     }
   }
 
-  async function handleJunk() {
-    if (!current) return
-    setJunking(true)
-    try {
-      await markAsJunk({ messageId: current._id })
-      setReviewed(r => r + 1)
-      setHumanLabels(new Set())
-      setSelectedIdx(idx => Math.min(idx, total - 2))
-    } catch (e) {
-      console.error('Error al marcar como basura:', e)
-    } finally {
-      setJunking(false)
-    }
-  }
   // ── Empty state ───────────────────────────────────────────────────────────
 
   if (messages !== undefined && queue.length === 0) {
@@ -384,7 +364,6 @@ export default function ReviewPage() {
         gap: 'var(--space-lg)',
         alignItems: 'start',
         minHeight: '600px',
-        // Expandirse de forma fluida para aprovechar el monitor en modo focus
         width: '100%',
         maxWidth: '1800px',
         margin: '0 auto',
@@ -527,7 +506,6 @@ export default function ReviewPage() {
                 </div>
               </div>
 
-
               {/* Metadatos Steam */}
               {current.source_type === 'steam' && (
                 <div style={{ display: 'flex', gap: 'var(--space-lg)', flexWrap: 'wrap' }}>
@@ -604,19 +582,18 @@ export default function ReviewPage() {
                 </div>
 
                 {/* Acción */}
-                {/* Acción */}
                 <div style={{
                   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                   paddingTop: 'var(--space-md)',
                   borderTop: '1px solid var(--color-hairline)',
                 }}>
                   <button
-                    onClick={handleSkip}
+                    onClick={handleNext}
                     className="btn btn-ghost"
                     style={{ color: 'var(--color-muted)', display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}
                   >
-                    <IconSkip size={13} />
-                    Saltar
+                    <IconNext size={13} />
+                    {t('next_msg')}
                   </button>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)' }}>
@@ -626,32 +603,15 @@ export default function ReviewPage() {
                     <button
                       onClick={handleDiscard}
                       className="btn btn-ghost"
-                      disabled={discarding || submitting || junking}
+                      disabled={discarding || submitting}
                       style={{ color: 'var(--color-muted)', display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}
                     >
                       Descartar
                     </button>
                     <button
-                      onClick={handleJunk}
-                      className="btn btn-ghost"
-                      disabled={discarding || submitting || junking}
-                      style={{ color: 'var(--color-error)', display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}
-                    >
-                      {junking ? (
-                         <span style={{
-                          width: 14, height: 14,
-                          border: '2px solid rgba(198,69,69,0.3)',
-                          borderTopColor: 'var(--color-error)',
-                          borderRadius: '50%',
-                          animation: 'spin 0.7s linear infinite',
-                          display: 'inline-block',
-                        }} />
-                      ) : 'Basura'}
-                    </button>
-                    <button
                       onClick={handleConfirm}
                       className="btn btn-primary"
-                      disabled={submitting || humanLabels.size === 0 || junking}
+                      disabled={submitting || humanLabels.size === 0}
                       style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}
                     >
                       {submitting ? (
