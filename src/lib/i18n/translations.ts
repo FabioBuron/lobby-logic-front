@@ -17,6 +17,7 @@ export const TRANSLATIONS = {
     loading: 'Cargando...',
     no_results: 'Sin resultados',
     view: 'Ver',
+    next_msg: 'Siguiente',
     
     // Sidebar
     principal: 'Principal',
@@ -114,6 +115,7 @@ export const TRANSLATIONS = {
     loading: 'Loading...',
     no_results: 'No results',
     view: 'View',
+    next_msg: 'Next',
     
     // Sidebar
     principal: 'Main',
