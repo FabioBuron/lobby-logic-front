@@ -292,12 +292,15 @@ export default function GameOverviewClient() {
       </div>
 
       {/* ── Fila: gráfico + feed reciente ── */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: '1fr 380px',
-        gap: 'var(--space-lg)',
-        alignItems: 'start',
-      }}>
+      <div 
+        className="overview-grid"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 380px',
+          gap: 'var(--space-lg)',
+          alignItems: 'start',
+        }}
+      >
 
         {/* Gráfico de etiquetas */}
         <div style={{
