@@ -146,5 +146,8 @@ export async function POST(req: Request) {
     ).filter(Boolean)
 
     return Response.json({ chunks: finalChunks, messages })
+  } catch (err: any) {
+    console.error('Search error:', err)
+    return Response.json({ error: err.message ?? 'Internal search error' }, { status: 500 })
   }
 }

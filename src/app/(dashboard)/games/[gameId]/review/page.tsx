@@ -13,7 +13,7 @@ import { translateLabel, isLowConfidence } from '@/lib/labels'
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
-const ALL_LABELS = ['Bug', 'Balance', 'Crítica', 'Sugerencia', 'Aprecio', 'Rendimiento'] as const
+const ALL_LABELS = ['Bug', 'Balance', 'Crítica', 'Sugerencia', 'Aprecio', 'Rendimiento', 'Junk'] as const
 type Label = typeof ALL_LABELS[number]
 
 const SOURCE_COLORS: Record<string, string> = {
@@ -25,6 +25,7 @@ const SOURCE_COLORS: Record<string, string> = {
 const LABEL_COLORS: Record<string, string> = {
   Bug: '#c64545', Balance: '#d4a017', Crítica: '#6c6a64',
   Sugerencia: '#5db8a6', Aprecio: '#5db872', Rendimiento: '#cc785c',
+  Junk: '#8e8b82',
   // Fallbacks
   Criticism: '#6c6a64', Suggestion: '#5db8a6', Appreciation: '#5db872', Performance: '#cc785c',
 }
@@ -218,7 +219,10 @@ export default function ReviewPage() {
 
   const labelMessage = useMutation(api.messages.labelMessage)
   const discardMessage = useMutation(api.messages.discardMessage)
+  const markAsJunk = useMutation(api.messages.markAsJunk)
+  
   const [discarding, setDiscarding] = useState(false)
+  const [junking, setJunking] = useState(false)
 
   // Estado de la UI
   const [selectedIdx, setSelectedIdx] = useState(0)
@@ -273,6 +277,21 @@ export default function ReviewPage() {
       console.error('Error al descartar:', e)
     } finally {
       setDiscarding(false)
+    }
+  }
+
+  async function handleJunk() {
+    if (!current) return
+    setJunking(true)
+    try {
+      await markAsJunk({ messageId: current._id })
+      setReviewed(r => r + 1)
+      setHumanLabels(new Set())
+      setSelectedIdx(idx => Math.min(idx, total - 2))
+    } catch (e) {
+      console.error('Error al marcar como basura:', e)
+    } finally {
+      setJunking(false)
     }
   }
   // ── Empty state ───────────────────────────────────────────────────────────
@@ -607,15 +626,32 @@ export default function ReviewPage() {
                     <button
                       onClick={handleDiscard}
                       className="btn btn-ghost"
-                      disabled={discarding || submitting}
+                      disabled={discarding || submitting || junking}
                       style={{ color: 'var(--color-muted)', display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}
                     >
                       Descartar
                     </button>
                     <button
+                      onClick={handleJunk}
+                      className="btn btn-ghost"
+                      disabled={discarding || submitting || junking}
+                      style={{ color: 'var(--color-error)', display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}
+                    >
+                      {junking ? (
+                         <span style={{
+                          width: 14, height: 14,
+                          border: '2px solid rgba(198,69,69,0.3)',
+                          borderTopColor: 'var(--color-error)',
+                          borderRadius: '50%',
+                          animation: 'spin 0.7s linear infinite',
+                          display: 'inline-block',
+                        }} />
+                      ) : 'Basura'}
+                    </button>
+                    <button
                       onClick={handleConfirm}
                       className="btn btn-primary"
-                      disabled={submitting || humanLabels.size === 0}
+                      disabled={submitting || humanLabels.size === 0 || junking}
                       style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}
                     >
                       {submitting ? (

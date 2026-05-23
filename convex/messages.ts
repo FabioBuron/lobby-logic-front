@@ -309,6 +309,24 @@ export const discardMessage = mutation({
   },
 })
 
+export const markAsJunk = mutation({
+  args: { messageId: v.id('messages') },
+  handler: async (ctx, { messageId }) => {
+    const userId = await requireAuth(ctx)
+    const msg = await ctx.db.get(messageId)
+    if (!msg) throw new Error('Mensaje no encontrado')
+    await requireGameAccess(ctx, msg.game_id)
+
+    await ctx.db.patch(messageId, {
+      human_labels: ["Junk"],
+      reviewed_by: userId,
+      reviewed_at: Date.now(),
+      low_confidence: false,
+      discarded: true,
+    })
+  },
+})
+
 async function insertBatchLogic(ctx: any, items: any[]) {
   let count = 0
   const newChunks = []
