@@ -77,15 +77,15 @@ export default function NotificationsPanel({ onClose, games }: NotificationsPane
       position: 'absolute',
       top: 'calc(100% + 8px)',
       right: 0,
-      width: 400,
+      width: 340,
       maxHeight: 520,
       backgroundColor: 'var(--color-canvas)',
       border: '1px solid var(--color-hairline)',
       borderRadius: 'var(--rounded-lg)',
-      boxShadow: '0 4px 24px rgba(20,20,19,0.12)',
+      boxShadow: '0 10px 30px rgba(0,0,0,0.1)',
       display: 'flex',
       flexDirection: 'column',
-      zIndex: 200,
+      zIndex: 82,
       overflow: 'hidden',
     }}>
       {/* Header */}
