@@ -742,8 +742,8 @@ export default function FeedPage() {
                       fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600,
                       letterSpacing: '0.5px', textTransform: 'uppercase',
                       border: 'none', cursor: 'pointer',
-                      backgroundColor: periodMs === opt.ms ? 'var(--color-ink)' : 'transparent',
-                      color: periodMs === opt.ms ? 'var(--color-on-dark)' : 'var(--color-muted)',
+                      backgroundColor: periodMs === opt.ms ? 'var(--color-primary)' : 'transparent',
+                      color: periodMs === opt.ms ? 'var(--color-on-primary)' : 'var(--color-muted)',
                       transition: 'background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast)',
                     }}>
                       {opt.label}
@@ -917,19 +917,6 @@ export default function FeedPage() {
           </span>
         </div>
       )}
-
-      <style jsx>{`
-        @media (max-width: 768px) {
-          .feed-filters > div {
-            flex-direction: column;
-            align-items: flex-start !important;
-            gap: var(--space-md) !important;
-          }
-          .feed-filters .divider {
-            display: none;
-          }
-        }
-      `}</style>
     </div>
   )
 }

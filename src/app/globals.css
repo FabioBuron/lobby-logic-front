@@ -81,8 +81,8 @@
   --color-ink:               #faf9f5;
   --color-body:              #a09d96;
   --color-body-strong:       #faf9f5;
-  --color-muted:             #8e8b82;
-  --color-muted-soft:        #454340;
+  --color-muted:             #bab7b0;
+  --color-muted-soft:        #706e6a;
 
   --color-hairline:          #2d2b28;
   --color-hairline-soft:     #252320;
@@ -1000,27 +1000,27 @@ body {
 }
 
 ::view-transition-new(root) {
-  mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="white"/></svg>')
-    center / 0 no-repeat;
-  animation: reveal-scale 1s;
-  animation-fill-mode: both;
+  animation: reveal-ripple 0.8s var(--expo-out) forwards;
+  clip-path: circle(0% at calc(100% - 80px) 40px);
+  z-index: 2147483646;
 }
 
-::view-transition-old(root),
-[data-theme='dark']::view-transition-old(root) {
+::view-transition-old(root) {
   animation: none;
-  animation-fill-mode: both;
   z-index: -1;
 }
 
-[data-theme='dark']::view-transition-new(root) {
-  animation: reveal-scale 1s;
-  animation-fill-mode: both;
+/* Dirección inversa (al volver a modo claro) */
+[data-theme='light']::view-transition-new(root) {
+  animation: reveal-ripple 0.8s var(--expo-out) forwards;
 }
 
-@keyframes reveal-scale {
+@keyframes reveal-ripple {
+  from {
+    clip-path: circle(0% at calc(100% - 80px) 40px);
+  }
   to {
-    mask-size: 250vmax;
+    clip-path: circle(150% at calc(100% - 80px) 40px);
   }
 }
 
