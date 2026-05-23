@@ -23,7 +23,7 @@ export default function ThemeToggle() {
       >
         <mask id="moon-mask">
           <rect x="0" y="0" width="100%" height="100%" fill="white" />
-          <circle className="moon-mask-circle" cx="24" cy="10" r="8" fill="black" />
+          <circle className="moon-mask-circle" cx="24" cy="10" r="10" fill="black" />
         </mask>
         
         <circle
@@ -45,11 +45,6 @@ export default function ThemeToggle() {
           <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
           <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
         </g>
-
-        {/* Estrellas decorativas para la luna */}
-        <circle className="star star-1" cx="19" cy="5" r="0.5" fill="currentColor" />
-        <circle className="star star-2" cx="17" cy="14" r="0.5" fill="currentColor" />
-        <circle className="star star-3" cx="5" cy="18" r="0.5" fill="currentColor" />
       </svg>
 
       <style jsx>{`
@@ -92,17 +87,6 @@ export default function ThemeToggle() {
           transform-origin: center;
         }
 
-        .star {
-          opacity: 0;
-          transition: opacity var(--transition-slow) var(--ease-out), transform var(--transition-slow) var(--ease-bounce);
-          transform: scale(0);
-          transform-origin: center;
-        }
-
-        .star-1 { transition-delay: 100ms; }
-        .star-2 { transition-delay: 200ms; }
-        .star-3 { transition-delay: 300ms; }
-
         /* Estados según tema */
         :global([data-theme='dark']) .sun-moon-svg {
           transform: rotate(40deg);
@@ -113,18 +97,13 @@ export default function ThemeToggle() {
         }
 
         :global([data-theme='dark']) .moon-mask-circle {
-          cx: 18;
-          cy: 8;
+          cx: 20;
+          cy: 4;
         }
 
         :global([data-theme='dark']) .sun-rays {
           opacity: 0;
           transform: scale(0.6) rotate(-10deg);
-        }
-
-        :global([data-theme='dark']) .star {
-          opacity: 1;
-          transform: scale(1);
         }
       `}</style>
     </button>
