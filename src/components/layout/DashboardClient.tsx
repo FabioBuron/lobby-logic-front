@@ -9,6 +9,7 @@ import { useQuery } from 'convex/react'
 import { api } from '@/convex/_generated/api'
 import SidebarContent from './SidebarContent'
 import NotificationsPanel from './NotificationsPanel'
+import ThemeToggle from '../ThemeToggle'
 import { IconMenu, IconClose, IconBell } from './LayoutIcons'
 
 export default function DashboardClient({ 
@@ -117,7 +118,8 @@ export default function DashboardClient({
           borderBottom: '1px solid var(--color-hairline-soft)',
           position: 'sticky',
           top: 0,
-          backgroundColor: 'rgba(250, 249, 245, 0.8)',
+          backgroundColor: 'var(--color-canvas)',
+          opacity: 0.95,
           backdropFilter: 'blur(8px)',
           zIndex: 80,
         }} className="top-header">
@@ -151,6 +153,7 @@ export default function DashboardClient({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)' }}>
+            <ThemeToggle />
             {/* Notificaciones */}
             <div style={{ position: 'relative' }}>
               <button 

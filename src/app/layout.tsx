@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { ClerkProvider } from '@clerk/nextjs'
 import { ConvexClientProvider } from '@/components/ConvexClientProvider'
 import { LocalizationProvider } from '@/lib/i18n/LocalizationContext'
+import { ThemeProvider } from '@/components/ThemeProvider'
 import './globals.css'
 
 export const viewport: Viewport = {
@@ -19,12 +20,28 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
+    <html lang="es" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{
+          __html: `
+            (function() {
+              try {
+                var theme = localStorage.getItem('theme');
+                var systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                var initialTheme = theme || systemTheme;
+                document.documentElement.setAttribute('data-theme', initialTheme);
+              } catch (e) {}
+            })();
+          `
+        }} />
+      </head>
       <body>
         <ClerkProvider>
           <ConvexClientProvider>
             <LocalizationProvider>
-              {children}
+              <ThemeProvider>
+                {children}
+              </ThemeProvider>
             </LocalizationProvider>
           </ConvexClientProvider>
         </ClerkProvider>
