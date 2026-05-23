@@ -50,7 +50,7 @@ export async function POST(
         },
         body: JSON.stringify({ active }),
       })
-      if (!res.ok) {
+      if (!res.ok && res.status !== 404) {
         errors.push(`${src.key}: error ${res.status} al ${active ? 'reactivar' : 'pausar'}`)
       }
     } catch {
