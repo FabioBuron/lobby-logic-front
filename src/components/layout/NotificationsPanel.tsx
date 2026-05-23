@@ -73,21 +73,25 @@ export default function NotificationsPanel({ onClose, games }: NotificationsPane
   const all = notifications ?? []
 
   return (
-    <div ref={ref} style={{
-      position: 'absolute',
-      top: 'calc(100% + 8px)',
-      right: 0,
-      width: 340,
-      maxHeight: 520,
-      backgroundColor: 'var(--color-canvas)',
-      border: '1px solid var(--color-hairline)',
-      borderRadius: 'var(--rounded-lg)',
-      boxShadow: '0 10px 30px rgba(0,0,0,0.1)',
-      display: 'flex',
-      flexDirection: 'column',
-      zIndex: 82,
-      overflow: 'hidden',
-    }}>
+    <div 
+      ref={ref} 
+      className="notifications-panel"
+      style={{
+        position: 'absolute',
+        top: 'calc(100% + 8px)',
+        right: 0,
+        width: 340,
+        maxHeight: 520,
+        backgroundColor: 'var(--color-canvas)',
+        border: '1px solid var(--color-hairline)',
+        borderRadius: 'var(--rounded-lg)',
+        boxShadow: '0 10px 30px rgba(0,0,0,0.1)',
+        display: 'flex',
+        flexDirection: 'column',
+        zIndex: 82,
+        overflow: 'hidden',
+      }}
+    >
       {/* Header */}
       <div style={{
         display: 'flex',

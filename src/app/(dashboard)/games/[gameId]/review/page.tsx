@@ -358,7 +358,7 @@ export default function ReviewPage() {
       )}
 
       {/* ── Layout de dos paneles ── */}
-      <div style={{
+      <div className="review-layout" style={{
         display: 'grid',
         gridTemplateColumns: '320px 1fr',
         gap: 'var(--space-lg)',
@@ -449,13 +449,16 @@ export default function ReviewPage() {
 
         {/* Panel derecho: detalle + anotación */}
         {current ? (
-          <div style={{
-            backgroundColor: 'var(--color-canvas)',
-            border: '1px solid var(--color-hairline)',
-            borderRadius: 'var(--rounded-lg)',
-            overflow: 'hidden',
-            display: 'flex', flexDirection: 'column',
-          }}>
+          <div 
+            className="review-detail"
+            style={{
+              backgroundColor: 'var(--color-canvas)',
+              border: '1px solid var(--color-hairline)',
+              borderRadius: 'var(--rounded-lg)',
+              overflow: 'hidden',
+              display: 'flex', flexDirection: 'column',
+            }}
+          >
             {/* Header del mensaje */}
             <div style={{
               padding: 'var(--space-md) var(--space-lg)',
@@ -582,11 +585,14 @@ export default function ReviewPage() {
                 </div>
 
                 {/* Acción */}
-                <div style={{
-                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                  paddingTop: 'var(--space-md)',
-                  borderTop: '1px solid var(--color-hairline)',
-                }}>
+                <div 
+                  className="review-actions"
+                  style={{
+                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                    paddingTop: 'var(--space-md)',
+                    borderTop: '1px solid var(--color-hairline)',
+                  }}
+                >
                   <button
                     onClick={handleNext}
                     className="btn btn-ghost"
@@ -629,7 +635,8 @@ export default function ReviewPage() {
                       Confirmar y siguiente
                     </button>
                   </div>
-                </div>         
+                </div>
+         
               </div>          
             </div>         
           </div>            
@@ -648,7 +655,33 @@ export default function ReviewPage() {
         )}
       </div>
 
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 1024px) {
+          .review-layout {
+            grid-template-columns: 1fr !important;
+          }
+          .review-detail {
+            padding: 0 !important;
+          }
+          .review-detail > div:nth-child(2) {
+            padding: var(--space-md) !important;
+          }
+          .review-actions {
+            flex-direction: column;
+            gap: var(--space-md);
+            align-items: stretch !important;
+          }
+          .review-actions > div {
+            flex-direction: column;
+            width: 100%;
+          }
+          .review-actions button {
+            width: 100%;
+            justify-content: center !important;
+          }
+        }
+      `}</style>
     </div >
   )
 }

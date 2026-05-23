@@ -690,15 +690,18 @@ export default function FeedPage() {
             exit={{ height: 0, opacity: 0, marginBottom: 0 }}
             style={{ overflow: 'hidden' }}
           >
-            <div style={{
-              backgroundColor: 'var(--color-surface-soft)',
-              border: '1px solid var(--color-hairline)',
-              borderRadius: 'var(--rounded-lg)',
-              padding: 'var(--space-md) var(--space-lg)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 'var(--space-sm)',
-            }}>
+            <div 
+              className="feed-filters"
+              style={{
+                backgroundColor: 'var(--color-surface-soft)',
+                border: '1px solid var(--color-hairline)',
+                borderRadius: 'var(--rounded-lg)',
+                padding: 'var(--space-md) var(--space-lg)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--space-sm)',
+              }}
+            >
               {/* Fila 1: Fuentes + período */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
                 <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10, flexShrink: 0 }}>
@@ -720,7 +723,7 @@ export default function FeedPage() {
                   icon={<IconDiscord />}
                 />
 
-                <div style={{ width: 1, height: 16, backgroundColor: 'var(--color-hairline)', margin: '0 4px' }} />
+                <div className="divider" style={{ width: 1, height: 16, backgroundColor: 'var(--color-hairline)', margin: '0 4px' }} />
 
                 {/* Período */}
                 <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10, flexShrink: 0 }}>
@@ -914,6 +917,19 @@ export default function FeedPage() {
           </span>
         </div>
       )}
+
+      <style jsx>{`
+        @media (max-width: 768px) {
+          .feed-filters > div {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: var(--space-md) !important;
+          }
+          .feed-filters .divider {
+            display: none;
+          }
+        }
+      `}</style>
     </div>
   )
 }

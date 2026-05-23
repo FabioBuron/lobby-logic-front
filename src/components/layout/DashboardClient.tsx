@@ -191,7 +191,7 @@ export default function DashboardClient({
 
       {modal}
 
-      <style jsx global>{`
+      <style>{`
         @media (max-width: 1024px) {
           .desktop-only { display: none !important; }
           .main-wrapper { margin-left: 0 !important; }
@@ -207,6 +207,11 @@ export default function DashboardClient({
           }
           .top-header {
             padding: 0 var(--space-md) !important;
+          }
+          .notifications-panel {
+            width: calc(100vw - 32px) !important;
+            right: -8px !important;
+            max-height: 80vh !important;
           }
         }
       `}</style>
