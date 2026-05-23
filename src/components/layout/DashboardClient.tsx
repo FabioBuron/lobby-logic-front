@@ -114,7 +114,7 @@ export default function DashboardClient({
           top: 0,
           backgroundColor: 'rgba(250, 249, 245, 0.8)',
           backdropFilter: 'blur(8px)',
-          zIndex: 40,
+          zIndex: 80,
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)' }}>
             <button 
@@ -169,7 +169,7 @@ export default function DashboardClient({
               {isNotificationsOpen && (
                 <>
                   <div 
-                    style={{ position: 'fixed', inset: 0, zIndex: 60 }} 
+                    style={{ position: 'fixed', inset: 0, zIndex: 81 }} 
                     onClick={() => setIsNotificationsOpen(false)} 
                   />
                   <div style={{
@@ -182,7 +182,7 @@ export default function DashboardClient({
                     border: '1px solid var(--color-hairline)',
                     borderRadius: 'var(--rounded-lg)',
                     boxShadow: '0 10px 30px rgba(0,0,0,0.1)',
-                    zIndex: 61,
+                    zIndex: 82,
                     overflow: 'hidden',
                   }}>
                     <NotificationsPanel onClose={() => setIsNotificationsOpen(false)} games={games} />
