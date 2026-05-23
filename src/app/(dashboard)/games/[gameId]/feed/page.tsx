@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
-import { useQuery, usePaginatedQuery } from 'convex/react'
+import { useQuery, usePaginatedQuery, useMutation } from 'convex/react'
 import { useAuth } from '@clerk/nextjs'
 import { api } from '@/convex/_generated/api'
 import { useParams, useRouter, useSearchParams, usePathname } from 'next/navigation'
@@ -262,10 +262,12 @@ function ChunksPanel({ messageId }: { messageId: string }) {
 
 // ─── Tarjeta de mensaje ───────────────────────────────────────────────────────
 
-function MessageCard({ msg, gameId, activeLabels, autoExpand = false }: { msg: any; gameId: string; activeLabels: string[]; autoExpand?: boolean }) {
+function MessageCard({ msg, gameId, activeLabels, autoExpand = false, lastViewedAt }: { msg: any; gameId: string; activeLabels: string[]; autoExpand?: boolean; lastViewedAt?: number }) {
   const { push, replace } = useRouter()
   const [expanded, setExpanded] = useState(autoExpand)
   const cardRef = useRef<HTMLElement>(null)
+
+  const isNew = lastViewedAt ? msg._creationTime > lastViewedAt : false
 
   useEffect(() => {
     if (autoExpand && cardRef.current) {
@@ -308,18 +310,36 @@ function MessageCard({ msg, gameId, activeLabels, autoExpand = false }: { msg: a
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-sm)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
             {/* Source badge */}
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: 4,
-              fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700,
-              textTransform: 'uppercase', letterSpacing: '0.8px',
-              color: sourceColor, padding: '2px 6px',
-              border: `1px solid ${sourceColor}30`,
-              borderRadius: 'var(--rounded-sm)',
-              backgroundColor: `${sourceColor}10`,
-            }}>
-              {sourceIcon}
-              {msg.source_type}
-            </span>
+            <div style={{ position: 'relative' }}>
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', gap: 4,
+                fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700,
+                textTransform: 'uppercase', letterSpacing: '0.8px',
+                color: sourceColor, padding: '2px 6px',
+                border: `1px solid ${sourceColor}30`,
+                borderRadius: 'var(--rounded-sm)',
+                backgroundColor: `${sourceColor}10`,
+              }}>
+                {sourceIcon}
+                {msg.source_type}
+              </span>
+              {isNew && (
+                <span 
+                  title="Nuevo mensaje"
+                  style={{
+                    position: 'absolute',
+                    top: -4,
+                    right: -4,
+                    width: 8,
+                    height: 8,
+                    backgroundColor: '#1a9fff',
+                    borderRadius: '50%',
+                    border: '2px solid var(--color-canvas)',
+                    boxShadow: '0 0 10px rgba(26,159,255,0.4)',
+                  }} 
+                />
+              )}
+            </div>
 
             {/* Metadatos Discord — muestra channel_name si existe, fallback a channel_id */}
             {msg.source_type === 'discord' && (msg.channel_name || msg.channel_id) && (
@@ -553,6 +573,24 @@ export default function FeedPage() {
   // Juego activo
   const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
   const game = games?.find(g => g._id === gameId)
+  const markAsViewed = useMutation(api.games.markGameAsViewed)
+
+  // Capturamos la última vez que vio el feed al cargar por primera vez
+  const [initialViewTimestamp, setInitialViewTimestamp] = useState<number | undefined>(undefined)
+  const [hasMarked, setHasHasMarked] = useState(false)
+
+  useEffect(() => {
+    if (game && initialViewTimestamp === undefined) {
+      setInitialViewTimestamp(game.last_viewed_at ?? 0)
+    }
+  }, [game, initialViewTimestamp])
+
+  useEffect(() => {
+    if (game && !hasMarked) {
+      markAsViewed({ gameId: game._id as any })
+      setHasHasMarked(true)
+    }
+  }, [game, hasMarked, markAsViewed])
 
   // Query de mensajes
   const sinceMs = useMemo(() => periodMs > 0 ? Date.now() - periodMs : undefined, [periodMs])
@@ -840,6 +878,7 @@ export default function FeedPage() {
                   gameId={gameId} 
                   activeLabels={Array.from(activeLabels)} 
                   autoExpand={msg._id === highlightedMessageId}
+                  lastViewedAt={initialViewTimestamp}
                 />
               </motion.div>
             ))}
