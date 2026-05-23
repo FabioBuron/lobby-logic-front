@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useSignIn, useSignUp, useClerk } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 
@@ -154,13 +155,16 @@ export default function LoginPage() {
             display: 'inline-flex', 
             alignItems: 'center', 
             justifyContent: 'center',
-            width: 44, height: 44,
-            backgroundColor: 'var(--color-ink)',
-            color: 'white',
-            borderRadius: 'var(--rounded-md)',
+            height: 44,
             marginBottom: 'var(--space-md)'
           }}>
-            <span style={{ fontFamily: 'var(--font-display)', fontSize: 24 }}>L</span>
+            <Image 
+              src="/logo.svg" 
+              alt="Lobby Logic" 
+              width={36.6} 
+              height={44} 
+              style={{ imageRendering: 'pixelated', shapeRendering: 'crispEdges' } as any}
+            />
           </div>
           <h2 className="text-display-sm" style={{ marginBottom: 4 }}>Lobby Logic</h2>
           <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>Analytics · Auth</p>
