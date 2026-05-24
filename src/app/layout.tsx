@@ -3,6 +3,8 @@ import { ClerkProvider } from '@clerk/nextjs'
 import { ConvexClientProvider } from '@/components/ConvexClientProvider'
 import { LocalizationProvider } from '@/lib/i18n/LocalizationContext'
 import { ThemeProvider } from '@/components/ThemeProvider'
+import { ThemeSync } from '@/components/ThemeSync'
+import { Suspense } from 'react'
 import './globals.css'
 
 export const viewport: Viewport = {
@@ -40,6 +42,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ConvexClientProvider>
             <LocalizationProvider>
               <ThemeProvider>
+                <Suspense fallback={null}>
+                  <ThemeSync />
+                </Suspense>
                 {children}
               </ThemeProvider>
             </LocalizationProvider>
