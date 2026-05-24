@@ -459,31 +459,7 @@ export default function DashboardPageClient({ initialGames, userName }: Dashboar
         )}
       </motion.div>
 
-      {/* Indicador de actualización en tiempo real */}
-      {!isLoading && games && games.length > 0 && (
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 'var(--space-xs)',
-          marginTop: 'var(--space-xl)',
-          justifyContent: 'flex-end',
-        }}>
-          <div style={{
-            width: 5, height: 5, borderRadius: '50%',
-            backgroundColor: 'var(--color-success)',
-            animation: 'pulse 2s ease infinite',
-          }} />
-          <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 12 }}>
-            Datos en tiempo real · WebSocket activo
-          </span>
-        </div>
-      )}
-
       <style>{`
-        @keyframes pulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.4; }
-        }
         @media (max-width: 600px) {
           .dashboard-header {
             flex-direction: column;
