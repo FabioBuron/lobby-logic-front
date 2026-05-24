@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTheme } from './ThemeProvider'
 
@@ -12,27 +12,25 @@ import { useTheme } from './ThemeProvider'
 export function ThemeSync() {
   const searchParams = useSearchParams()
   const { theme, toggleTheme } = useTheme()
+  const lastSyncedTheme = useRef<string | null>(null)
 
   useEffect(() => {
     const urlTheme = searchParams.get('theme')
     
-    if (urlTheme === 'dark' || urlTheme === 'light') {
-      // Si el tema de la URL es diferente al actual, lo forzamos
+    // Solo sincronizar si el parámetro existe y es distinto al último que sincronizamos
+    if ((urlTheme === 'dark' || urlTheme === 'light') && urlTheme !== lastSyncedTheme.current) {
       if (urlTheme !== theme) {
-        // En lugar de toggle, necesitamos una forma de setear el tema directamente
-        // pero como solo tenemos toggleTheme, lo usamos si es necesario.
-        // O mejor: actualizamos el DOM y localStorage y dejamos que el estado se sincronice.
-        
+        // Actualizamos el DOM y el estado
         document.documentElement.setAttribute('data-theme', urlTheme)
         localStorage.setItem('theme', urlTheme)
-        
-        // Para sincronizar el estado de React sin añadir una nueva función al context:
-        // Si queremos pasar de light a dark y estamos en light -> toggle
-        // Si queremos pasar de dark a light y estamos en dark -> toggle
-        if (urlTheme !== theme) {
-          toggleTheme()
-        }
+        toggleTheme()
       }
+      // Marcamos este tema como ya sincronizado para no entrar en bucle
+      lastSyncedTheme.current = urlTheme
+
+      // Limpiar el parámetro de la URL de forma silenciosa
+      const newUrl = window.location.pathname
+      window.history.replaceState({}, '', newUrl)
     }
   }, [searchParams, theme, toggleTheme])
 
