@@ -5,6 +5,7 @@ import { api } from '@/convex/_generated/api'
 import { useParams, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useAuth } from '@clerk/nextjs'
+import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 
@@ -51,6 +52,14 @@ function IconReview({ size = 14 }: { size?: number }) {
       <path d="M2 4h10M2 7h6M2 10h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
       <circle cx="11" cy="10" r="2.5" stroke="currentColor" strokeWidth="1.2" />
       <path d="M10 10l.7.7 1.3-1.2" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function IconInsights({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 14 14" fill="none">
+      <path d="M7 1.5L8.5 5.5L12.5 7L8.5 8.5L7 12.5L5.5 8.5L1.5 7L5.5 5.5Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   )
 }
@@ -109,6 +118,7 @@ export default function GameLayoutClient({ children }: GameLayoutClientProps) {
   const params = useParams()
   const pathname = usePathname()
   const gameId = params.gameId as string
+  const { t } = useTranslation()
 
   const { isLoaded, isSignedIn } = useAuth()
   const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
@@ -123,39 +133,45 @@ export default function GameLayoutClient({ children }: GameLayoutClientProps) {
   const tabs: TabDef[] = [
     {
       key: 'overview',
-      label: 'Overview',
+      label: t('overview'),
       href: (id) => `/games/${id}`,
       icon: <IconOverview />,
       exact: true,
     },
     {
       key: 'feed',
-      label: 'Mensajes',
+      label: t('messages'),
       href: (id) => `/games/${id}/feed`,
       icon: <IconMessages />,
     },
     {
       key: 'search',
-      label: 'Búsqueda',
+      label: t('search'),
       href: (id) => `/games/${id}/search`,
       icon: <IconSearch />,
     },
     {
+      key: 'insights',
+      label: t('insights'),
+      href: (id) => `/games/${id}/insights`,
+      icon: <IconInsights />,
+    },
+    {
       key: 'alerts',
-      label: 'Alertas',
+      label: t('alerts'),
       href: (id) => `/games/${id}/alerts`,
       icon: <IconBell />,
     },
     {
       key: 'review',
-      label: 'Revisión',
+      label: t('review'),
       href: (id) => `/games/${id}/review`,
       icon: <IconReview />,
       badge: stats?.low_confidence,
     },
     {
       key: 'settings',
-      label: 'Settings',
+      label: t('settings'),
       href: (id) => `/games/${id}/settings`,
       icon: <IconSettings />,
     },
