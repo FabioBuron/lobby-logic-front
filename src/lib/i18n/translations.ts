@@ -98,6 +98,17 @@ export const TRANSLATIONS = {
     semantic: 'Semántica',
     volume: 'Volumen',
     label_stat: 'Clasificación incierta',
+    insights: 'Puntos de interés',
+    insights_desc: 'Temas recurrentes detectados automáticamente por similitud semántica.',
+    analyze: 'Analizar',
+    analyzing: 'Analizando...',
+    min_similarity: 'Similitud mínima',
+    min_group_size: 'Tamaño mínimo de grupo',
+    no_clusters_yet: 'Pulsa Analizar para detectar temas recurrentes.',
+    similar_comments: 'comentarios similares',
+    show_examples: 'Ver ejemplos',
+    hide_examples: 'Ocultar ejemplos',
+    all_labels: 'Todas las etiquetas',
   },
   en: {
     // General
@@ -196,6 +207,17 @@ export const TRANSLATIONS = {
     semantic: 'Semantic',
     volume: 'Volume',
     label_stat: 'Uncertain classification',
+    insights: 'Points of interest',
+    insights_desc: 'Recurring topics automatically detected by semantic similarity.',
+    analyze: 'Analyze',
+    analyzing: 'Analyzing...',
+    min_similarity: 'Min similarity',
+    min_group_size: 'Min group size',
+    no_clusters_yet: 'Press Analyze to detect recurring topics.',
+    similar_comments: 'similar comments',
+    show_examples: 'View examples',
+    hide_examples: 'Hide examples',
+    all_labels: 'All labels',
   }
 };
 

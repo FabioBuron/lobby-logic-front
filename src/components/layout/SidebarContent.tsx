@@ -109,6 +109,7 @@ export default function SidebarContent({
                         { href: base, label: t('overview'), exact: true },
                         { href: `${base}/feed`, label: t('messages'), exact: false },
                         { href: `${base}/search`, label: t('search'), exact: false },
+                        { href: `${base}/insights`, label: t('insights'), exact: false },
                         { href: `${base}/alerts`, label: t('alerts'), exact: false },
                         { href: `${base}/review`, label: t('review'), exact: false },
                         { href: `${base}/settings`, label: t('settings'), exact: false },
