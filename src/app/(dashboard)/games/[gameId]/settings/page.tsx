@@ -600,7 +600,7 @@ async function handleSave() {
             </div>
 
             <div style={{ paddingTop: 'var(--space-xs)' }}>
-              <p className="text-label-sm" style={{ color: 'var(--color-body-strong)', marginBottom: 'var(--space-sm)' }}>
+              <p className="text-eyebrow" style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-sm)', fontSize: 10 }}>
                 Programación de tareas
               </p>
               <ScraperSchedulePicker
@@ -724,7 +724,7 @@ async function handleSave() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
                   <span style={{ color: '#1a9fff' }}><IconSteam size={16} /></span>
                   <p className="text-label-sm" style={{ color: 'var(--color-body-strong)' }}>Steam</p>
-                  <HealthDot status={steamEnabled ? health.steam : 'checking'} />
+                  {steamEnabled && <HealthDot status={health.steam} />}
                 </div>
                 <Toggle checked={steamEnabled} onChange={setSteamEnabled} />
               </div>
@@ -752,7 +752,7 @@ async function handleSave() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
                   <span style={{ color: '#e05a1a' }}><IconReddit size={16} /></span>
                   <p className="text-label-sm" style={{ color: 'var(--color-body-strong)' }}>Reddit</p>
-                  <HealthDot status={redditEnabled ? health.reddit : 'checking'} />
+                  {redditEnabled && <HealthDot status={health.reddit} />}
                 </div>
                 <Toggle checked={redditEnabled} onChange={setRedditEnabled} />
               </div>
@@ -779,7 +779,7 @@ async function handleSave() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
                   <span style={{ color: '#5865f2' }}><IconDiscord size={16} /></span>
                   <p className="text-label-sm" style={{ color: 'var(--color-body-strong)' }}>Discord</p>
-                  <HealthDot status={discordEnabled ? health.discord : 'checking'} />
+                  {discordEnabled && <HealthDot status={health.discord} />}
                 </div>
                 <Toggle checked={discordEnabled} onChange={setDiscordEnabled} />
               </div>
