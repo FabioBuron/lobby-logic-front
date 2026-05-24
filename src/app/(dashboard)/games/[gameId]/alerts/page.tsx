@@ -665,7 +665,7 @@ export default function AlertsPage() {
       {/* ── Header ── */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 'var(--space-md)' }}>
         <div>
-          <p className="text-eyebrow" style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-xs)' }}>
+          <p className="text-eyebrow" style={{ color: 'var(--color-primary)', marginBottom: 'var(--space-xs)' }}>
             Configuración de alertas
           </p>
           <h2 className="text-display-sm" style={{ color: 'var(--color-ink)' }}>

@@ -74,6 +74,8 @@
   --color-on-primary:        #ffffff;
   --color-on-dark:           #faf9f5;
   --color-on-dark-soft:      #a09d96;
+  --color-surface-dark:          #252320;
+  --color-surface-dark-elevated: #2d2b28;
 }
 
 /* ── TEMA OSCURO ── */
@@ -95,6 +97,8 @@
   --color-on-primary:        #ffffff;
   --color-on-dark:           #faf9f5;
   --color-on-dark-soft:      #a09d96;
+  --color-surface-dark:          #1f1e1b;
+  --color-surface-dark-elevated: #252320;
   
   /* Ajustes sutiles para primarios en dark */
   --color-primary:           #d98d71;

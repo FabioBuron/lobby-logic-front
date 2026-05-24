@@ -316,7 +316,7 @@ export default function GameOverviewClient() {
             justifyContent: 'space-between',
             alignItems: 'center',
           }}>
-            <p className="text-eyebrow" style={{ color: 'var(--color-muted)' }}>
+            <p className="text-eyebrow" style={{ color: 'var(--color-primary)' }}>
               Distribución de etiquetas
             </p>
             <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
@@ -376,7 +376,7 @@ export default function GameOverviewClient() {
             justifyContent: 'space-between',
             alignItems: 'center',
           }}>
-            <p className="text-eyebrow" style={{ color: 'var(--color-on-dark-soft)' }}>
+            <p className="text-eyebrow" style={{ color: 'var(--color-primary)' }}>
               Actividad reciente
             </p>
             <IconPulse />
@@ -496,7 +496,7 @@ export default function GameOverviewClient() {
             justifyContent: 'space-between',
             alignItems: 'center',
           }}>
-            <p className="text-eyebrow" style={{ color: 'var(--color-muted)' }}>
+            <p className="text-eyebrow" style={{ color: 'var(--color-primary)' }}>
               Alertas activas
             </p>
             <Link
