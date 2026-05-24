@@ -48,23 +48,29 @@ export default function ThemeToggle() {
       <style jsx>{`
         .theme-toggle {
           background: none;
-          border: none;
+          border: 1px solid var(--color-hairline);
           cursor: pointer;
-          padding: 8px;
-          border-radius: var(--rounded-sm);
+          padding: 0;
+          border-radius: var(--rounded-md);
           color: var(--color-muted);
-          transition: background-color var(--transition-fast), color var(--transition-fast);
+          transition: all var(--transition-fast);
           display: flex;
           align-items: center;
           justify-content: center;
           width: 40px;
           height: 40px;
+          background-color: var(--color-canvas);
           overflow: hidden;
         }
 
         .theme-toggle:hover {
-          background-color: var(--color-surface-soft);
+          border-color: var(--color-primary);
           color: var(--color-primary);
+          background-color: var(--color-surface-soft);
+        }
+
+        .theme-toggle:active {
+          transform: scale(0.92);
         }
 
         .sun-moon-svg {
@@ -97,13 +103,17 @@ export default function ThemeToggle() {
         }
 
         :global([data-theme='dark']) .moon-mask-circle {
-          cx: 19;
-          cy: 5;
+          cx: 18;
+          cy: 6;
         }
 
         :global([data-theme='dark']) .sun-rays {
           opacity: 0;
           transform: scale(0.2) rotate(90deg);
+        }
+
+        :global([data-theme='dark']) .theme-toggle {
+          border-color: var(--color-hairline-soft);
         }
       `}</style>
     </button>
