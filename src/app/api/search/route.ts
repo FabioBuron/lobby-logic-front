@@ -38,9 +38,12 @@ export async function POST(req: Request) {
     )
   }
 
-  const { query, game_id, limit, min_score } = validated.data
+  const { query: rawQuery, game_id, limit, min_score } = validated.data
 
   try {
+    // 0. Pre-procesado de listas numeradas (Ayuda a la segmentación semántica)
+    // Convertimos "1. " o "1." al final de frase en un salto de línea
+    const query = rawQuery.replace(/(\d+)\.\s*/g, '$1.\n')
     // 2. Validar que el usuario es dueño del juego
     const games = await fetchQuery(api.games.listGames, {}, { token })
     const numericGameId = typeof game_id === 'number' ? game_id : Number(game_id)
@@ -134,11 +137,9 @@ export async function POST(req: Request) {
       .slice(0, limit)
       .map(([id]) => id)
 
-    const maxRrf = scores.get(sortedIds[0]) ?? 1
-    const finalChunks = sortedIds.map(id => ({
-      ...chunkMap.get(id),
-      score: Math.min((scores.get(id) ?? 0) / maxRrf, 1), // normalizar a 0-1
-    }))
+    const finalChunks = sortedIds
+      .map(id => ({ ...chunkMap.get(id), score: chunkMap.get(id).score ?? 0 }))
+      .filter(c => c.score >= min_score)
 
     const messageIds = new Set(finalChunks.map((c: any) => c.message?._id).filter(Boolean))
     const messages = Array.from(messageIds).map(mid =>
