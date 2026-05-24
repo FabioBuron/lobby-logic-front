@@ -15,35 +15,33 @@ export default function ThemeToggle() {
         className="sun-moon-svg"
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        fill="currentColor"
       >
         <mask id="moon-mask">
-          <rect x="0" y="0" width="100%" height="100%" fill="white" />
-          <circle className="moon-mask-circle" cx="24" cy="10" r="10" fill="black" />
+          <rect x="0" y="0" width="24" height="24" fill="white" />
+          <circle className="moon-mask-circle" cx="40" cy="-10" r="10" fill="black" />
         </mask>
         
+        {/* Cuerpo principal (Círculo) */}
         <circle
           className="sun-moon-center"
           cx="12"
           cy="12"
-          r="5"
-          fill="currentColor"
+          r="5.5"
           mask="url(#moon-mask)"
         />
         
-        <g className="sun-rays" stroke="currentColor">
-          <line x1="12" y1="1" x2="12" y2="3" />
-          <line x1="12" y1="21" x2="12" y2="23" />
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-          <line x1="1" y1="12" x2="3" y2="12" />
-          <line x1="21" y1="12" x2="23" y2="12" />
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+        {/* Rayos del sol (Rectangulares/Brutalistas) */}
+        <g className="sun-rays">
+          <rect x="11" y="1" width="2" height="4" />
+          <rect x="11" y="19" width="2" height="4" />
+          <rect x="1" y="11" width="4" height="2" />
+          <rect x="19" y="11" width="4" height="2" />
+          
+          <rect x="4" y="4" width="2" height="2" transform="rotate(45 5 5)" />
+          <rect x="18" y="18" width="2" height="2" transform="rotate(45 19 19)" />
+          <rect x="4" y="18" width="2" height="2" transform="rotate(-45 5 19)" />
+          <rect x="18" y="4" width="2" height="2" transform="rotate(-45 19 5)" />
         </g>
       </svg>
 
@@ -53,7 +51,7 @@ export default function ThemeToggle() {
           border: none;
           cursor: pointer;
           padding: 8px;
-          border-radius: var(--rounded-full);
+          border-radius: var(--rounded-sm);
           color: var(--color-muted);
           transition: background-color var(--transition-fast), color var(--transition-fast);
           display: flex;
@@ -61,6 +59,7 @@ export default function ThemeToggle() {
           justify-content: center;
           width: 40px;
           height: 40px;
+          overflow: hidden;
         }
 
         .theme-toggle:hover {
@@ -69,27 +68,28 @@ export default function ThemeToggle() {
         }
 
         .sun-moon-svg {
-          width: 20px;
-          height: 20px;
-          transition: transform var(--transition-slow) var(--ease-bounce);
+          width: 22px;
+          height: 22px;
+          transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+          transform: rotate(0deg);
         }
 
         .sun-moon-center {
-          transition: r var(--transition-slow) var(--ease-bounce);
+          transition: r 0.4s var(--ease-out);
         }
 
         .moon-mask-circle {
-          transition: cx var(--transition-slow) var(--ease-out), cy var(--transition-slow) var(--ease-out);
+          transition: cx 0.6s var(--ease-out), cy 0.6s var(--ease-out);
         }
 
         .sun-rays {
-          transition: opacity var(--transition-fast) var(--ease-out), transform var(--transition-slow) var(--ease-bounce);
+          transition: opacity 0.3s var(--ease-out), transform 0.6s var(--ease-out);
           transform-origin: center;
         }
 
         /* Estados según tema */
         :global([data-theme='dark']) .sun-moon-svg {
-          transform: rotate(40deg);
+          transform: rotate(360deg);
         }
 
         :global([data-theme='dark']) .sun-moon-center {
@@ -97,13 +97,13 @@ export default function ThemeToggle() {
         }
 
         :global([data-theme='dark']) .moon-mask-circle {
-          cx: 20;
-          cy: 4;
+          cx: 19;
+          cy: 5;
         }
 
         :global([data-theme='dark']) .sun-rays {
           opacity: 0;
-          transform: scale(0.6) rotate(-10deg);
+          transform: scale(0.2) rotate(90deg);
         }
       `}</style>
     </button>
