@@ -172,6 +172,7 @@ export const updateGame = mutation({
     reddit_subreddits: v.optional(v.array(v.string())),
     discord_enabled: v.optional(v.boolean()),
     scraper_start_hour: v.optional(v.number()),
+    scraper_running: v.optional(v.boolean()),
   },
   handler: async (ctx, { gameId, ...args }) => {
     const userId = await requireAuth(ctx)
@@ -184,6 +185,21 @@ export const updateGame = mutation({
       ...args,
       updated_at: Date.now(),
     })
+  },
+})
+
+export const setScraperRunningInternal = internalMutation({
+  args: {
+    numeric_id: v.number(),
+    running: v.boolean(),
+  },
+  handler: async (ctx, { numeric_id, running }) => {
+    const game = await ctx.db
+      .query('games')
+      .withIndex('by_numeric_id', (q) => q.eq('numeric_id', numeric_id))
+      .first()
+    if (!game) throw new Error('Juego no encontrado')
+    await ctx.db.patch(game._id, { scraper_running: running })
   },
 })
 

@@ -40,11 +40,55 @@ http.route({
   handler: ingestBatch,
 })
 
-// Negar CORS explícitamente para este endpoint server-to-server
+export const getEmbeddingsForGame = httpAction(async (ctx, request) => {
+  const secret = process.env.CONVEX_INGEST_API_KEY ?? process.env.INGEST_API_KEY
+  const apiKey = request.headers.get('x-api-key')
+  if (!secret || apiKey !== secret) return new Response('Unauthorized', { status: 401 })
+
+  const url = new URL(request.url)
+  const game_id = parseInt(url.searchParams.get('game_id') ?? '')
+  const label = url.searchParams.get('label') ?? undefined  // filtro opcional
+
+  if (isNaN(game_id)) return new Response('game_id inválido', { status: 400 })
+
+  const chunks = await ctx.runQuery(internal.clustering.getChunkEmbeddings, {
+    game_id,
+    label_filter: label,
+    limit: 2000,
+  })
+
+  return Response.json({ chunks })
+})
+
+export const setScraperStatus = httpAction(async (ctx, request) => {
+  const secret = process.env.CONVEX_INGEST_API_KEY ?? process.env.INGEST_API_KEY
+  const apiKey = request.headers.get('x-api-key')
+  if (!secret || apiKey !== secret) return new Response('Unauthorized', { status: 401 })
+
+  let body: any
+  try {
+    body = await request.json()
+  } catch {
+    return new Response('Invalid JSON', { status: 400 })
+  }
+
+  const { game_id, running } = body
+  if (typeof game_id !== 'number' || typeof running !== 'boolean') {
+    return new Response('Missing or invalid parameters', { status: 400 })
+  }
+
+  await ctx.runMutation(internal.games.setScraperRunningInternal, {
+    numeric_id: game_id,
+    running,
+  })
+
+  return Response.json({ success: true })
+})
+
 http.route({
-  path: '/ingest',
-  method: 'OPTIONS',
-  handler: httpAction(async () => new Response(null, { status: 405 })),
+  path: '/scraper-status',
+  method: 'POST',
+  handler: setScraperStatus,
 })
 
 export default http

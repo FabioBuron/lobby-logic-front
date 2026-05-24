@@ -33,6 +33,7 @@ export default defineSchema({
     // no aquí. Este flag activa/desactiva el procesamiento de sus mensajes.
 
     scraper_start_hour: v.optional(v.number()),
+    scraper_running: v.optional(v.boolean()),
     // Hora UTC (0–23) de la primera ejecución del scraper.
     // El scraper corre cada 8h a partir de esa hora:
     //   si start_hour = 9  → corre a las 09:00, 17:00, 01:00 UTC
