@@ -89,7 +89,7 @@ export default function ThemeToggle() {
 
         /* Estados según tema */
         :global([data-theme='dark']) .sun-moon-svg {
-          transform: rotate(320deg);
+          transform: rotate(40deg);
         }
 
         :global([data-theme='dark']) .sun-moon-center {
