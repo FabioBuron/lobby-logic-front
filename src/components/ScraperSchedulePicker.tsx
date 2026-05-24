@@ -101,9 +101,10 @@ interface Props {
   value?: number // Puede venir undefined del backend
   onChange: (h: number) => void // Envía Hora de Madrid (0-23)
   disabled?: boolean
+  running?: boolean // Nuevo
 }
 
-export function ScraperSchedulePicker({ value = 0, onChange, disabled }: Props) {
+export function ScraperSchedulePicker({ value = 0, onChange, disabled, running }: Props) {
   // Aseguramos que trabajamos con un número
   const safeValue = typeof value === 'number' ? value : 0
   
@@ -182,15 +183,25 @@ export function ScraperSchedulePicker({ value = 0, onChange, disabled }: Props) 
         </p>
       </div>
 
-      <p className="text-eyebrow" style={{ color: 'var(--color-muted-soft)', fontSize: 11, marginTop: 4 }}>
-        Próxima ejecución en{' '}
-        <span style={{ color: 'var(--color-warning)', fontWeight: 600 }}>
-          {hoursUntil > 0
-            ? `${hoursUntil}h ${minsRem}min`
-            : `${minsRem}min`
-          }
-        </span>
-      </p>
+      {running ? (
+        <p className="text-eyebrow" style={{ color: 'var(--color-success)', fontSize: 11, marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{
+            display: 'inline-block', width: 8, height: 8, borderRadius: '50%',
+            backgroundColor: 'var(--color-success)',
+          }} />
+          Ejecutando scraper...
+        </p>
+      ) : (
+        <p className="text-eyebrow" style={{ color: 'var(--color-muted-soft)', fontSize: 11, marginTop: 4 }}>
+          Próxima ejecución en{' '}
+          <span style={{ color: 'var(--color-warning)', fontWeight: 600 }}>
+            {hoursUntil > 0
+              ? `${hoursUntil}h ${minsRem}min`
+              : `${minsRem}min`
+            }
+          </span>
+        </p>
+      )}
     </div>
   )
 }

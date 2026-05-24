@@ -607,6 +607,7 @@ async function handleSave() {
                 value={scraperStartHour}
                 onChange={setScraperStartHour}
                 disabled={!optimisticGame?.active}
+                running={optimisticGame?.scraper_running}
               />
             </div>
           </Section>
