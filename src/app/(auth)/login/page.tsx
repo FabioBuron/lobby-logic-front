@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { useSignIn, useSignUp, useClerk } from '@clerk/nextjs'
+import { useState, useEffect } from 'react'
+import { useSignIn, useSignUp, useClerk, useAuth } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -56,6 +56,7 @@ export default function LoginPage() {
   const { signIn, isLoaded: signInLoaded } = useSignIn()
   const { signUp, isLoaded: signUpLoaded } = useSignUp()
   const { setActive } = useClerk()
+  const { isSignedIn, isLoaded: authLoaded } = useAuth()
 
   const [mode, setMode] = useState<Mode>('login')
   const [email, setEmail] = useState('')
@@ -69,18 +70,33 @@ export default function LoginPage() {
   const [verifying, setVerifying] = useState(false)
   const [code, setCode] = useState('')
 
-  if (!signInLoaded || !signUpLoaded) return null
+  useEffect(() => {
+    if (isSignedIn) {
+      window.location.href = '/'
+    }
+  }, [isSignedIn])
+
+  if (!signInLoaded || !signUpLoaded || !authLoaded) return null
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
   const handleOAuth = async (provider: 'oauth_google' | 'oauth_apple') => {
     try {
-      await signIn.authenticateWithRedirect({
-        strategy: provider,
-        redirectUrl: '/sso-callback',
-        redirectUrlComplete: '/',
-      })
+      if (mode === 'login') {
+        await signIn.authenticateWithRedirect({
+          strategy: provider,
+          redirectUrl: '/sso-callback',
+          redirectUrlComplete: '/',
+        })
+      } else {
+        await signUp.authenticateWithRedirect({
+          strategy: provider,
+          redirectUrl: '/sso-callback',
+          redirectUrlComplete: '/',
+        })
+      }
     } catch (err: any) {
+      console.error('Clerk OAuth error:', err)
       setError('Error al conectar con el proveedor')
     }
   }
@@ -95,7 +111,7 @@ export default function LoginPage() {
         const result = await signIn!.create({ identifier: email, password })
         if (result.status === 'complete') {
           await setActive({ session: result.createdSessionId })
-          push('/')
+          window.location.href = '/'
         } else if (result.status === 'needs_first_factor' || result.status === 'needs_second_factor') {
           setError('Se requiere verificación adicional. Usa el portal de Clerk.')
         } else {
@@ -103,10 +119,16 @@ export default function LoginPage() {
         }
       } else {
         const result = await signUp!.create({ emailAddress: email, password })
-        await result.prepareEmailAddressVerification({ strategy: 'email_code' })
-        setVerifying(true)
+        if (result.status === 'complete') {
+          await setActive({ session: result.createdSessionId })
+          window.location.href = '/'
+        } else {
+          await signUp!.prepareEmailAddressVerification({ strategy: 'email_code' })
+          setVerifying(true)
+        }
       }
     } catch (err: any) {
+      console.error('Clerk submit error:', err)
       setError(err.errors?.[0]?.longMessage ?? 'Error en la operación')
     } finally {
       setLoading(false)
@@ -120,9 +142,10 @@ export default function LoginPage() {
       const result = await signUp!.attemptEmailAddressVerification({ code })
       if (result.status === 'complete') {
         await setActive({ session: result.createdSessionId })
-        push('/')
+        window.location.href = '/'
       }
     } catch (err: any) {
+      console.error('Clerk verification error:', err)
       setError(err.errors?.[0]?.longMessage ?? 'Código incorrecto')
     } finally {
       setLoading(false)
@@ -284,6 +307,8 @@ export default function LoginPage() {
                   </button>
                 </div>
               </div>
+
+              {mode === 'register' && <div id="clerk-captcha" />}
 
               <button className="btn btn-primary" style={{ width: '100%', height: 44, marginTop: 'var(--space-sm)' }} disabled={loading}>
                 {loading ? <Spinner /> : mode === 'login' ? 'Iniciar sesión' : 'Registrarse'}
