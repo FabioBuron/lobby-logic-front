@@ -10,7 +10,7 @@ import Image from 'next/image'
 
 function IconGoogle({ size = 20 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <svg width={size} height={size} viewBox="0 0 24 24">
       <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
       <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
       <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
@@ -19,10 +19,10 @@ function IconGoogle({ size = 20 }: { size?: number }) {
   )
 }
 
-function IconApple({ size = 20 }: { size?: number }) {
+function IconDiscord({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-      <path d="M17.057 12.72c.032 2.16 1.882 2.88 1.916 2.896-.016.053-.3 1.03-1.012 2.067-.614.896-1.25 1.787-2.255 1.804-.988.016-1.27-.589-2.395-.589-1.125 0-1.437.573-2.378.605-.972.033-1.684-.962-2.302-2.002-1.265-2.128-2.23-6.002-.931-8.257.646-2.242 2.946-3.663 5.06-3.7.83-.016 1.614.557 2.125.557.51 0 1.45-.688 2.453-.585 1.002.102 1.761.573 2.176 1.162-3.325 1.408-2.784 5.053-.049 6.255zM12.03 5.302c-.443-1.032-.016-2.133.228-2.704.912-.132 1.826.541 2.31 1.115.485.574.834 1.66.524 2.656-.96.115-1.996-.541-2.622-1.067z"/>
+      <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58 0 18.099a.082.082 0 0 0 .031.057c2.32 1.71 4.55 2.91 6.8 3.61a.066.066 0 0 0 .072-.023c.42-.69.81-1.42 1.15-2.18a.068.068 0 0 0-.037-.093c-1.15-.43-2.25-.94-3.32-1.52a.064.064 0 0 1-.006-.107c.22-.16.44-.32.65-.49a.065.065 0 0 1 .072-.008c4.27 1.95 9.02 1.95 13.27 0a.065.065 0 0 1 .072.008c.21.17.43.33.65.49a.064.064 0 0 1-.006.107c-1.07.58-2.17 1.09-3.32 1.52a.068.068 0 0 0-.037.093c.34.76.73 1.49 1.15 2.18a.066.066 0 0 0 .072.023c2.25-.7 4.48-1.9 6.8-3.61a.082.082 0 0 0 .031-.057c.37-5.32-.51-9.74-3.68-13.72a.07.07 0 0 0-.032-.027ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.41 0-1.33 1.01-2.41 2.16-2.41 1.18 0 2.16 1.08 2.16 2.41 0 1.33-1.01 2.41-2.16 2.41Zm7.96 0c-1.18 0-2.16-1.08-2.16-2.41 0-1.33 1.01-2.41 2.16-2.41 1.18 0 2.16 1.08 2.16 2.41 0 1.33-1.01 2.41-2.16 2.41Z" />
     </svg>
   )
 }
@@ -80,7 +80,7 @@ export default function LoginPage() {
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
-  const handleOAuth = async (provider: 'oauth_google' | 'oauth_apple') => {
+  const handleOAuth = async (provider: 'oauth_google' | 'oauth_discord') => {
     try {
       if (mode === 'login') {
         await signIn.authenticateWithRedirect({
@@ -160,13 +160,13 @@ export default function LoginPage() {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: '#faf9f5', // --color-canvas
+      backgroundColor: 'var(--color-canvas)', 
       padding: 'var(--space-md)',
     }}>
       <div style={{
         width: '100%',
         maxWidth: 420,
-        backgroundColor: 'var(--color-canvas)',
+        backgroundColor: 'var(--color-surface-card)',
         border: '1px solid var(--color-hairline)',
         borderRadius: 'var(--rounded-xl)',
         padding: 'var(--space-xl)',
@@ -230,18 +230,18 @@ export default function LoginPage() {
                 <span>Continuar con Google</span>
               </button>
               <button 
-                onClick={() => handleOAuth('oauth_apple')}
+                onClick={() => handleOAuth('oauth_discord')}
                 className="btn btn-secondary" 
                 style={{ width: '100%', height: 44, justifyContent: 'center', gap: 10 }}
               >
-                <IconApple />
-                <span>Continuar con Apple</span>
+                <IconDiscord />
+                <span>Continuar con Discord</span>
               </button>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', marginBottom: 'var(--space-xl)' }}>
               <div style={{ flex: 1, height: 1, backgroundColor: 'var(--color-hairline-soft)' }} />
-              <span className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted-soft)' }}>O CON EMAIL</span>
+              <span className="text-eyebrow" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.05em', color: 'var(--color-muted)' }}>O CON EMAIL</span>
               <div style={{ flex: 1, height: 1, backgroundColor: 'var(--color-hairline-soft)' }} />
             </div>
 

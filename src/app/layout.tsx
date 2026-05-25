@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next'
-import Script from 'next/script'
 import { ClerkLocalizationWrapper } from '@/components/ClerkLocalizationWrapper'
 import { ConvexClientProvider } from '@/components/ConvexClientProvider'
 import { LocalizationProvider } from '@/lib/i18n/LocalizationContext'
@@ -24,9 +23,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es" suppressHydrationWarning>
-      <head />
-      <body>
-        <Script id="theme-loader" strategy="beforeInteractive" dangerouslySetInnerHTML={{
+      <head>
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{
           __html: `
             (function() {
               try {
@@ -38,6 +36,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             })();
           `
         }} />
+      </head>
+      <body>
         <LocalizationProvider>
           <ClerkLocalizationWrapper>
             <ConvexClientProvider>
