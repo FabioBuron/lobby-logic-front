@@ -80,8 +80,8 @@ function PeriodSelector({
             letterSpacing: '0.8px',
             border: 'none',
             cursor: 'pointer',
-            backgroundColor: value === opt.ms ? 'var(--color-ink)' : 'transparent',
-            color: value === opt.ms ? 'var(--color-on-dark)' : 'var(--color-muted)',
+            backgroundColor: value === opt.ms ? 'var(--color-primary)' : 'transparent',
+            color: value === opt.ms ? '#ffffff' : 'var(--color-muted)',
             transition: 'background-color var(--transition-fast), color var(--transition-fast)',
           }}
         >
