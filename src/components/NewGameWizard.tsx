@@ -229,8 +229,7 @@ export default function NewGameWizard({ hideHeader }: { hideHeader?: boolean }) 
         await loadDiscordServers(finalGameId)
         setStep(3)
       } else {
-        router.replace(`/games/${finalGameId}`)
-        router.refresh()
+        window.location.href = `/games/${finalGameId}`
       }
     } catch {
       setError('Error de red. Inténtalo de nuevo.')
@@ -307,8 +306,7 @@ export default function NewGameWizard({ hideHeader }: { hideHeader?: boolean }) 
       await new Promise(resolve => setTimeout(resolve, 2500))
     }
 
-    router.replace(`/games/${createdGameId}`)
-    router.refresh()
+    window.location.href = `/games/${createdGameId}`
   }
 
   function toggleChannel(channelId: string, field: 'enabled' | 'useNameAsContext', value: boolean) {
@@ -417,8 +415,7 @@ export default function NewGameWizard({ hideHeader }: { hideHeader?: boolean }) 
                       if (discordEnabled) {
                         loadDiscordServers(createdGameId).then(() => setStep(3))
                       } else {
-                        router.replace(`/games/${createdGameId}`)
-                        router.refresh()
+                        window.location.href = `/games/${createdGameId}`
                       }
                     }}
                     className="btn btn-ghost"
