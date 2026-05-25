@@ -1,7 +1,6 @@
 import { mutation, query, internalMutation, internalQuery } from './_generated/server'
 import { internal } from './_generated/api'
 import { v } from 'convex/values'
-import { aggMsgsTotal, aggMsgsLowConf } from './aggregates'
 // ─── Helpers de autenticación ─────────────────────────────────────────────────
 
 async function requireAuth(ctx: any): Promise<string> {
@@ -69,43 +68,33 @@ export const getGameBySlug = query({
  * Consulta de estadísticas globales para el dashboard.
  */
 export const dashboardStats = query({
-  args: { now_ms: v.optional(v.number()) },
+  args: {},
   returns: v.record(v.string(), v.object({
     low_confidence_count: v.number(),
-    messages_7d_count: v.number(),
+    messages_7d_count:    v.number(),
   })),
-  handler: async (ctx, { now_ms }) => {
+  handler: async (ctx) => {
     const userId = await requireAuth(ctx)
     const games = await ctx.db
       .query('games')
       .withIndex('by_owner', (q) => q.eq('owner_id', userId))
       .take(100)
 
-    // El cliente pasa now_ms redondeado a la hora para maximizar cache hits.
-    // Si no lo pasa, fallback a "todos los datos" (count sin lower bound).
-    const sevenDaysAgo = now_ms !== undefined
-      ? (now_ms - 7 * 24 * 60 * 60 * 1000) / 1000
-      : undefined
+    const result: Record<string, { low_confidence_count: number; messages_7d_count: number }> = {}
 
-    const stats: Record<string, { low_confidence_count: number; messages_7d_count: number }> = {}
+    for (const game of games) {
+      const gs = await ctx.db
+        .query('game_stats')
+        .withIndex('by_game', (q) => q.eq('game_id', game.numeric_id))
+        .first()
 
-    await Promise.all(games.map(async (game) => {
-      const bounds = sevenDaysAgo !== undefined
-        ? { lower: { key: sevenDaysAgo, inclusive: true } as const }
-        : undefined
-
-      const [lowConfCount, messages7dCount] = await Promise.all([
-        aggMsgsLowConf.count(ctx, { namespace: game.numeric_id }),
-        aggMsgsTotal.count(ctx, { namespace: game.numeric_id, bounds }),
-      ])
-
-      stats[game.numeric_id.toString()] = {
-        low_confidence_count: lowConfCount,
-        messages_7d_count: messages7dCount,
+      result[game.numeric_id.toString()] = {
+        low_confidence_count: gs?.low_confidence ?? 0,
+        messages_7d_count:    gs?.total ?? 0,
       }
-    }))
+    }
 
-    return stats
+    return result
   },
 })
 
