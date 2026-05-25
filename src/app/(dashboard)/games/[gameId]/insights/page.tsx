@@ -69,16 +69,11 @@ export default function InsightsPage({ params: paramsPromise }: { params: Promis
     <div style={{
       maxWidth: 1200,
       margin: '0 auto',
-      padding: 'var(--space-lg) var(--space-lg) var(--space-xxl) var(--space-lg)',
+      padding: 'var(--space-md) var(--space-lg) var(--space-xxl) var(--space-lg)',
       animation: 'fadeIn 0.3s var(--ease-out)',
     }}>
       {/* Header de la sección */}
       <header style={{ marginBottom: 'var(--space-xl)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', marginBottom: 'var(--space-xs)' }}>
-          <span className="text-eyebrow" style={{ color: 'var(--color-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Sparkles size={13} /> {t('insights').toUpperCase()}
-          </span>
-        </div>
         <h1 className="text-display-sm" style={{ color: 'var(--color-ink)', marginBottom: 'var(--space-xs)', fontWeight: 400 }}>
           {t('insights')}
         </h1>
