@@ -138,6 +138,7 @@ export default defineSchema({
     chunk_index: v.number(),        // posición 0-based dentro del mensaje
     chunk_text: v.string(),        // texto de la oración/chunk
 
+
     // ── Clasificación mmBERT ───────────────────────────────────
     labels: v.array(v.string()),
     // etiquetas activas (prob > 0.5): ["Bug", "Performance"]
