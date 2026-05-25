@@ -107,8 +107,14 @@ export async function PATCH(
     const prevSubs = new Set(game.reddit_subreddits ?? [])
     const targetSubs = reddit_subreddits ?? game.reddit_subreddits ?? []
 
+    // Si se activa Reddit globalmente, debemos mandar todos los subreddits, no solo los nuevos de la diferencia
+    const isActivatingGlobal = !game.reddit_enabled && reddit_enabled === true
+
     if (reddit_enabled ?? game.reddit_enabled) {
-      const newSubs  = targetSubs.filter(s => !prevSubs.has(s))
+      const newSubs = isActivatingGlobal
+        ? targetSubs
+        : targetSubs.filter(s => !prevSubs.has(s))
+
       newSubs.forEach(subreddit => {
         syncTasks.push((async () => {
           try {
@@ -119,7 +125,13 @@ export async function PATCH(
             })
             if (!res.ok) {
               const err = await res.json().catch(() => ({}))
-              errors.push(`Reddit r/${subreddit}: ${err.detail ?? res.statusText}`)
+              const errMsg = err.detail ?? res.statusText
+              // Si el error es simplemente que ya existe en el Kernel, lo toleramos e ignoramos
+              if (errMsg && (errMsg.includes('ya existe') || errMsg.toLowerCase().includes('already exists'))) {
+                console.log(`[Reddit Sync] Subreddit r/${subreddit} ya existe en el Kernel. Ignorando error de duplicado.`)
+              } else {
+                errors.push(`Reddit r/${subreddit}: ${errMsg}`)
+              }
             }
           } catch {
             errors.push(`Reddit r/${subreddit}: error de red`)
