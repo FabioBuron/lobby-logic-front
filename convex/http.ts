@@ -2,6 +2,47 @@ import { httpRouter } from 'convex/server'
 import { httpAction } from './_generated/server'
 import { internal } from './_generated/api'
 
+
+const SCORE_KEYS: Record<string, string> = {
+  appreciation: 'Appreciation',
+  balance:      'Balance',
+  bug:          'Bug',
+  criticism:    'Criticism',
+  junk:         'Junk',
+  performance:  'Performance',
+  suggestion:   'Suggestion',
+  Appreciation: 'Appreciation',
+  Balance:      'Balance',
+  Bug:          'Bug',
+  Criticism:    'Criticism',
+  Junk:         'Junk',
+  Performance:  'Performance',
+  Suggestion:   'Suggestion',
+}
+
+function normalizeConfidenceScores(scores: Record<string, number>) {
+  const out: Record<string, number> = {}
+  for (const [k, v] of Object.entries(scores)) {
+    const canonical = SCORE_KEYS[k]
+    if (canonical) out[canonical] = v
+  }
+  return out
+}
+
+function normalizeItems(items: any[]): any[] {
+  return items.map(item => ({
+    ...item,
+    chunks: Array.isArray(item.chunks)
+      ? item.chunks.map((chunk: any) => ({
+          ...chunk,
+          confidence_scores: chunk.confidence_scores
+            ? normalizeConfidenceScores(chunk.confidence_scores)
+            : chunk.confidence_scores,
+        }))
+      : item.chunks,
+  }))
+}
+
 const http = httpRouter()
 
 export const ingestBatch = httpAction(async (ctx, request) => {
@@ -22,11 +63,10 @@ export const ingestBatch = httpAction(async (ctx, request) => {
     return new Response('Invalid JSON', { status: 400 })
   }
   
-  const msgItems = body?.messages
-
-  if (!Array.isArray(msgItems)) {
+  if (!Array.isArray(body?.messages)) {
     return new Response('Missing or invalid "messages" array', { status: 400 })
   }
+  const msgItems = normalizeItems(body.messages)
 
   // 3. Lógica atómica (Audit B4: Evitar pérdida de alertas en reintentos)
   const result = await ctx.runMutation(internal.messages.ingestAndCheckAlertsInternal, { items: msgItems })
