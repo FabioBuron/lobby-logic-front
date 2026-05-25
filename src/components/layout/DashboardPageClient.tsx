@@ -243,19 +243,6 @@ function GameCard({ game, gameStats }: { game: Game; gameStats?: any }) {
 
 function EmptyState() {
   const { t } = useTranslation()
-  const setupDemo = useMutation(api.seed.seedMockData)
-  const [loading, setLoading] = useState(false)
-
-  const handleSetupDemo = async () => {
-    setLoading(true)
-    try {
-      await setupDemo({})
-    } catch (error) {
-      console.error('Error seeding demo data:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
 
   return (
     <div style={{
@@ -297,17 +284,6 @@ function EmptyState() {
           <IconPlus size={14} />
           {t('add_game')}
         </Link>
-        <button 
-          onClick={handleSetupDemo} 
-          disabled={loading}
-          className="btn btn-ghost" 
-          style={{ 
-            color: 'var(--color-muted)',
-            border: '1px solid var(--color-hairline)',
-          }}
-        >
-          {loading ? t('generating') : t('generate_demo')}
-        </button>
       </div>
     </div>
   )
@@ -370,22 +346,8 @@ export default function DashboardPageClient({ initialGames, userName }: Dashboar
     isLoaded && isSignedIn ? { now_ms: nowMsHourly } : 'skip',
   )
   
-  const setupDemo = useMutation(api.seed.seedMockData)
-  const [demoLoading, setDemoLoading] = useState(false)
-  
   const isLoading = gamesQuery === undefined && !initialGames
   const games = gamesQuery ?? initialGames
-
-  const handleSetupDemo = async () => {
-    setDemoLoading(true)
-    try {
-      await setupDemo({})
-    } catch (error) {
-      console.error('Error seeding demo data:', error)
-    } finally {
-      setDemoLoading(false)
-    }
-  }
 
   const greeting = userName ? `${t('greeting')}, ${userName}` : t('dashboard')
 
@@ -410,17 +372,6 @@ export default function DashboardPageClient({ initialGames, userName }: Dashboar
         </div>
 
         <div style={{ display: 'flex', gap: 'var(--space-sm)' }}>
-          <button 
-            onClick={handleSetupDemo}
-            disabled={demoLoading}
-            className="btn btn-ghost"
-            style={{ 
-              border: '1px solid var(--color-hairline)',
-              color: 'var(--color-muted)',
-            }}
-          >
-            {demoLoading ? 'Generando...' : 'Demo Data'}
-          </button>
           <Link href="/games/new" className="btn btn-primary" style={{ textDecoration: 'none', flexShrink: 0 }}>
             <IconPlus size={14} />
             Añadir juego
