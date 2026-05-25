@@ -2,6 +2,16 @@ import { mutation, query, internalMutation, internalQuery } from './_generated/s
 import { v } from 'convex/values'
 import { paginationOptsValidator } from 'convex/server'
 import { evaluateAlerts } from './alerts'
+import { onMessageInserted, onMessageUpdated, onMessageRemoved } from './aggregateSync'
+import {
+  aggMsgsTotal,
+  aggMsgsLowConf,
+  aggMsgsDiscord,
+  aggMsgsSteam,
+  aggMsgsReddit,
+  aggMsgsByLabel,
+  labelNamespace,
+} from './aggregates'
 
 const ingestItem = v.object({
   source_type: v.union(v.literal("discord"), v.literal("steam"), v.literal("reddit")),
@@ -189,32 +199,30 @@ export const messageStats = query({
   handler: async (ctx, { game_id, since_ms }) => {
     await requireGameAccess(ctx, game_id)
 
-    let q = ctx.db.query('messages')
-      .withIndex('by_game_timestamp', q => {
-        const range = q.eq('game_id', game_id)
-        return since_ms !== undefined ? range.gte('timestamp', since_ms / 1000) : range
-      })
-      .order('desc')
+    const bounds = since_ms !== undefined
+      ? { lower: { key: since_ms / 1000, inclusive: true } as const }
+      : undefined
 
-    const recent = await q.take(5000)
-    const filtered = recent.filter(m => !m.discarded)
-
-    const lowConf = filtered.filter((m) => m.low_confidence)
-    const discord = filtered.filter((m) => m.source_type === 'discord')
-    const steam = filtered.filter((m) => m.source_type === 'steam')
-    const reddit = filtered.filter((m) => m.source_type === 'reddit')
+    const [total, lowConf, discord, steam, reddit] = await Promise.all([
+      aggMsgsTotal.count(ctx, { namespace: game_id, bounds }),
+      aggMsgsLowConf.count(ctx, { namespace: game_id, bounds }),
+      aggMsgsDiscord.count(ctx, { namespace: game_id, bounds }),
+      aggMsgsSteam.count(ctx, { namespace: game_id, bounds }),
+      aggMsgsReddit.count(ctx, { namespace: game_id, bounds }),
+    ])
 
     return {
-      total: filtered.length,
-      low_confidence: lowConf.length,
-      by_source: {
-        discord: discord.length,
-        steam: steam.length,
-        reddit: reddit.length,
-      },
+      total,
+      low_confidence: lowConf,
+      by_source: { discord, steam, reddit },
     }
   },
 })
+
+const ALL_LABELS = [
+  'Bug', 'Balance', 'Criticism', 'Suggestion',
+  'Appreciation', 'Performance', 'Junk',
+] as const
 
 export const labelStats = query({
   args: { game_id: v.number(), since_ms: v.optional(v.number()) },
@@ -226,26 +234,22 @@ export const labelStats = query({
   handler: async (ctx, { game_id, since_ms }) => {
     await requireGameAccess(ctx, game_id)
 
-    let q = ctx.db.query('messages')
-      .withIndex('by_game_timestamp', q => {
-        const range = q.eq('game_id', game_id)
-        return since_ms !== undefined ? range.gte('timestamp', since_ms / 1000) : range
-      })
-      .order('desc')
-    
-    const filtered = await q.take(5000)
+    const bounds = since_ms !== undefined
+      ? { lower: { key: since_ms / 1000, inclusive: true } as const }
+      : undefined
 
-    const stats: Record<string, number> = {}
-    let total = 0
-    for (const msg of filtered) {
-      // Usar human_labels si existen, si no labels de ML
-      for (const label of (msg.human_labels ?? msg.labels ?? [])) {
-        stats[label] = (stats[label] || 0) + 1
-        total++
-      }
-    }
+    const counts = await Promise.all(
+      ALL_LABELS.map(async (label) => {
+        const count = await aggMsgsByLabel.count(ctx, {
+          namespace: labelNamespace(game_id, label),
+          bounds,
+        })
+        return { label, count }
+      }),
+    )
 
-    return Object.entries(stats).map(([label, count]) => ({
+    const total = counts.reduce((acc, c) => acc + c.count, 0)
+    return counts.map(({ label, count }) => ({
       label,
       count,
       pct: total > 0 ? Math.round((count / total) * 100) : 0,
@@ -275,37 +279,42 @@ export const getChunksForMessage = query({
 // ─── Mutations ────────────────────────────────────────────────────────────────
 
 export const labelMessage = mutation({
-  args: { 
-    messageId: v.id('messages'), 
-    human_labels: v.array(v.string()) 
+  args: {
+    messageId: v.id('messages'),
+    human_labels: v.array(v.string()),
   },
   handler: async (ctx, { messageId, human_labels }) => {
     const userId = await requireAuth(ctx)
-    const msg = await ctx.db.get(messageId)
-    if (!msg) throw new Error('Mensaje no encontrado')
-    await requireGameAccess(ctx, msg.game_id)
+    const oldDoc = await ctx.db.get(messageId)
+    if (!oldDoc) throw new Error('Mensaje no encontrado')
+    await requireGameAccess(ctx, oldDoc.game_id)
 
     await ctx.db.patch(messageId, {
       human_labels,
       reviewed_by: userId,
       reviewed_at: Date.now(),
       low_confidence: false,
-      // NO sobreescribimos 'labels' para mantener trazabilidad (Audit M1)
     })
+
+    const newDoc = await ctx.db.get(messageId)
+    if (newDoc) await onMessageUpdated(ctx, oldDoc, newDoc)
   },
 })
 
 export const discardMessage = mutation({
   args: { messageId: v.id('messages') },
   handler: async (ctx, { messageId }) => {
-    const msg = await ctx.db.get(messageId)
-    if (!msg) throw new Error('Mensaje no encontrado')
-    await requireGameAccess(ctx, msg.game_id)
+    const oldDoc = await ctx.db.get(messageId)
+    if (!oldDoc) throw new Error('Mensaje no encontrado')
+    await requireGameAccess(ctx, oldDoc.game_id)
 
     await ctx.db.patch(messageId, {
       low_confidence: false,
       discarded: true,
     })
+
+    // discarded=true → el mensaje sale de todos los aggregates activos
+    await onMessageRemoved(ctx, oldDoc)
   },
 })
 
@@ -313,46 +322,47 @@ export const markAsJunk = mutation({
   args: { messageId: v.id('messages') },
   handler: async (ctx, { messageId }) => {
     const userId = await requireAuth(ctx)
-    const msg = await ctx.db.get(messageId)
-    if (!msg) throw new Error('Mensaje no encontrado')
-    await requireGameAccess(ctx, msg.game_id)
+    const oldDoc = await ctx.db.get(messageId)
+    if (!oldDoc) throw new Error('Mensaje no encontrado')
+    await requireGameAccess(ctx, oldDoc.game_id)
 
     await ctx.db.patch(messageId, {
-      human_labels: ["Junk"],
+      human_labels: ['Junk'],
       reviewed_by: userId,
       reviewed_at: Date.now(),
       low_confidence: false,
       discarded: true,
     })
+
+    await onMessageRemoved(ctx, oldDoc)
   },
 })
 
 async function insertBatchLogic(ctx: any, items: any[]) {
   let count = 0
-  const newChunks = []
+  const newChunks: any[] = []
 
   for (const item of items) {
-    // B5: Validar existencia del juego
     const game = await ctx.db
-      .query("games")
-      .withIndex("by_numeric_id", (q: any) => q.eq("numeric_id", item.game_id))
+      .query('games')
+      .withIndex('by_numeric_id', (q: any) => q.eq('numeric_id', item.game_id))
       .first()
-    
+
     if (!game) {
       console.error(`Juego no encontrado para numeric_id: ${item.game_id}`)
       continue
     }
 
-    // Deduplicación basada en el índice by_source
     const existing = await ctx.db.query('messages')
-      .withIndex('by_source', (q: any) => q.eq('source_type', item.source_type).eq('source_id', item.source_id))     
+      .withIndex('by_source', (q: any) =>
+        q.eq('source_type', item.source_type).eq('source_id', item.source_id),
+      )
       .first()
 
     if (existing) continue
 
     const lowConfidence = item.message.low_confidence
 
-    // Inserción del mensaje padre
     const messageId = await ctx.db.insert('messages', {
       ...item.message,
       source_type: item.source_type,
@@ -363,7 +373,10 @@ async function insertBatchLogic(ctx: any, items: any[]) {
       labels: Array.from(new Set(item.chunks.flatMap((c: any) => c.labels))),
     })
 
-    // Inserción de los chunks asociados
+    // Mantener aggregates sincronizados
+    const inserted = await ctx.db.get(messageId)
+    if (inserted) await onMessageInserted(ctx, inserted)
+
     for (const chunk of item.chunks) {
       const chunkId = await ctx.db.insert('chunks', {
         ...chunk,
@@ -422,5 +435,14 @@ export const fetchByIds = internalQuery({
       if (doc) results.push(doc)
     }
     return results
+  },
+})
+
+export const lowConfidenceBadge = query({
+  args: { game_id: v.number() },
+  returns: v.number(),
+  handler: async (ctx, { game_id }) => {
+    await requireGameAccess(ctx, game_id)
+    return await aggMsgsLowConf.count(ctx, { namespace: game_id })
   },
 })

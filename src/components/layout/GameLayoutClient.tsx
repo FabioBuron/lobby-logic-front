@@ -125,9 +125,9 @@ export default function GameLayoutClient({ children }: GameLayoutClientProps) {
   const game = games?.find(g => g._id === gameId)
   const gameNumericId = game?.numeric_id
 
-  const stats = useQuery(
-    api.messages.messageStats,
-    gameNumericId != null ? { game_id: gameNumericId } : 'skip'
+  const lowConfBadge = useQuery(
+    api.messages.lowConfidenceBadge,
+    gameNumericId != null ? { game_id: gameNumericId } : 'skip',
   )
 
   const tabs: TabDef[] = [
@@ -167,7 +167,7 @@ export default function GameLayoutClient({ children }: GameLayoutClientProps) {
       label: t('review'),
       href: (id) => `/games/${id}/review`,
       icon: <IconReview />,
-      badge: stats?.low_confidence,
+      badge: lowConfBadge,
     },
     {
       key: 'settings',

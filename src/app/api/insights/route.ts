@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
 
     if (!gameId) return Response.json({ error: 'gameId requerido' }, { status: 400 })
 
-    const token = await getToken({ template: 'convex' })
+    const token = (await getToken({ template: 'convex' })) ?? undefined
 
     // 1. Resolver juego y verificar permisos
     const game = await fetchQuery(api.games.getGame, { gameId }, { token })

@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { formatDistanceToNow } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 
@@ -360,9 +360,14 @@ export default function DashboardPageClient({ initialGames, userName }: Dashboar
     isLoaded && isSignedIn ? {} : 'skip'
   )
   
+  const nowMsHourly = useMemo(() => {
+    const HOUR = 3600 * 1000
+    return Math.floor(Date.now() / HOUR) * HOUR
+  }, [])
+
   const dashboardStats = useQuery(
     api.games.dashboardStats,
-    isLoaded && isSignedIn ? {} : 'skip'
+    isLoaded && isSignedIn ? { now_ms: nowMsHourly } : 'skip',
   )
   
   const setupDemo = useMutation(api.seed.seedMockData)

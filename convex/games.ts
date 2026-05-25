@@ -1,6 +1,7 @@
 import { mutation, query, internalMutation, internalQuery } from './_generated/server'
 import { internal } from './_generated/api'
 import { v } from 'convex/values'
+import { aggMsgsTotal, aggMsgsLowConf } from './aggregates'
 // ─── Helpers de autenticación ─────────────────────────────────────────────────
 
 async function requireAuth(ctx: any): Promise<string> {
@@ -68,35 +69,42 @@ export const getGameBySlug = query({
  * Consulta de estadísticas globales para el dashboard.
  */
 export const dashboardStats = query({
-  args: {},
+  args: { now_ms: v.optional(v.number()) },
   returns: v.record(v.string(), v.object({
     low_confidence_count: v.number(),
     messages_7d_count: v.number(),
   })),
-  handler: async (ctx) => {
+  handler: async (ctx, { now_ms }) => {
     const userId = await requireAuth(ctx)
     const games = await ctx.db
       .query('games')
       .withIndex('by_owner', (q) => q.eq('owner_id', userId))
       .take(100)
 
-    const stats: Record<string, { low_confidence_count: number, messages_7d_count: number }> = {}
-    for (const game of games) {
-      const lowConf = await ctx.db
-        .query('messages')
-        .withIndex('by_low_confidence', (q) => q.eq('low_confidence', true).eq('game_id', game.numeric_id))
-        .take(5000)
+    // El cliente pasa now_ms redondeado a la hora para maximizar cache hits.
+    // Si no lo pasa, fallback a "todos los datos" (count sin lower bound).
+    const sevenDaysAgo = now_ms !== undefined
+      ? (now_ms - 7 * 24 * 60 * 60 * 1000) / 1000
+      : undefined
 
-      const messages7d = await ctx.db
-        .query('messages')
-        .withIndex('by_game_timestamp', (q) => q.eq('game_id', game.numeric_id).gt('timestamp', Date.now()/1000 - 7*24*3600))
-        .take(5000)
+    const stats: Record<string, { low_confidence_count: number; messages_7d_count: number }> = {}
+
+    await Promise.all(games.map(async (game) => {
+      const bounds = sevenDaysAgo !== undefined
+        ? { lower: { key: sevenDaysAgo, inclusive: true } as const }
+        : undefined
+
+      const [lowConfCount, messages7dCount] = await Promise.all([
+        aggMsgsLowConf.count(ctx, { namespace: game.numeric_id }),
+        aggMsgsTotal.count(ctx, { namespace: game.numeric_id, bounds }),
+      ])
 
       stats[game.numeric_id.toString()] = {
-        low_confidence_count: lowConf.length,
-        messages_7d_count: messages7d.length,
+        low_confidence_count: lowConfCount,
+        messages_7d_count: messages7dCount,
       }
-    }
+    }))
+
     return stats
   },
 })

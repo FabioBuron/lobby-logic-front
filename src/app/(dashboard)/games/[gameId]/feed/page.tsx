@@ -593,7 +593,11 @@ export default function FeedPage() {
   }, [game, hasMarked, markAsViewed])
 
   // Query de mensajes
-  const sinceMs = useMemo(() => periodMs > 0 ? Date.now() - periodMs : undefined, [periodMs])
+  const sinceMs = useMemo(() => {
+    if (periodMs <= 0) return undefined
+    const HOUR = 3600 * 1000
+    return Math.floor((Date.now() - periodMs) / HOUR) * HOUR
+  }, [periodMs])
   // Enviamos todas las fuentes activas a la query
   const querySources = activeSources.size > 0 ? Array.from(activeSources) : undefined
 

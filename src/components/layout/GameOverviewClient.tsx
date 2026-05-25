@@ -200,7 +200,10 @@ export default function GameOverviewClient() {
   // Queries
   const games   = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
   const game    = games?.find(g => g._id === gameId)
-  const sinceMs = useMemo(() => Date.now() - periodMs, [periodMs])
+  const sinceMs = useMemo(() => {
+    const HOUR = 3600 * 1000
+    return Math.floor((Date.now() - periodMs) / HOUR) * HOUR
+  }, [periodMs])
 
   const stats = useQuery(
     api.messages.messageStats,
