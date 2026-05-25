@@ -378,13 +378,27 @@ async function insertBatchLogic(ctx: any, items: any[]) {
     if (inserted) await onMessageInserted(ctx, inserted)
 
     for (const chunk of item.chunks) {
+      // Escribir chunk SIN duplicar embedding en el doc nuevo
+      const { embedding, ...chunkWithoutEmbedding } = chunk
       const chunkId = await ctx.db.insert('chunks', {
-        ...chunk,
+        ...chunkWithoutEmbedding,
+        // embedding intencionalmente omitido para chunks NUEVOS.
+        // Los chunks viejos seguirán teniéndolo hasta el Despliegue C.
         message_id: messageId,
         game_id: item.game_id,
       })
+
+      // Escribir embedding en la tabla dedicada
+      await ctx.db.insert('chunk_vectors', {
+        chunk_id: chunkId,
+        message_id: messageId,
+        game_id: item.game_id,
+        labels: chunk.labels,
+        embedding: chunk.embedding,
+      })
+
       newChunks.push({
-        ...chunk,
+        ...chunk,  // mantenemos embedding aquí porque evaluateAlerts lo usa en memoria
         _id: chunkId,
         message_id: messageId,
         game_id: item.game_id,

@@ -139,7 +139,9 @@ export default defineSchema({
     chunk_text: v.string(),        // texto de la oración/chunk
 
     // ── Embedding ─────────────────────────────────────────────
-    embedding: v.array(v.float64()),
+    // embedding ahora es opcional — durante migración algunos chunks lo tendrán
+    // y otros no. Tras la limpieza del Despliegue C lo eliminaremos.
+    embedding: v.optional(v.array(v.float64())),
     // vector Late Chunking de Gemma-300m ONNX, 768 dimensiones
     // almacenar aquí permite ctx.vectorSearch filtrado por game_id
 
@@ -170,6 +172,8 @@ export default defineSchema({
     // denormalizado desde messages.game_id
     // necesario para filtrar en vectorIndex (Convex solo filtra por campos propios)
   })
+    // Mantenemos el vectorIndex aquí durante la migración para que search.ts
+    // siga funcionando hasta el Despliegue B.
     .vectorIndex('by_embedding', {
       vectorField: 'embedding',
       dimensions: 768,
@@ -177,6 +181,23 @@ export default defineSchema({
     })
     .index('by_message', ['message_id'])
     .index('by_game_label', ['game_id', 'labels']),
+
+  // Nueva tabla dedicada solo a búsqueda vectorial.
+  // Tiene su propio vectorIndex con los mismos filtros.
+  chunk_vectors: defineTable({
+    chunk_id: v.id('chunks'),
+    message_id: v.id('messages'),  // desnormalizado para evitar leer chunks tras vectorSearch
+    game_id: v.number(),
+    labels: v.array(v.string()),
+    embedding: v.array(v.float64()),
+  })
+    .vectorIndex('by_embedding', {
+      vectorField: 'embedding',
+      dimensions: 768,
+      filterFields: ['game_id', 'labels'],
+    })
+    .index('by_chunk', ['chunk_id'])
+    .index('by_message', ['message_id']),
 
 
   // ─────────────────────────────────────────────────────────────────────────
