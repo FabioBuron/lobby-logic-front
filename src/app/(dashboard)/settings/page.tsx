@@ -1,28 +1,69 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { UserProfile, useClerk } from '@clerk/nextjs'
+import { UserProfile, useClerk, useUser } from '@clerk/nextjs'
 import { useTranslation } from '@/lib/i18n/LocalizationContext'
 import { Language } from '@/lib/i18n/translations'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Check, Globe, Trash2, AlertTriangle } from 'lucide-react'
+import { Check, Globe, Trash2, AlertTriangle, Lock } from 'lucide-react'
+import { useTheme } from '@/components/ThemeProvider'
+import { dark } from '@clerk/themes'
 
 export default function GlobalSettingsPage() {
   const { language: globalLang, setLanguage: setGlobalLang, t } = useTranslation()
   const { signOut } = useClerk()
+  const { user } = useUser()
+  const { theme } = useTheme()
   const [localLang, setLocalLang] = useState<Language>(globalLang)
   const [isSaving, setIsSaving] = useState(false)
   const [showSuccess, setShowSuccess] = useState(false)
 
   // Pestaña activa
-  type SettingsTab = 'profile' | 'language' | 'danger'
+  type SettingsTab = 'profile' | 'security' | 'language' | 'danger'
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile')
+
+  // Estados para cambiar contraseña
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+  const [passwordSuccess, setPasswordSuccess] = useState(false)
 
   // Estados para eliminar cuenta
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [confirmText, setConfirmText] = useState('')
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setPasswordError(null)
+    setPasswordSuccess(false)
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError(globalLang === 'es' ? 'Las nuevas contraseñas no coinciden' : 'New passwords do not match')
+      return
+    }
+
+    setIsUpdatingPassword(true)
+
+    try {
+      await user?.updatePassword({
+        currentPassword,
+        newPassword,
+      })
+      setPasswordSuccess(true)
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+    } catch (err: any) {
+      console.error('Error al cambiar contraseña en Clerk:', err)
+      setPasswordError(err.errors?.[0]?.longMessage ?? (globalLang === 'es' ? 'Error al actualizar la contraseña' : 'Error updating password'))
+    } finally {
+      setIsUpdatingPassword(false)
+    }
+  }
 
   const handleDeleteAccount = async () => {
     const requiredText = globalLang === 'es' ? 'ELIMINAR' : 'DELETE'
@@ -116,6 +157,24 @@ export default function GlobalSettingsPage() {
           {t('user_profile')}
         </button>
         <button
+          onClick={() => setActiveTab('security')}
+          className={`tab-item ${activeTab === 'security' ? 'active' : ''}`}
+          style={{
+            background: 'none',
+            border: 'none',
+            outline: 'none',
+            cursor: 'pointer',
+            padding: '12px 16px',
+            fontSize: '14px',
+            fontWeight: 500,
+            color: activeTab === 'security' ? 'var(--color-ink)' : 'var(--color-muted)',
+            borderBottom: activeTab === 'security' ? '2px solid var(--color-primary)' : '2px solid transparent',
+            transition: 'all var(--transition-fast) var(--ease-out)',
+          }}
+        >
+          {t('security')}
+        </button>
+        <button
           onClick={() => setActiveTab('language')}
           className={`tab-item ${activeTab === 'language' ? 'active' : ''}`}
           style={{
@@ -168,14 +227,15 @@ export default function GlobalSettingsPage() {
               <UserProfile 
                 routing="hash"
                 appearance={{
+                  baseTheme: theme === 'dark' ? dark : undefined,
                   variables: {
                     colorPrimary: 'var(--color-primary)', 
                     colorText: 'var(--color-ink)',
                     colorTextSecondary: 'var(--color-muted)',
-                    colorBackground: 'var(--color-canvas)', 
+                    colorBackground: 'var(--color-surface-card)', 
                     fontFamily: 'var(--font-sans)',
                     borderRadius: 'var(--rounded-md)',
-                    colorInputBackground: 'var(--color-canvas)',
+                    colorInputBackground: 'var(--color-surface-soft)',
                     colorInputText: 'var(--color-ink)',
                   },
                   elements: {
@@ -220,9 +280,9 @@ export default function GlobalSettingsPage() {
                       gap: 'var(--space-md)',
                     },
                     profileSectionTitleText: { 
-                      fontFamily: 'var(--font-mono)', 
+                      fontFamily: 'var(--font-sans)', 
                       fontWeight: 600,
-                      fontSize: '11px',
+                      fontSize: '13px',
                       textTransform: 'uppercase',
                       letterSpacing: '0.05em',
                       color: 'var(--color-muted)',
@@ -288,6 +348,155 @@ export default function GlobalSettingsPage() {
                   }
                 }}
               />
+            </div>
+          </section>
+        )}
+
+        {/* Pestaña: Seguridad */}
+        {activeTab === 'security' && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }} className="animate-fade-in">
+            <div>
+              <h3 className="text-title-md" style={{ color: 'var(--color-ink)' }}>{t('profile_security')}</h3>
+              <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>
+                {t('security_description')}
+              </p>
+            </div>
+
+            <div className="card" style={{ padding: 'var(--space-lg)' }}>
+              {!user ? (
+                <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>{t('loading')}</p>
+              ) : !user.passwordEnabled ? (
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 'var(--space-sm)',
+                  padding: '12px 16px',
+                  backgroundColor: 'rgba(212, 160, 23, 0.05)',
+                  border: '1px solid rgba(212, 160, 23, 0.2)',
+                  borderRadius: 'var(--rounded-md)',
+                  color: 'var(--color-warning)',
+                  fontSize: '14px',
+                }}>
+                  <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: '2px' }} />
+                  <span>{t('oauth_user_password_warning')}</span>
+                </div>
+              ) : (
+                <form onSubmit={handleUpdatePassword} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)', maxWidth: '480px' }}>
+                  {passwordError && (
+                    <div style={{
+                      padding: '10px 14px',
+                      backgroundColor: 'rgba(198,69,69,0.05)',
+                      border: '1px solid rgba(198,69,69,0.2)',
+                      borderRadius: 'var(--rounded-md)',
+                      color: 'var(--color-error)',
+                      fontSize: '13px'
+                    }}>
+                      {passwordError}
+                    </div>
+                  )}
+
+                  {passwordSuccess && (
+                    <div style={{
+                      padding: '10px 14px',
+                      backgroundColor: 'rgba(93,184,114,0.05)',
+                      border: '1px solid rgba(93,184,114,0.2)',
+                      borderRadius: 'var(--rounded-md)',
+                      color: 'var(--color-success)',
+                      fontSize: '13px'
+                    }}>
+                      {t('change_password_success')}
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <label className="label" style={{ fontSize: '13px', fontWeight: 600 }}>{t('current_password')}</label>
+                    <input
+                      type="password"
+                      className="input"
+                      value={currentPassword}
+                      onChange={e => setCurrentPassword(e.target.value)}
+                      required
+                      placeholder="••••••••"
+                      style={{
+                        padding: '8px 12px',
+                        borderRadius: 'var(--rounded-md)',
+                        border: '1px solid var(--color-hairline)',
+                        backgroundColor: 'var(--color-canvas)',
+                        color: 'var(--color-ink)',
+                        fontSize: '14px',
+                        outline: 'none',
+                      }}
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <label className="label" style={{ fontSize: '13px', fontWeight: 600 }}>{t('new_password_label')}</label>
+                    <input
+                      type="password"
+                      className="input"
+                      value={newPassword}
+                      onChange={e => setNewPassword(e.target.value)}
+                      required
+                      placeholder="••••••••"
+                      style={{
+                        padding: '8px 12px',
+                        borderRadius: 'var(--rounded-md)',
+                        border: '1px solid var(--color-hairline)',
+                        backgroundColor: 'var(--color-canvas)',
+                        color: 'var(--color-ink)',
+                        fontSize: '14px',
+                        outline: 'none',
+                      }}
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <label className="label" style={{ fontSize: '13px', fontWeight: 600 }}>{t('confirm_new_password_label')}</label>
+                    <input
+                      type="password"
+                      className="input"
+                      value={confirmPassword}
+                      onChange={e => setConfirmPassword(e.target.value)}
+                      required
+                      placeholder="••••••••"
+                      style={{
+                        padding: '8px 12px',
+                        borderRadius: 'var(--rounded-md)',
+                        border: '1px solid var(--color-hairline)',
+                        backgroundColor: 'var(--color-canvas)',
+                        color: 'var(--color-ink)',
+                        fontSize: '14px',
+                        outline: 'none',
+                      }}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isUpdatingPassword}
+                    style={{
+                      marginTop: 'var(--space-xs)',
+                      backgroundColor: 'var(--color-primary)',
+                      color: 'var(--color-on-primary)',
+                      border: 'none',
+                      padding: '10px 20px',
+                      borderRadius: 'var(--rounded-md)',
+                      fontSize: '14px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      width: 'fit-content',
+                      transition: 'all var(--transition-fast) var(--ease-out)',
+                    }}
+                  >
+                    <Lock size={16} />
+                    {isUpdatingPassword ? t('change_password_updating') : t('change_password_button')}
+                  </button>
+                </form>
+              )}
             </div>
           </section>
         )}
@@ -577,14 +786,14 @@ function LanguageOption({ label, flag, active, onClick }: { label: string, flag:
         padding: '8px 16px',
         borderRadius: 'var(--rounded-md)',
         border: '1px solid transparent',
-        backgroundColor: active ? 'var(--color-canvas)' : 'transparent',
+        backgroundColor: active ? 'rgba(217, 141, 113, 0.08)' : 'transparent',
         borderColor: active ? 'var(--color-primary)' : 'transparent',
         color: active ? 'var(--color-primary)' : 'var(--color-muted)',
         fontWeight: active ? 600 : 400,
         fontSize: '14px',
         cursor: 'pointer',
         transition: 'all var(--transition-fast) var(--ease-out)',
-        boxShadow: active ? '0 1px 3px rgba(0,0,0,0.05)' : 'none',
+        boxShadow: active ? '0 1px 3px rgba(217, 141, 113, 0.1)' : 'none',
       }}
     >
       <span style={{ fontSize: '16px' }}>{flag}</span>

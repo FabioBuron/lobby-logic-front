@@ -11,6 +11,10 @@ const customEsES = {
   ...esES,
   userProfile: {
     ...esES.userProfile,
+    emailAddressPage: {
+      ...esES.userProfile?.emailAddressPage,
+      formHint: "Tendrás que verificar esta dirección de correo electrónico antes de poder añadirla a tu cuenta.",
+    },
     connectedAccounts: {
       title: "Cuentas conectadas",
       subtitle: "Gestiona tus cuentas sociales y servicios externos vinculados",
