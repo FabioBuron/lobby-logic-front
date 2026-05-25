@@ -240,60 +240,59 @@ export const deleteGame = mutation({
  * de miles de mensajes debe ser fragmentado y asíncrono.
  */
 export const cleanupGameData = internalMutation({
-  args: { game_numeric_id: v.number() },
-  handler: async (ctx, { game_numeric_id }) => {
-    let deletedCount = 0
-
-    // 1. Borrar notificaciones vinculadas (Lote de 100)
+  args: { game_numeric_id: v.number(), cursor: v.optional(v.string()) },
+  handler: async (ctx, { game_numeric_id, cursor }) => {
+    // 1. Notifications (lote 100)
     const notifs = await ctx.db
       .query('notifications')
       .withIndex('by_game', (q) => q.eq('game_id', game_numeric_id))
       .take(100)
-    
-    for (const n of notifs) {
-      await ctx.db.delete(n._id)
-      deletedCount++
-    }
-
-    // M5: Borrar alertas vinculadas (Lote de 100)
-    if (notifs.length === 0) {
-      const alerts = await ctx.db
-        .query('alerts')
-        .withIndex('by_game', q => q.eq('game_id', game_numeric_id))
-        .take(100)
-      
-      for (const a of alerts) {
-        await ctx.db.delete(a._id)
-        deletedCount++
-      }
-    }
-
-    // 2. Si no quedan notificaciones ni alertas, proceder con mensajes y sus chunks (Lote de 50)
-    if (notifs.length === 0 && deletedCount === 0) {
-      const messages = await ctx.db
-        .query('messages')
-        .withIndex('by_game', (q) => q.eq('game_id', game_numeric_id))
-        .take(50)
-
-      for (const msg of messages) {
-        while (true) {
-          const chunks = await ctx.db
-            .query('chunks')
-            .withIndex('by_message', (q) => q.eq('message_id', msg._id))
-            .take(100)
-          if (chunks.length === 0) break
-          for (const c of chunks) {
-            await ctx.db.delete(c._id)
-            deletedCount++
-          }
-        }
-        await ctx.db.delete(msg._id)
-        deletedCount++
-      }    }
-
-    // 3. Reagendación recursiva si aún existen datos por borrar
-    if (deletedCount > 0) {
+    for (const n of notifs) await ctx.db.delete(n._id)
+    if (notifs.length > 0) {
       await ctx.scheduler.runAfter(0, internal.games.cleanupGameData, { game_numeric_id })
+      return
+    }
+
+    // 2. Alerts (lote 100)
+    const alerts = await ctx.db
+      .query('alerts')
+      .withIndex('by_game', (q) => q.eq('game_id', game_numeric_id))
+      .take(100)
+    for (const a of alerts) await ctx.db.delete(a._id)
+    if (alerts.length > 0) {
+      await ctx.scheduler.runAfter(0, internal.games.cleanupGameData, { game_numeric_id })
+      return
+    }
+
+    // 3. Messages + chunks + chunk_vectors paginados
+    const page = await ctx.db
+      .query('messages')
+      .withIndex('by_game', (q) => q.eq('game_id', game_numeric_id))
+      .paginate({ cursor: cursor ?? null, numItems: 25 })
+
+    for (const msg of page.page) {
+      // chunk_vectors por mensaje
+      const vectors = await ctx.db
+        .query('chunk_vectors')
+        .withIndex('by_message', (q) => q.eq('message_id', msg._id))
+        .take(500)
+      for (const v of vectors) await ctx.db.delete(v._id)
+
+      // chunks por mensaje
+      const chunks = await ctx.db
+        .query('chunks')
+        .withIndex('by_message', (q) => q.eq('message_id', msg._id))
+        .take(500)
+      for (const c of chunks) await ctx.db.delete(c._id)
+
+      await ctx.db.delete(msg._id)
+    }
+
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.games.cleanupGameData, {
+        game_numeric_id,
+        cursor: page.continueCursor,
+      })
     }
   },
 })

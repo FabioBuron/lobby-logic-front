@@ -197,7 +197,8 @@ export default defineSchema({
       filterFields: ['game_id', 'labels'],
     })
     .index('by_chunk', ['chunk_id'])
-    .index('by_message', ['message_id']),
+    .index('by_message', ['message_id'])
+    .index('by_game', ['game_id']),
 
 
   // ─────────────────────────────────────────────────────────────────────────

@@ -1,34 +1,35 @@
 import { internalQuery } from './_generated/server'
 import { v } from 'convex/values'
 
-// ─── Query Handler Puro (100% Testeable) ─────────────────────────────────────
-
 export const getChunkEmbeddingsHandler = async (
   ctx: any,
-  { game_id, label_filter, limit }: { game_id: number; label_filter?: string; limit: number }
+  { game_id, label_filter, limit }: { game_id: number; label_filter?: string; limit: number },
 ) => {
-  // Si hay filtro por etiqueta, tomamos una muestra más grande de la base de datos
-  // y aplicamos filtrado por inclusión en memoria, garantizando compatibilidad.
-  const allChunks = await ctx.db
-    .query('chunks')
-    .withIndex('by_game_label', (q: any) => q.eq('game_id', game_id))
+  // Leemos de chunk_vectors de forma 100% indexada y eficiente por game_id
+  const allVectors = await ctx.db
+    .query('chunk_vectors')
+    .withIndex('by_game', (q: any) => q.eq('game_id', game_id))
     .take(label_filter ? limit * 4 : limit)
 
   const filtered = label_filter
-    ? allChunks.filter((c: any) => c.labels.includes(label_filter))
-    : allChunks
+    ? allVectors.filter((v: any) => v.labels.includes(label_filter))
+    : allVectors
 
-  // Devolver los datos mínimos necesarios para DBSCAN
-  return filtered.slice(0, limit).map((c: any) => ({
-    id: c._id,
-    chunk_text: c.chunk_text,
-    message_id: c.message_id,
-    labels: c.labels,
-    embedding: c.embedding,  // 768 floats — necesario para DBSCAN
-  }))
+  // Resolver chunk_text desde chunks (campo necesario para el endpoint HTTP)
+  const result = []
+  for (const vec of filtered.slice(0, limit)) {
+    const chunk = await ctx.db.get(vec.chunk_id)
+    if (!chunk) continue
+    result.push({
+      id: chunk._id,
+      chunk_text: chunk.chunk_text,
+      message_id: chunk.message_id,
+      labels: vec.labels,
+      embedding: vec.embedding,
+    })
+  }
+  return result
 }
-
-// ─── Convex Query ────────────────────────────────────────────────────────────
 
 export const getChunkEmbeddings = internalQuery({
   args: {
