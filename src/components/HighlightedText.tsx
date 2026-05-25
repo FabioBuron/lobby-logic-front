@@ -38,6 +38,17 @@ interface Props {
   isExpanded: boolean
   activeLabels?: string[]
   highlightLowConfidence?: boolean
+  /**
+   * Chunks ya cargados desde el padre (e.g. listMessages los pre-hidrata).
+   * Si se pasan, NO se llama a getChunksForMessage. Si no, se hace fetch.
+   */
+  preloadedChunks?: Array<{
+    _id: string
+    chunk_index: number
+    chunk_text: string
+    labels: string[]
+    confidence_scores: any
+  }>
 }
 
 export function HighlightedText({
@@ -46,9 +57,16 @@ export function HighlightedText({
   isExpanded,
   activeLabels = [],
   highlightLowConfidence = false,
+  preloadedChunks,
 }: Props) {
   const { language } = useTranslation()
-  const chunks = useQuery(api.messages.getChunksForMessage, { messageId: messageId as any })
+
+  // Solo lanzamos la query si no hay preloadedChunks
+  const fetchedChunks = useQuery(
+    api.messages.getChunksForMessage,
+    preloadedChunks ? 'skip' : { messageId: messageId as any },
+  )
+  const chunks = preloadedChunks ?? fetchedChunks
 
   const content = useMemo(() => {
     if (!chunks || chunks.length === 0) return <span>{fullText}</span>

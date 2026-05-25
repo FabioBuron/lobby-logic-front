@@ -13,6 +13,7 @@ type Alert = {
   name: string;
   game_id: number;
   owner_id: string;
+  last_fired_at?: number;
 };
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -207,14 +208,25 @@ export async function evaluateAlerts(ctx: any, items: any[]) {
     const gameItems = items.filter((i: any) => i.game_id === gameId)
 
     // 1. Alertas de Volumen (Audit R4: una sola query por juego)
-    const volumeAlerts = activeAlerts.filter((a: Alert) => a.type === 'volume' && a.label)
+    const NOW = Date.now()
+    // Filtrar alertas que NO han disparado en la última hora (cooldown de 1h)
+    const volumeAlerts = activeAlerts.filter((a: Alert) => {
+      if (a.type !== 'volume' || !a.label) return false
+      const cooledDown = NOW - (a.last_fired_at ?? 0) >= 3600000
+      return cooledDown
+    })
+
     if (volumeAlerts.length > 0) {
-      const hourAgo = Date.now() / 1000 - 3600
+      const hourAgo = NOW / 1000 - 3600
+
+      // Tomamos hasta 500 mensajes de la última hora (techo seguro para optimizar read budget)
       const recent = await ctx.db
         .query('messages')
-        .withIndex('by_game_timestamp', (q: any) => q.eq('game_id', gameId).gt('timestamp', hourAgo))
-        .take(5000)
-      
+        .withIndex('by_game_timestamp', (q: any) =>
+          q.eq('game_id', gameId).gt('timestamp', hourAgo),
+        )
+        .take(500)
+
       const countsByLabel = new Map<string, number>()
       for (const m of recent as any[]) {
         const labels: string[] = m.human_labels ?? m.labels ?? []

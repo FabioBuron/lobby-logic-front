@@ -72,7 +72,7 @@ export const backfillChunkVectors = internalMutation({
       .paginate({ cursor: cursor ?? null, numItems: PAGE })
 
     let copiedThisBatch = 0
-    for (const chunk of page.page) {
+    for (const chunk of page.page as any[]) {
       if (!chunk.embedding) continue
 
       // ¿ya está en chunk_vectors?
@@ -114,3 +114,64 @@ export const backfillChunkVectors = internalMutation({
     }
   },
 })
+
+/**
+ * Borra el campo embedding de los chunks viejos que ya fueron copiados a chunk_vectors.
+ * Lanzar tras verificar que search.ts funciona correctamente con chunk_vectors.
+ */
+export const stripChunkEmbeddings = internalMutation({
+  args: {
+    cursor: v.optional(v.string()),
+    processed: v.optional(v.number()),
+    stripped: v.optional(v.number()),
+  },
+  handler: async (ctx, { cursor, processed, stripped }) => {
+    const PAGE = 100
+    const totalSoFar = processed ?? 0
+    const strippedSoFar = stripped ?? 0
+
+    const page = await ctx.db
+      .query('chunks')
+      .paginate({ cursor: cursor ?? null, numItems: PAGE })
+
+    let strippedThisBatch = 0
+    for (const chunk of page.page as any[]) {
+      if (!chunk.embedding) continue
+
+      // Verificar que existe en chunk_vectors antes de borrar el embedding
+      const vec = await ctx.db
+        .query('chunk_vectors')
+        .withIndex('by_chunk', (q: any) => q.eq('chunk_id', chunk._id))
+        .first()
+
+      if (!vec) {
+        console.warn(`[stripChunkEmbeddings] chunk ${chunk._id} no tiene chunk_vector — saltando`)
+        continue
+      }
+
+      await ctx.db.patch(chunk._id, { embedding: undefined } as any)
+      strippedThisBatch++
+    }
+
+    const newTotal = totalSoFar + page.page.length
+    const newStripped = strippedSoFar + strippedThisBatch
+    console.log(
+      `[stripChunkEmbeddings] procesados ${newTotal} chunks, ` +
+      `embeddings strippeados ${newStripped}`,
+    )
+
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.migrations.stripChunkEmbeddings, {
+        cursor: page.continueCursor,
+        processed: newTotal,
+        stripped: newStripped,
+      })
+    } else {
+      console.log(
+        `[stripChunkEmbeddings] COMPLETADO. Total: ${newTotal} chunks, ` +
+        `${newStripped} strippeados.`,
+      )
+    }
+  },
+})
+

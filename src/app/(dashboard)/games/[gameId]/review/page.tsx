@@ -96,8 +96,12 @@ function ConfRing({ value, size = 44 }: { value: number; size?: number }) {
 
 // ─── Chunks panel en detalle ──────────────────────────────────────────────────
 
-function ChunkDetail({ messageId }: { messageId: string }) {
-  const chunks = useQuery(api.messages.getChunksForMessage, { messageId: messageId as any })
+function ChunkDetail({ messageId, preloadedChunks }: { messageId: string; preloadedChunks?: any[] }) {
+  const fetchedChunks = useQuery(
+    api.messages.getChunksForMessage,
+    preloadedChunks ? 'skip' : { messageId: messageId as any },
+  )
+  const chunks = preloadedChunks ?? fetchedChunks
 
   if (!chunks) {
     return (
@@ -504,6 +508,7 @@ export default function ReviewPage() {
                       fullText={current.text} 
                       isExpanded={true}
                       highlightLowConfidence={true}
+                      preloadedChunks={(current as any).chunks}
                     />
                   </div>
                 </div>
@@ -554,7 +559,7 @@ export default function ReviewPage() {
                 <p className="text-eyebrow" style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-sm)' }}>
                   Análisis del pipeline
                 </p>
-                <ChunkDetail messageId={current._id} />
+                <ChunkDetail messageId={current._id} preloadedChunks={(current as any).chunks} />
               </div>
 
               {/* Anotación manual */}

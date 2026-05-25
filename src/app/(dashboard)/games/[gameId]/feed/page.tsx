@@ -178,9 +178,13 @@ function ConfidenceBar({ label, score }: { label: string; score: number }) {
 
 // ─── Chunk expandido ─────────────────────────────────────────────────────────
 
-function ChunksPanel({ messageId }: { messageId: string }) {
+function ChunksPanel({ messageId, preloadedChunks }: { messageId: string; preloadedChunks?: any[] }) {
   const { t, language } = useTranslation()
-  const chunks = useQuery(api.messages.getChunksForMessage, { messageId: messageId as any })
+  const fetchedChunks = useQuery(
+    api.messages.getChunksForMessage,
+    preloadedChunks ? 'skip' : { messageId: messageId as any },
+  )
+  const chunks = preloadedChunks ?? fetchedChunks
 
   if (!chunks) {
     return (
@@ -416,6 +420,7 @@ function MessageCard({ msg, gameId, activeLabels, autoExpand = false, lastViewed
             fullText={msg.text} 
             isExpanded={expanded}
             activeLabels={activeLabels}
+            preloadedChunks={(msg as any).chunks}
           />
         </div>
 
@@ -457,7 +462,7 @@ function MessageCard({ msg, gameId, activeLabels, autoExpand = false, lastViewed
               </button>
             )}
           </div>
-          <ChunksPanel messageId={msg._id} />
+          <ChunksPanel messageId={msg._id} preloadedChunks={(msg as any).chunks} />
         </div>
       )}
 

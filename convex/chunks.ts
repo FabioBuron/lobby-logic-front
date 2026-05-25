@@ -7,11 +7,7 @@ export const fetchByIds = internalQuery({
     const results = []
     for (const id of ids) {
       const doc = await ctx.db.get(id)
-      if (doc) {
-        // Stripping embedding por si todavía no ha pasado el Despliegue C
-        const { embedding: _e, ...rest } = doc as any
-        results.push(rest)
-      }
+      if (doc) results.push(doc)
     }
     return results
   },
@@ -19,12 +15,7 @@ export const fetchByIds = internalQuery({
 
 export const fetchById = internalQuery({
   args: { id: v.id('chunks') },
-  handler: async (ctx, { id }) => {
-    const doc = await ctx.db.get(id)
-    if (!doc) return null
-    const { embedding: _e, ...rest } = doc as any
-    return rest
-  },
+  handler: async (ctx, { id }) => ctx.db.get(id),
 })
 
 /**
@@ -40,8 +31,7 @@ export const fetchByVectorIdsWithSource = internalQuery({
       if (!vec) continue
       const chunk = await ctx.db.get(vec.chunk_id)
       if (!chunk) continue
-      const { embedding: _e, ...rest } = chunk as any
-      out.push({ vectorId: vid, chunk: rest })
+      out.push({ vectorId: vid, chunk })
     }
     return out
   },

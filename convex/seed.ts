@@ -210,16 +210,23 @@ export const seedMockData = mutation({
             }
           }
 
-          await ctx.db.insert('chunks', {
+          const chunkId = await ctx.db.insert('chunks', {
             message_id: messageId,
             game_id: targetGameId,
             chunk_text: chunkData.text,
             chunk_index: chunkIdx,
-            embedding: new Array(768).fill(0.0),
             labels: chunkData.labels,
             confidence_scores: confidenceScores,
             cache_hit: false,
             embedding_method: 'late',
+          })
+
+          await ctx.db.insert('chunk_vectors', {
+            chunk_id: chunkId,
+            message_id: messageId,
+            game_id: targetGameId,
+            labels: chunkData.labels,
+            embedding: new Array(768).fill(0.0),
           })
         }
         count++

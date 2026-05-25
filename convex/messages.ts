@@ -87,6 +87,57 @@ export const fetchById = internalQuery({
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
+// Campos que el feed/review necesitan ver. context_json y otros campos pesados
+// se cargan bajo demanda con queries dedicadas si es necesario (Audit A3).
+function projectMessage(msg: any) {
+  return {
+    _id: msg._id,
+    _creationTime: msg._creationTime,
+    source_type: msg.source_type,
+    source_id: msg.source_id,
+    game_id: msg.game_id,
+    text: msg.text,
+    language: msg.language,
+    channel_id: msg.channel_id,
+    channel_name: msg.channel_name,
+    guild_id: msg.guild_id,
+    app_id: msg.app_id,
+    recommended: msg.recommended,
+    hours_played: msg.hours_played,
+    score: msg.score,
+    url: msg.url,
+    timestamp: msg.timestamp,
+    low_confidence: msg.low_confidence,
+    labels: msg.labels,
+    human_labels: msg.human_labels,
+    reviewed_by: msg.reviewed_by,
+    reviewed_at: msg.reviewed_at,
+    discarded: msg.discarded,
+    // OMITIDO: context_json, fetched_at, pipeline_phase, is_reply,
+    //          reply_to_id, has_attachments, early_access,
+    //          parent_id, reddit_type
+  }
+}
+async function hydrateChunks(ctx: any, messageIds: any[]) {
+  const result: Record<string, any[]> = {}
+  for (const mid of messageIds) {
+    const chunks = await ctx.db
+      .query('chunks')
+      .withIndex('by_message', (q: any) => q.eq('message_id', mid))
+      .take(500)
+    result[mid] = chunks
+      .sort((a: any, b: any) => (a.chunk_index ?? 0) - (b.chunk_index ?? 0))
+      .map((c: any) => ({
+        _id: c._id,
+        chunk_index: c.chunk_index,
+        chunk_text: c.chunk_text,
+        labels: c.labels,
+        confidence_scores: c.confidence_scores,
+      }))
+  }
+  return result
+}
+
 export const listMessages = query({
   args: {
     game_id: v.number(),
@@ -98,71 +149,147 @@ export const listMessages = query({
     include_discarded: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const { game_id, paginationOpts, source_types, since_ms, low_confidence, labels, include_discarded } = args
+    const {
+      game_id,
+      paginationOpts,
+      source_types,
+      since_ms,
+      low_confidence,
+      labels,
+      include_discarded,
+    } = args
 
     await requireGameAccess(ctx, game_id)
 
     // Si busca low_confidence, usamos el índice dedicado
     if (low_confidence === true) {
-      const p = await ctx.db.query('messages')
-        .withIndex('by_low_confidence', q => q.eq('low_confidence', true).eq('game_id', game_id))
+      const p = await ctx.db
+        .query('messages')
+        .withIndex('by_low_confidence', (q) =>
+          q.eq('low_confidence', true).eq('game_id', game_id),
+        )
         .order('desc')
         .paginate(paginationOpts)
 
-      p.page = p.page.filter(msg => {
-        if (!include_discarded && msg.discarded) return false
-        if (since_ms && msg.timestamp * 1000 < since_ms) return false
-        if (source_types && source_types.length > 0 && !source_types.includes(msg.source_type)) return false
-        if (labels && labels.length > 0) {
-          const hasMatch = (msg.human_labels ?? msg.labels ?? []).some((l: string) => labels.includes(l))
-          if (!hasMatch) return false
-        }
-        return true
-      })
+      p.page = p.page
+        .filter((msg) => {
+          if (!include_discarded && msg.discarded) return false
+          if (since_ms && msg.timestamp * 1000 < since_ms) return false
+          if (
+            source_types &&
+            source_types.length > 0 &&
+            !source_types.includes(msg.source_type)
+          )
+            return false
+          if (labels && labels.length > 0) {
+            const hasMatch = (msg.human_labels ?? msg.labels ?? []).some(
+              (l: string) => labels.includes(l),
+            )
+            if (!hasMatch) return false
+          }
+          return true
+        })
+        .map(projectMessage) as any
+
+      // Pre-hidratar chunks para evitar 50 queries adicionales en el cliente
+      const messageIds = p.page.map((m: any) => m._id)
+      const chunksByMessage = await hydrateChunks(ctx, messageIds)
+      p.page = p.page.map((m: any) => ({
+        ...m,
+        chunks: chunksByMessage[m._id] ?? [],
+      })) as any
+
       return p
     }
 
     // Si hay exactamente una fuente, usamos el índice por fuente
     if (source_types?.length === 1) {
-      const p = await ctx.db.query('messages')
-        .withIndex('by_game_source', q => q.eq('game_id', game_id).eq('source_type', source_types[0] as any))
+      const p = await ctx.db
+        .query('messages')
+        .withIndex('by_game_source', (q) =>
+          q
+            .eq('game_id', game_id)
+            .eq('source_type', source_types[0] as any),
+        )
         .order('desc')
         .paginate(paginationOpts)
 
-      p.page = p.page.filter(msg => {
-        if (!include_discarded && msg.discarded) return false
-        if (since_ms && msg.timestamp * 1000 < since_ms) return false
-        if (low_confidence !== undefined && msg.low_confidence !== low_confidence) return false
-        if (labels && labels.length > 0) {
-          const hasMatch = (msg.human_labels ?? msg.labels ?? []).some((l: string) => labels.includes(l))
-          if (!hasMatch) return false
-        }
-        return true
-      })
+      p.page = p.page
+        .filter((msg) => {
+          if (!include_discarded && msg.discarded) return false
+          if (since_ms && msg.timestamp * 1000 < since_ms) return false
+          if (
+            low_confidence !== undefined &&
+            msg.low_confidence !== low_confidence
+          )
+            return false
+          if (labels && labels.length > 0) {
+            const hasMatch = (msg.human_labels ?? msg.labels ?? []).some(
+              (l: string) => labels.includes(l),
+            )
+            if (!hasMatch) return false
+          }
+          return true
+        })
+        .map(projectMessage) as any
+
+      // Pre-hidratar chunks para evitar 50 queries adicionales en el cliente
+      const messageIds = p.page.map((m: any) => m._id)
+      const chunksByMessage = await hydrateChunks(ctx, messageIds)
+      p.page = p.page.map((m: any) => ({
+        ...m,
+        chunks: chunksByMessage[m._id] ?? [],
+      })) as any
+
       return p
     }
 
     // Por defecto: usar by_game_timestamp que nos permite acotar por since_ms de forma eficiente
-    let q = ctx.db.query('messages')
-      .withIndex('by_game_timestamp', q => {
+    let q = ctx.db
+      .query('messages')
+      .withIndex('by_game_timestamp', (q) => {
         const range = q.eq('game_id', game_id)
-        return since_ms !== undefined ? range.gte('timestamp', since_ms / 1000) : range
+        return since_ms !== undefined
+          ? range.gte('timestamp', since_ms / 1000)
+          : range
       })
       .order('desc')
 
     const p = await q.paginate(paginationOpts)
 
     // Filtrado en memoria para criterios secundarios
-    p.page = p.page.filter(msg => {
-      if (!include_discarded && msg.discarded) return false
-      if (source_types && source_types.length > 0 && !source_types.includes(msg.source_type)) return false
-      if (low_confidence !== undefined && msg.low_confidence !== low_confidence) return false
-      if (labels && labels.length > 0) {
-        const hasMatch = (msg.human_labels ?? msg.labels ?? []).some((l: string) => labels.includes(l))
-        if (!hasMatch) return false
-      }
-      return true
-    })
+    p.page = p.page
+      .filter((msg) => {
+        if (!include_discarded && msg.discarded) return false
+        if (
+          source_types &&
+          source_types.length > 0 &&
+          !source_types.includes(msg.source_type)
+        )
+          return false
+        if (
+          low_confidence !== undefined &&
+          msg.low_confidence !== low_confidence
+        )
+          return false
+        if (labels && labels.length > 0) {
+          const hasMatch = (msg.human_labels ?? msg.labels ?? []).some(
+            (l: string) => labels.includes(l),
+          )
+          if (!hasMatch) return false
+        }
+        return true
+      })
+      .map(projectMessage) as any
+
+    // Pre-hidratar chunks para evitar 50 queries adicionales en el cliente
+    const messageIds = p.page.map((m: any) => m._id)
+    const chunksByMessage = await hydrateChunks(ctx, messageIds)
+    p.page = p.page.map((m: any) => ({
+      ...m,
+      chunks: chunksByMessage[m._id] ?? [],
+    })) as any
+
     return p
   },
 })
@@ -173,15 +300,19 @@ export const listLowConfidence = query({
   handler: async (ctx, { game_id }) => {
     await requireGameAccess(ctx, game_id)
     const CAP = 1000
-    const results = await ctx.db.query('messages')
-      .withIndex('by_low_confidence', q => q.eq('low_confidence', true).eq('game_id', game_id))
-      .order('desc').take(CAP + 1)
+    const results = await ctx.db
+      .query('messages')
+      .withIndex('by_low_confidence', (q) =>
+        q.eq('low_confidence', true).eq('game_id', game_id),
+      )
+      .order('desc')
+      .take(CAP + 1)
 
-    // Filtrar descartados
-    const raw = results.filter(m => !m.discarded)
-    return { 
-      items: raw.slice(0, CAP), 
-      capped: raw.length > CAP 
+    // Filtrar descartados y proyectar campos ligeros
+    const raw = results.filter((m) => !m.discarded).map(projectMessage)
+    return {
+      items: raw.slice(0, CAP),
+      capped: raw.length > CAP,
     }
   },
 })
@@ -269,10 +400,7 @@ export const getChunksForMessage = query({
       .withIndex('by_message', (q) => q.eq('message_id', messageId))
       .take(500)
 
-    // Ordenar y omitir embeddings pesados (Audit A4)
-    return chunks
-      .sort((a, b) => (a.chunk_index ?? 0) - (b.chunk_index ?? 0))
-      .map(({ embedding, ...rest }) => rest)
+    return chunks.sort((a, b) => (a.chunk_index ?? 0) - (b.chunk_index ?? 0))
   },
 })
 

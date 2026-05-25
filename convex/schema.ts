@@ -138,13 +138,6 @@ export default defineSchema({
     chunk_index: v.number(),        // posición 0-based dentro del mensaje
     chunk_text: v.string(),        // texto de la oración/chunk
 
-    // ── Embedding ─────────────────────────────────────────────
-    // embedding ahora es opcional — durante migración algunos chunks lo tendrán
-    // y otros no. Tras la limpieza del Despliegue C lo eliminaremos.
-    embedding: v.optional(v.array(v.float64())),
-    // vector Late Chunking de Gemma-300m ONNX, 768 dimensiones
-    // almacenar aquí permite ctx.vectorSearch filtrado por game_id
-
     // ── Clasificación mmBERT ───────────────────────────────────
     labels: v.array(v.string()),
     // etiquetas activas (prob > 0.5): ["Bug", "Performance"]
@@ -172,13 +165,6 @@ export default defineSchema({
     // denormalizado desde messages.game_id
     // necesario para filtrar en vectorIndex (Convex solo filtra por campos propios)
   })
-    // Mantenemos el vectorIndex aquí durante la migración para que search.ts
-    // siga funcionando hasta el Despliegue B.
-    .vectorIndex('by_embedding', {
-      vectorField: 'embedding',
-      dimensions: 768,
-      filterFields: ['game_id', 'labels'],
-    })
     .index('by_message', ['message_id'])
     .index('by_game_label', ['game_id', 'labels']),
 
