@@ -64,6 +64,14 @@ export const TRANSLATIONS = {
     language_description: 'Selecciona el idioma que prefieres para navegar por Lobby Logic.',
     user_profile: 'Perfil de Usuario',
     profile_description: 'Gestiona tu información personal, correos y seguridad.',
+    delete_account: 'Eliminar cuenta',
+    delete_account_description: 'Una vez que elimines tu cuenta, no habrá marcha atrás. Se borrarán permanentemente todos tus juegos, mensajes, análisis y configuraciones.',
+    delete_account_button: 'Eliminar mi cuenta permanentemente',
+    delete_account_confirm_title: '¿Confirmas la eliminación de tu cuenta?',
+    delete_account_confirm_description: 'Esta acción es irreversible y borrará todos tus datos. Para confirmar, escribe "ELIMINAR" a continuación:',
+    delete_account_confirm_placeholder: 'Escribe ELIMINAR para confirmar',
+    delete_account_error: 'Error al eliminar la cuenta. Por favor, inténtalo de nuevo.',
+    delete_account_deleting: 'Eliminando cuenta...',
     
     // Game Overview / Dashboard
     overview: 'Resumen',
@@ -173,6 +181,14 @@ export const TRANSLATIONS = {
     language_description: 'Select your preferred language for navigating Lobby Logic.',
     user_profile: 'User Profile',
     profile_description: 'Manage your personal information, email addresses, and security.',
+    delete_account: 'Delete Account',
+    delete_account_description: 'Once you delete your account, there is no turning back. All your games, messages, analyses, and settings will be permanently deleted.',
+    delete_account_button: 'Delete my account permanently',
+    delete_account_confirm_title: 'Confirm account deletion',
+    delete_account_confirm_description: 'This action is irreversible and will delete all your data. To confirm, type "DELETE" below:',
+    delete_account_confirm_placeholder: 'Type DELETE to confirm',
+    delete_account_error: 'Error deleting account. Please try again.',
+    delete_account_deleting: 'Deleting account...',
     
     // Game Overview / Dashboard
     overview: 'Overview',
