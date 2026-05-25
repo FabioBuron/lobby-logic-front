@@ -48,7 +48,7 @@ export default function DashboardClient({
       <aside style={{
         width: '280px',
         borderRight: '1px solid var(--color-hairline)',
-        backgroundColor: 'var(--color-canvas)',
+        backgroundColor: 'var(--color-surface-soft)',
         display: 'flex',
         flexDirection: 'column',
         position: 'fixed',
@@ -79,7 +79,7 @@ export default function DashboardClient({
       
       <aside style={{
         width: '280px',
-        backgroundColor: 'var(--color-canvas)',
+        backgroundColor: 'var(--color-surface-soft)',
         position: 'fixed',
         top: 0, bottom: 0, left: isSidebarOpen ? 0 : '-280px',
         zIndex: 101,

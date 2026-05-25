@@ -82,7 +82,7 @@ export default function NotificationsPanel({ onClose, games }: NotificationsPane
         right: 0,
         width: 340,
         maxHeight: 520,
-        backgroundColor: 'var(--color-canvas)',
+        backgroundColor: 'var(--color-surface-card)',
         border: '1px solid var(--color-hairline)',
         borderRadius: 'var(--rounded-lg)',
         boxShadow: '0 10px 30px rgba(0,0,0,0.1)',
