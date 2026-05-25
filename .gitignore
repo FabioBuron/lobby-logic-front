@@ -25,6 +25,7 @@ next-env.d.ts
 .antigravitycli/
 openspec/
 skills-lock.json
+ux-audit.mjs
 
 # Exclusiones de Markdown
 docs/
