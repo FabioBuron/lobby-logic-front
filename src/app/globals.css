@@ -70,48 +70,71 @@
   --color-surface-soft:      #f5f0e8;
   --color-surface-card:      #efe9de;
   --color-surface-cream-strong: #e8e0d2;
+  --color-message-bg:        var(--color-canvas);
 
   --color-on-primary:        #ffffff;
   --color-on-dark:           #faf9f5;
   --color-on-dark-soft:      #a09d96;
   --color-surface-dark:          #252320;
   --color-surface-dark-elevated: #2d2b28;
+
+  /* Variables semánticas para Zonas de Peligro (Danger Zones) */
+  --color-danger-bg-soft:     rgba(198, 69, 69, 0.02);
+  --color-danger-bg:          rgba(198, 69, 69, 0.04);
+  --color-danger-border:      rgba(198, 69, 69, 0.15);
 }
 
-/* ── TEMA OSCURO ── */
 [data-theme='dark'] {
-  --color-ink:               #f4f4f5; /* Zinc-100 */
-  --color-body:              #a1a1aa; /* Zinc-400 */
-  --color-body-strong:       #fafafa; /* Zinc-50 */
-  --color-muted:             #71717a; /* Zinc-500 */
-  --color-muted-soft:        #52525b; /* Zinc-600 */
+  --color-ink:               #e7e4df; /* Ivory cálido suave */
+  --color-body:              #9f9b94; /* Gris arena suave y descansado */
+  --color-body-strong:       #f1ede6; /* Blanco cálido / Marfil muy amigable a la vista */
+  --color-muted:             #8a857d; /* Gris intermedio descansado */
+  --color-muted-soft:        #6d6861;
 
-  --color-hairline:          #27272a; /* Zinc-800: borde nítido */
-  --color-hairline-soft:     #18181b; /* Zinc-900: borde muy tenue */
+  --color-hairline:          #2b2824; /* Bordes carbón cálido muy suaves */
+  --color-hairline-soft:     #1e1c19;
 
-  --color-canvas:            #09090b; /* Zinc-950: fondo noche ultra-profundo */
-  --color-surface-soft:      #121215; /* Zinc-900 modificado: sidebar e inputs deshabilitados */
-  --color-surface-card:      #18181b; /* Zinc-900 puro: tarjetas de datos para elevación visual */
-  --color-surface-cream-strong: #27272a; /* Zinc-800: hover y estados activos secundarios */
+  --color-canvas:            #0c0b0a; /* Fondo negro volcánico cálido (estilo e-reader) */
+  --color-surface-soft:      #131210;
+  --color-surface-card:      #1a1816; /* Tarjetas carbón cálido */
+  --color-surface-cream-strong: #2b2824;
+  --color-message-bg:        #1d1b18; /* Gris carbón cálido descansado, "negro menos negro" que resalta sobre el canvas */
 
   --color-on-primary:        #ffffff;
-  --color-on-dark:           #f4f4f5;
-  --color-on-dark-soft:      #a1a1aa;
-  --color-surface-dark:      #121215;
-  --color-surface-dark-elevated: #18181b;
+  --color-on-dark:           #e7e4df;
+  --color-on-dark-soft:      #9f9b94;
+  --color-surface-dark:      #131210;
+  --color-surface-dark-elevated: #1a1816;
   
   /* Ajustes sutiles para primarios en dark */
   --color-primary:           #d98d71; /* Naranja Terracota sofisticado */
   --color-primary-active:    #cc785c;
   --color-primary-disabled:  #27272a;
+
+  /* Variables semánticas para Zonas de Peligro (Danger Zones) en modo oscuro - más fuertes pero elegantes */
+  --color-danger-bg-soft:     rgba(198, 69, 69, 0.08); /* 8% de opacidad, claramente visible en dark */
+  --color-danger-bg:          rgba(198, 69, 69, 0.12); /* 12% de opacidad para headers y contrastes */
+  --color-danger-border:      rgba(198, 69, 69, 0.28); /* 28% de opacidad para bordes nítidos */
 }
 
 [data-theme='dark'] img[src="/logo.svg"] {
   filter: none; /* Mantener los colores reales idénticos al modo claro */
   background-color: #ffffff; /* Rectángulo blanco de fondo */
-  padding: 1px 3px; /* Enmarcado ceñido súper discreto para que el logo no pierda escala visual */
+  box-sizing: content-box !important; /* Forzar expansión del enmarcado hacia fuera */
+  padding: 1px 3px; /* Enmarcado ceñido súper discreto */
+  margin: -1px -3px; /* Compensar margen negativo exacto para no alterar la maquetación flex lateral */
   border-radius: 3px; /* Bordes proporcionales súper finos */
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); /* Sombra suave para darle volumen */
+}
+
+/* Incremento selectivo de contraste para badges y alertas de error/bug en modo oscuro */
+[data-theme='dark'] .badge-bug {
+  background-color: rgba(198, 69, 69, 0.24) !important;
+  border-color: rgba(198, 69, 69, 0.45) !important;
+}
+[data-theme='dark'] .badge-error {
+  background-color: rgba(198, 69, 69, 0.24) !important;
+  border-color: rgba(198, 69, 69, 0.45) !important;
 }
 
 /* ─────────────────────────────────────────────
@@ -122,6 +145,29 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+
+  /* Firefox custom scrollbar styling */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-hairline) transparent;
+}
+
+/* Custom premium scrollbars for Webkit/Blink engines (Chrome, Edge, Safari) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--color-hairline);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-muted-soft);
 }
 
 html {
@@ -1070,4 +1116,41 @@ body {
   ::view-transition-group(root) {
     animation: none !important;
   }
+}
+
+/* ─────────────────────────────────────────────
+   LAYOUT CLASSES (Evita Hydration Mismatches)
+───────────────────────────────────────────── */
+.sidebar-desktop {
+  width: 280px;
+  border-right: 1px solid var(--color-hairline);
+  background-color: var(--color-surface-soft);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 50;
+  transition: left 0.3s var(--ease-out);
+}
+
+.main-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transition: margin-left 0.3s var(--ease-out);
+}
+
+.top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background-color: var(--color-canvas);
+  opacity: 0.95;
+  backdrop-filter: blur(8px);
+  z-index: 80;
+  transition: height 0.3s var(--ease-out), padding 0.3s var(--ease-out), border-bottom 0.3s var(--ease-out);
 }
