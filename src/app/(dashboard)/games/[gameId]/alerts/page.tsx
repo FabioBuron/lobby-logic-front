@@ -4,9 +4,10 @@ import { useState, useOptimistic, startTransition } from 'react'
 import { useQuery, useMutation } from 'convex/react'
 import { useAuth } from '@clerk/nextjs'
 import { api } from '@/convex/_generated/api'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { formatDistanceToNow } from 'date-fns'
-import { es } from 'date-fns/locale'
+import { es, enUS } from 'date-fns/locale'
+import { useTranslation } from '@/lib/i18n/LocalizationContext'
 import { ALERT_VOLUME_LABELS, translateLabel } from '@/lib/labels'
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
@@ -487,6 +488,11 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
 // ─── Historial de notificaciones ─────────────────────────────────────────────
 
 function NotificationHistory({ gameNumericId }: { gameNumericId: number }) {
+  const params = useParams()
+  const gameId = params.gameId as string
+  const { push } = useRouter()
+  const { t, language } = useTranslation()
+
   const notifications = useQuery(api.alerts.listNotifications, {
     game_id: gameNumericId,
     limit: 20,
@@ -544,62 +550,84 @@ function NotificationHistory({ gameNumericId }: { gameNumericId: number }) {
         </div>
       ) : (
         <div>
-          {notifications.map((n: any) => (
-            <div
-              key={n._id}
-              style={{
-                padding: 'var(--space-sm) var(--space-lg)',
-                borderBottom: '1px solid var(--color-hairline-soft)',
-                backgroundColor: n.read ? 'transparent' : 'rgba(204,120,92,0.03)',
-                display: 'flex', gap: 'var(--space-sm)', alignItems: 'flex-start',
-              }}
-            >
-              <div style={{
-                width: 5, height: 5, borderRadius: '50%', flexShrink: 0, marginTop: 6,
-                backgroundColor: n.read ? 'transparent' : 'var(--color-primary)',
-              }} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
-                    <span style={{ color: n.alert_type === 'semantic' ? 'var(--color-accent-teal)' : 'var(--color-accent-amber)' }}>
-                      {n.alert_type === 'semantic' ? <IconSemantic /> : <IconVolume />}
-                    </span>
-                    <span className="text-label-sm" style={{ color: 'var(--color-body-strong)' }}>
-                      {n.alert_name}
+          {notifications.map((n: any) => {
+            const isClickable = n.message_id || (n.alert_type === 'volume' && n.volume_label)
+            return (
+              <div
+                key={n._id}
+                onClick={() => {
+                  if (n.alert_type === 'semantic' && n.message_id) {
+                    push(`/games/${gameId}/feed?messageId=${n.message_id}`)
+                  } else if (n.alert_type === 'volume' && n.volume_label) {
+                    push(`/games/${gameId}/feed?labels=${encodeURIComponent(n.volume_label)}`)
+                  }
+                }}
+                style={{
+                  padding: 'var(--space-sm) var(--space-lg)',
+                  borderBottom: '1px solid var(--color-hairline-soft)',
+                  backgroundColor: n.read ? 'transparent' : 'rgba(204,120,92,0.03)',
+                  display: 'flex', gap: 'var(--space-sm)', alignItems: 'flex-start',
+                  cursor: isClickable ? 'pointer' : 'default',
+                  transition: 'background-color var(--transition-fast)',
+                }}
+                onMouseEnter={e => {
+                  if (isClickable) {
+                    e.currentTarget.style.backgroundColor = 'var(--color-surface-soft)'
+                  }
+                }}
+                onMouseLeave={e => {
+                  if (isClickable) {
+                    e.currentTarget.style.backgroundColor = n.read ? 'transparent' : 'rgba(204,120,92,0.03)'
+                  }
+                }}
+              >
+                <div style={{
+                  width: 5, height: 5, borderRadius: '50%', flexShrink: 0, marginTop: 6,
+                  backgroundColor: n.read ? 'transparent' : 'var(--color-primary)',
+                }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
+                      <span style={{ color: n.alert_type === 'semantic' ? 'var(--color-accent-teal)' : 'var(--color-accent-amber)' }}>
+                        {n.alert_type === 'semantic' ? <IconSemantic /> : <IconVolume />}
+                      </span>
+                      <span className="text-label-sm" style={{ color: 'var(--color-body-strong)' }}>
+                        {n.alert_name}
+                      </span>
+                    </div>
+                    <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 9 }}>
+                      {formatDistanceToNow(new Date(n._creationTime), { addSuffix: true, locale: language === 'en' ? enUS : es })}
                     </span>
                   </div>
-                  <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 9 }}>
-                    {formatDistanceToNow(new Date(n._creationTime), { addSuffix: true, locale: es })}
-                  </span>
+
+                  {n.alert_type === 'semantic' && n.matched_chunk && (
+                    <p className="text-body-sm" style={{
+                      color: 'var(--color-muted)', fontSize: 12,
+                      overflow: 'hidden', display: '-webkit-box',
+                      WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+                    }}>
+                      {n.matched_chunk}
+                    </p>
+                  )}
+                  {n.alert_type === 'semantic' && n.match_score && (
+                    <span className="badge badge-info" style={{ fontSize: 9, marginTop: 3 }}>
+                      {Math.round(n.match_score * 100)}% match
+                    </span>
+                  )}
+
+                  {n.alert_type === 'volume' && (
+                    <p className="text-body-sm" style={{ color: 'var(--color-muted)', fontSize: 12 }}>
+                      <strong style={{ color: 'var(--color-body-strong)' }}>{n.volume_count}</strong> mensajes de{' '}
+                      <span className={`badge badge-${(n.volume_label ?? '').toLowerCase()}`} style={{ fontSize: 9 }}>
+                        {n.volume_label}
+                      </span>{' '}
+                      en la última hora
+                    </p>
+                  )}
                 </div>
-
-                {n.alert_type === 'semantic' && n.matched_chunk && (
-                  <p className="text-body-sm" style={{
-                    color: 'var(--color-muted)', fontSize: 12,
-                    overflow: 'hidden', display: '-webkit-box',
-                    WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
-                  }}>
-                    {n.matched_chunk}
-                  </p>
-                )}
-                {n.alert_type === 'semantic' && n.match_score && (
-                  <span className="badge badge-info" style={{ fontSize: 9, marginTop: 3 }}>
-                    {Math.round(n.match_score * 100)}% match
-                  </span>
-                )}
-
-                {n.alert_type === 'volume' && (
-                  <p className="text-body-sm" style={{ color: 'var(--color-muted)', fontSize: 12 }}>
-                    <strong style={{ color: 'var(--color-body-strong)' }}>{n.volume_count}</strong> mensajes de{' '}
-                    <span className={`badge badge-${(n.volume_label ?? '').toLowerCase()}`} style={{ fontSize: 9 }}>
-                      {n.volume_label}
-                    </span>{' '}
-                    en la última hora
-                  </p>
-                )}
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>

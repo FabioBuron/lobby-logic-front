@@ -7,8 +7,9 @@ import { api } from '@/convex/_generated/api'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { formatDistanceToNow } from 'date-fns'
-import { es } from 'date-fns/locale'
-import { translateLabel, ANALYTIC_LABELS, labelColor } from '@/lib/labels'
+import { es, enUS } from 'date-fns/locale'
+import { translateLabel, ANALYTIC_LABELS, labelColor, HUMAN_LABEL_NORMALIZE } from '@/lib/labels'
+import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
@@ -36,16 +37,7 @@ function IconArrow({ size = 12 }: { size?: number }) {
   )
 }
 
-function IconPulse({ size = 8 }: { size?: number }) {
-  return (
-    <span style={{
-      display: 'inline-block',
-      width: size, height: size, borderRadius: '50%',
-      backgroundColor: 'var(--color-success)',
-      animation: 'pulse 2s ease infinite',
-    }} />
-  )
-}
+
 
 // ─── Sub-componentes ──────────────────────────────────────────────────────────
 
@@ -184,6 +176,7 @@ export default function GameOverviewClient() {
   const params = useParams()
   const { push } = useRouter()
   const gameId = params.gameId as string
+  const { t, language } = useTranslation()
 
   const [periodMs, setPeriodMs] = useState(7 * 24 * 60 * 60 * 1000)
 
@@ -223,15 +216,27 @@ export default function GameOverviewClient() {
 
   const labelData = useMemo(() => {
     if (!rawLabelData) return []
-    return rawLabelData.map(d => {
-      const translated = translateLabel(d.label)
+    
+    const countsMap = new Map<string, number>()
+    for (const d of rawLabelData) {
+      const canonical = HUMAN_LABEL_NORMALIZE[d.label] ?? d.label
+      countsMap.set(canonical, (countsMap.get(canonical) ?? 0) + d.count)
+    }
+
+    const totalCount = Array.from(countsMap.values()).reduce((a, b) => a + b, 0)
+
+    return ANALYTIC_LABELS.map(canonical => {
+      const count = countsMap.get(canonical) ?? 0
+      const pct = totalCount > 0 ? Math.round((count / totalCount) * 100) : 0
+      const translated = translateLabel(canonical, language)
       return {
-        ...d,
         label: translated,
-        color: labelColor(d.label)
+        count,
+        pct,
+        color: labelColor(canonical)
       }
     })
-  }, [rawLabelData])
+  }, [rawLabelData, language])
 
   const isLoading = !stats
 
@@ -254,32 +259,32 @@ export default function GameOverviewClient() {
         ) : (
           <>
             <KpiCard
-              label={`Mensajes · ${PERIOD_OPTIONS.find(p => p.ms === periodMs)?.label}`}
-              value={stats!.total.toLocaleString('es')}
-              sub="Total en el período"
+              label={`${t('messages')} · ${PERIOD_OPTIONS.find(p => p.ms === periodMs)?.label}`}
+              value={stats!.total.toLocaleString(language)}
+              sub={t('total_period')}
             />
             <KpiCard
               label="Discord"
-              value={stats!.by_source.discord.toLocaleString('es')}
-              sub="Mensajes de Discord"
+              value={stats!.by_source.discord.toLocaleString(language)}
+              sub={t('discord_messages')}
               color="#5865f2"
             />
             <KpiCard
               label="Steam"
-              value={stats!.by_source.steam.toLocaleString('es')}
-              sub="Reviews de Steam"
+              value={stats!.by_source.steam.toLocaleString(language)}
+              sub={t('steam_reviews')}
               color="#1a9fff"
             />
             <KpiCard
               label="Reddit"
-              value={stats!.by_source.reddit.toLocaleString('es')}
-              sub="Posts y comentarios"
+              value={stats!.by_source.reddit.toLocaleString(language)}
+              sub={t('reddit_posts')}
               color="#e05a1a"
             />
             <KpiCard
-              label="Revisión pendiente"
-              value={stats!.low_confidence.toLocaleString('es')}
-              sub="Clasificación incierta"
+              label={t('pending_review')}
+              value={stats!.low_confidence.toLocaleString(language)}
+              sub={t('label_stat')}
               highlight={stats!.low_confidence > 0}
             />
           </>
@@ -312,10 +317,10 @@ export default function GameOverviewClient() {
             alignItems: 'center',
           }}>
             <p className="text-eyebrow" style={{ color: 'var(--color-primary)' }}>
-              Distribución de etiquetas
+              {t('distribution')}
             </p>
             <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
-              Sobre chunks del período
+              {t('chunks_period')}
             </p>
           </div>
 
@@ -326,7 +331,7 @@ export default function GameOverviewClient() {
               </div>
             ) : labelData.length === 0 ? (
               <div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span className="text-body-sm" style={{ color: 'var(--color-muted)' }}>No hay datos suficientes para mostrar la distribución.</span>
+                <span className="text-body-sm" style={{ color: 'var(--color-muted)' }}>{t('no_distribution_data')}</span>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
@@ -372,9 +377,8 @@ export default function GameOverviewClient() {
             alignItems: 'center',
           }}>
             <p className="text-eyebrow" style={{ color: 'var(--color-primary)' }}>
-              Actividad reciente
+              {t('recent_activity')}
             </p>
-            <IconPulse />
           </div>
 
           {/* Lista */}
@@ -391,7 +395,7 @@ export default function GameOverviewClient() {
             ) : recentMessages.items.length === 0 ? (
               <div style={{ padding: 'var(--space-xl)', textAlign: 'center' }}>
                 <p className="text-body-sm" style={{ color: 'var(--color-on-dark-soft)' }}>
-                  Sin mensajes en el período
+                  {t('no_messages_period')}
                 </p>
               </div>
             ) : (
@@ -418,7 +422,7 @@ export default function GameOverviewClient() {
                       e.currentTarget.style.backgroundColor = `${color}08`
                       e.currentTarget.style.paddingLeft = 'var(--space-lg)'
                     }}
-                    onClick={() => push(`/games/${gameId}/feed`)}
+                    onClick={() => push(`/games/${gameId}/feed?messageId=${msg._id}`)}
                   >
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
                     <span className="text-eyebrow" style={{
@@ -430,7 +434,7 @@ export default function GameOverviewClient() {
                       {SOURCE_LABELS[msg.source_type] ?? msg.source_type}
                     </span>
                     <span className="text-eyebrow" style={{ color: 'var(--color-on-dark-soft)', fontSize: 10 }}>
-                      {formatDistanceToNow(new Date(msg.timestamp * 1000), { addSuffix: true, locale: es })}
+                      {formatDistanceToNow(new Date(msg.timestamp * 1000), { addSuffix: true, locale: language === 'en' ? enUS : es })}
                     </span>
                   </div>
                   <p style={{
@@ -447,7 +451,7 @@ export default function GameOverviewClient() {
                   </p>
                   {msg.low_confidence && (
                     <span className="badge badge-warning" style={{ marginTop: 4, fontSize: 9 }}>
-                      Revisión pendiente
+                      {t('pending_review')}
                     </span>
                   )}
                 </div>
@@ -470,7 +474,7 @@ export default function GameOverviewClient() {
                 color: 'var(--color-primary)', textDecoration: 'none',
               }}
             >
-              Ver todos los mensajes <IconArrow />
+              {t('view_all_messages')} <IconArrow />
             </Link>
           </div>
         </div>
@@ -492,7 +496,7 @@ export default function GameOverviewClient() {
             alignItems: 'center',
           }}>
             <p className="text-eyebrow" style={{ color: 'var(--color-primary)' }}>
-              Alertas activas
+              {t('active_alerts')}
             </p>
             <Link
               href={`/games/${gameId}/alerts`}
@@ -503,16 +507,16 @@ export default function GameOverviewClient() {
                 color: 'var(--color-primary)', textDecoration: 'none',
               }}
             >
-              Ver todas <IconArrow size={10} />
+              {t('view_all')} <IconArrow size={10} />
             </Link>
           </div>
 
           {alerts.length === 0 ? (
             <div style={{ padding: 'var(--space-xl)', textAlign: 'center' }}>
               <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>
-                No hay alertas configuradas.{' '}
+                {t('no_alerts_config')}{' '}
                 <Link href={`/games/${gameId}/alerts`} style={{ color: 'var(--color-primary)' }}>
-                  Crear primera alerta
+                  {t('create_first_alert')}
                 </Link>
               </p>
             </div>
@@ -546,7 +550,7 @@ export default function GameOverviewClient() {
                       {alert.name}
                     </p>
                     <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10, marginTop: 2 }}>
-                      {alert.type === 'semantic' ? 'Semántica' : 'Volumen'}
+                      {alert.type === 'semantic' ? t('semantic') : t('volume')}
                       {alert.type === 'volume' && alert.label && ` · ${alert.label}`}
                     </p>
                   </div>

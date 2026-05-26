@@ -2,6 +2,7 @@
 
 import { useState, useCallback, use } from 'react'
 import { useQuery } from 'convex/react'
+import { useAuth } from '@clerk/nextjs'
 import { api } from '@/convex/_generated/api'
 import { useTranslation } from '@/lib/i18n/LocalizationContext'
 import { translateLabel, ANALYTIC_LABELS } from '@/lib/labels'
@@ -12,7 +13,8 @@ import { Sparkles, BarChart2, MessageSquare, ChevronDown, ChevronUp, Sliders } f
 
 export default function InsightsPage({ params: paramsPromise }: { params: Promise<{ gameId: string }> }) {
   const params = use(paramsPromise)
-  const game = useQuery(api.games.getGame, { gameId: params.gameId as any })
+  const { isLoaded, isSignedIn } = useAuth()
+  const game = useQuery(api.games.getGame, isLoaded && isSignedIn ? { gameId: params.gameId as any } : 'skip')
   const { t, language } = useTranslation()
 
   const [clusters, setClusters] = useState<any[]>([])
