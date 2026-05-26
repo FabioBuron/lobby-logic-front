@@ -3,34 +3,8 @@
 import { useQuery } from 'convex/react'
 import { api } from '@/convex/_generated/api'
 import { useMemo } from 'react'
-import { translateLabel, isLowConfidence } from '@/lib/labels'
+import { translateLabel, isLowConfidence, labelBgColor, labelTextColor } from '@/lib/labels'
 import { useTranslation } from '@/lib/i18n/LocalizationContext'
-
-const LABEL_COLORS: Record<string, string> = {
-  Bug: 'rgba(198, 69, 69, 0.15)',
-  Balance: 'rgba(212, 160, 23, 0.15)',
-  Crítica: 'rgba(108, 106, 100, 0.15)',
-  Criticism: 'rgba(108, 106, 100, 0.15)',
-  Sugerencia: 'rgba(16, 124, 112, 0.15)',
-  Suggestion: 'rgba(16, 124, 112, 0.15)',
-  Aprecio: 'rgba(34, 139, 34, 0.15)',
-  Appreciation: 'rgba(34, 139, 34, 0.15)',
-  Rendimiento: 'rgba(204, 120, 92, 0.15)',
-  Performance: 'rgba(204, 120, 92, 0.15)',
-}
-
-const LABEL_TEXT_COLORS: Record<string, string> = {
-  Bug: '#c64545',
-  Balance: '#a67d0a',
-  Crítica: '#6c6a64',
-  Criticism: '#6c6a64',
-  Sugerencia: '#107c70',
-  Suggestion: '#107c70',
-  Aprecio: '#228b22',
-  Appreciation: '#228b22',
-  Rendimiento: '#cc785c',
-  Performance: '#cc785c',
-}
 
 interface Props {
   messageId: string
@@ -94,18 +68,17 @@ export function HighlightedText({
         if (i > 0) filteredElements.push(<span key={`sep-${i}`} style={{ color: 'var(--color-muted)', margin: '0 8px' }}>...</span>)
 
         const primaryLabel = chunk.labels.find((l: string) => activeLabels.includes(l)) || chunk.labels[0]
-        const translated = translateLabel(primaryLabel, language)
-        const textColor = LABEL_TEXT_COLORS[translated] || LABEL_TEXT_COLORS[primaryLabel] || 'inherit'
+
 
         filteredElements.push(
           <span
             key={chunk._id}
             style={{
-              backgroundColor: LABEL_COLORS[translated] || LABEL_COLORS[primaryLabel] || 'transparent',
-              color: textColor,
+              backgroundColor: labelBgColor(primaryLabel),
+              color: labelTextColor(primaryLabel),
               padding: '1px 3px',
               borderRadius: 'var(--rounded-sm)',
-              borderBottom: `2px solid ${textColor}40`,
+              borderBottom: `2px solid ${labelTextColor(primaryLabel)}40`,
               fontWeight: 600,
             }}
           >
@@ -168,20 +141,17 @@ export function HighlightedText({
         const labelToShow = hasFilter 
           ? (chunk.labels.find((l: string) => activeLabels.includes(l)) || chunk.labels[0])
           : chunk.labels[0]
-        
-        const translated = translateLabel(labelToShow, language)
-        const textColor = LABEL_TEXT_COLORS[translated] || LABEL_TEXT_COLORS[labelToShow] || 'inherit'
 
         elements.push(
           <span
             key={chunk._id}
             style={{
-              backgroundColor: LABEL_COLORS[translated] || LABEL_COLORS[labelToShow] || 'transparent',
-              color: textColor,
+              backgroundColor: labelBgColor(labelToShow),
+              color: labelTextColor(labelToShow),
               padding: '1px 3px',
               margin: '0 1px',
               borderRadius: 'var(--rounded-sm)',
-              borderBottom: `2px solid ${textColor}40`,
+              borderBottom: `2px solid ${labelTextColor(labelToShow)}40`,
               fontWeight: 600,
               lineHeight: 1.65,
               boxDecorationBreak: 'clone',
