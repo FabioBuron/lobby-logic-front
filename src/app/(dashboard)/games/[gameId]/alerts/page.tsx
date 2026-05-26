@@ -642,7 +642,7 @@ export default function AlertsPage() {
 
   const { isLoaded, isSignedIn } = useAuth()
   const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
-  const game = games?.find(g => g._id === gameId)
+  const game = games?.find((g: any) => g._id === gameId)
 
   const alertsRaw = useQuery(
     api.alerts.listAlerts,

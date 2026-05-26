@@ -8,6 +8,7 @@ import { api } from '@/convex/_generated/api'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Settings2, ChevronDown, ChevronUp, Plus, X } from 'lucide-react'
 import { translateLabel } from '@/lib/labels'
+import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -520,9 +521,10 @@ export default function SearchPage() {
   }
 
   const { isLoaded, isSignedIn } = useAuth()
+  const { t } = useTranslation()
   // Juego activo
   const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
-  const game  = games?.find(g => g._id === gameId)
+  const game  = games?.find((g: any) => g._id === gameId)
 
   // ── Health check del motor ────────────────────────────────────────────────
 
@@ -684,7 +686,7 @@ export default function SearchPage() {
             }}
           >
             <Settings2 size={14} />
-            {showMobileFilters ? 'Cerrar filtros' : 'Filtros'}
+              {showMobileFilters ? t('close_filters') : t('filters')}
             {showMobileFilters ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
         </div>
@@ -787,7 +789,7 @@ export default function SearchPage() {
               disabled={loading || !query.trim() || engineIsDown}
               style={{ minWidth: 130, justifyContent: 'center', flexShrink: 0 }}
             >
-              {loading ? <IconSpinner size={14} /> : 'Buscar'}
+                {loading ? <IconSpinner size={14} /> : t('search_action')}
             </button>
           </div>
         </div>
@@ -825,7 +827,7 @@ export default function SearchPage() {
               <IconWarning />
               <div>
                 <p className="text-label-sm" style={{ color: 'var(--color-body-strong)' }}>
-                  {error === 'motor_unavailable' ? 'Motor no disponible' : error}
+                  {error === 'motor_unavailable' ? t('engine_unavailable') : error}
                 </p>
               </div>
             </div>

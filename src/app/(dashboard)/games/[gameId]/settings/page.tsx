@@ -8,6 +8,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { getChannelHint } from '@/lib/channelHints'
 import { ScraperSchedulePicker } from '@/components/ScraperSchedulePicker'
 import { IconSteam, IconDiscord, IconReddit } from '@/components/ui/Icons'
+import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
 // ─── Tipo de canal Discord ────────────────────────────────────────────────────
 
@@ -296,8 +297,9 @@ export default function SettingsPage() {
   const gameId = params.gameId as string
 
   const { isLoaded, isSignedIn } = useAuth()
+  const { t } = useTranslation()
   const games      = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
-  const game       = games?.find(g => g._id === gameId)
+  const game       = games?.find((g: any) => g._id === gameId)
 
   // Toggle optimista para el estado del juego
   const [optimisticGame, applyOptimisticGame] = useOptimistic(
@@ -609,7 +611,7 @@ async function handleSave() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-md)' }}>
                 <div style={{ flex: 1 }}>
                   <p className="text-label-sm" style={{ color: 'var(--color-ink)' }}>
-                    {optimisticGame?.active ? 'Pausar monitorización' : 'Reactivar monitorización'}
+                    {optimisticGame?.active ? t('pause_monitoring') : t('reactivate_monitoring')}
                   </p>
                   <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>
                     {optimisticGame?.active
@@ -626,7 +628,7 @@ async function handleSave() {
                     color: optimisticGame?.active ? 'var(--color-warning)' : 'var(--color-success)' 
                   }}
                 >
-                  {optimisticGame?.active ? 'Pausar juego' : 'Reactivar juego'}
+                  {optimisticGame?.active ? t('pause_game') : t('reactivate_game')}
                 </button>
               </div>
 
@@ -648,7 +650,7 @@ async function handleSave() {
                       <IconWarning size={16} />
                     </div>
                     <div>
-                      <p className="text-label-sm" style={{ color: 'var(--color-error)' }}>Acción irreversible</p>
+                <p className="text-label-sm" style={{ color: 'var(--color-error)' }}>{t('irreversible_action')}</p>
                       <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>
                         Escribe <strong>{game.name}</strong> para confirmar la eliminación:
                       </p>
@@ -690,7 +692,7 @@ async function handleSave() {
 
         {/* ── Columna Derecha: Fuentes de Datos ── */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xl)' }}>
-          <Section title="Fuentes de datos">
+          <Section title={t('data_sources')}>
             {/* Steam */}
             <div style={{ 
               padding: 'var(--space-md)', 
@@ -712,7 +714,7 @@ async function handleSave() {
                   <TagInput
                     values={steamIds}
                     onChange={setSteamIds}
-                    placeholder="Añadir App ID..."
+                    placeholder={t('add_app_id')}
                     validate={v => /^\d+$/.test(v)}
                   />
                 </div>
@@ -740,7 +742,7 @@ async function handleSave() {
                   <TagInput
                     values={subreddits}
                     onChange={setSubreddits}
-                    placeholder="Añadir subreddit..."
+                    placeholder={t('add_subreddit')}
                   />
                 </div>
               )}

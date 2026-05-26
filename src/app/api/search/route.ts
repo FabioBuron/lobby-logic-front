@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     // 2. Validar que el usuario es dueño del juego
     const games = await fetchQuery(api.games.listGames, {}, { token })
     const numericGameId = typeof game_id === 'number' ? game_id : Number(game_id)
-    const game = games.find(g => g._id === game_id || g.numeric_id === numericGameId)
+    const game = games.find((g: any) => g._id === game_id || g.numeric_id === numericGameId)
     if (!game) return Response.json({ error: 'Juego no encontrado' }, { status: 404 })
 
     // 3. Query expansion —  Generar vector (Llamada al microservicio de Embeddings)

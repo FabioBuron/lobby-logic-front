@@ -100,8 +100,6 @@ export default function GameLayoutClient({ children }: GameLayoutClientProps) {
   const gameId = params.gameId as string
   const { t, isLoaded: translationsLoaded } = useTranslation()
 
-  if (!translationsLoaded) return null
-
   const [isFocusActive, setIsFocusActive] = useState(false)
 
   useEffect(() => {
@@ -117,13 +115,15 @@ export default function GameLayoutClient({ children }: GameLayoutClientProps) {
 
   const { isLoaded, isSignedIn } = useAuth()
   const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
-  const game = games?.find(g => g._id === gameId)
+  const game = games?.find((g: any) => g._id === gameId)
   const gameNumericId = game?.numeric_id
 
   const lowConfBadge = useQuery(
     api.messages.lowConfidenceBadge,
     gameNumericId != null ? { game_id: gameNumericId } : 'skip',
   )
+
+  if (!translationsLoaded) return null
 
   const tabs: TabDef[] = [
     {
