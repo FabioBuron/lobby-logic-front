@@ -568,7 +568,7 @@ export default function GlobalSettingsPage() {
         {activeTab === 'danger' && (
           <section className="card animate-fade-in" style={{ 
             border: '1px dashed var(--color-error)', 
-            backgroundColor: 'rgba(198, 69, 69, 0.01)',
+            backgroundColor: 'var(--color-danger-bg-soft)',
             display: 'flex', 
             flexDirection: 'column', 
             alignItems: 'center',
@@ -588,8 +588,8 @@ export default function GlobalSettingsPage() {
               {/* Caja de advertencia estructurada (Mejora de UX) */}
               <div style={{ 
                 textAlign: 'left', 
-                backgroundColor: 'rgba(198, 69, 69, 0.03)', 
-                border: '1px solid rgba(198, 69, 69, 0.08)', 
+                backgroundColor: 'var(--color-danger-bg)', 
+                border: '1px solid var(--color-danger-border)', 
                 borderRadius: 'var(--rounded-md)',
                 padding: 'var(--space-md) var(--space-lg)',
                 marginTop: 'var(--space-xs)',
