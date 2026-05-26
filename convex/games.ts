@@ -262,6 +262,12 @@ export const cleanupGameData = internalMutation({
       return
     }
 
+    const oldStats = await ctx.db
+    .query('game_stats' as any)
+    .withIndex('by_game', (q: any) => q.eq('game_id', game_numeric_id))
+    .first()
+  if (oldStats) await ctx.db.delete(oldStats._id)
+
     // 3. Messages + chunks + chunk_vectors paginados
     const page = await ctx.db
       .query('messages')
