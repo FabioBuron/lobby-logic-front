@@ -10,7 +10,7 @@ import { es } from 'date-fns/locale'
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
-const LABELS_VOLUME = ['Bug', 'Balance', 'Criticism', 'Suggestion', 'Appreciation', 'Performance', 'Junk'] as const
+const LABELS_VOLUME = ['Bug', 'Balance', 'Criticism', 'Suggestion', 'Appreciation', 'Performance', 'Junk', 'Generic'] as const
 type VolumeLabel = typeof LABELS_VOLUME[number]
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
