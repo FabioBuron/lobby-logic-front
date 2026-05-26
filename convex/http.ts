@@ -18,6 +18,8 @@ const SCORE_KEYS: Record<string, string> = {
   Junk:         'Junk',
   Performance:  'Performance',
   Suggestion:   'Suggestion',
+  generic: 'Generic',
+  Generic: 'Generic',
 }
 
 function normalizeConfidenceScores(scores: Record<string, number>) {
