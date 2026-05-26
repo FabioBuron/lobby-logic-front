@@ -6,6 +6,7 @@ import { getChannelHint } from '@/lib/channelHints'
 import { ScraperSchedulePicker } from '@/components/ScraperSchedulePicker'
 import { motion, AnimatePresence } from 'framer-motion'
 import { IconSteam, IconDiscord, IconReddit } from '@/components/ui/Icons'
+import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -120,6 +121,7 @@ function StepBar({ current }: { current: Step }) {
 
 export default function NewGameWizard({ hideHeader }: { hideHeader?: boolean }) {
   const router = useRouter()
+  const { t } = useTranslation()
 
   // ── Estado del wizard ──────────────────────────────────────────────────────
   const [step, setStep] = useState<Step>(1)
@@ -378,13 +380,13 @@ export default function NewGameWizard({ hideHeader }: { hideHeader?: boolean }) 
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <IconWarning size={14} />
-                  <span className="text-label-sm">El juego se creó, pero hubo errores en las plataformas:</span>
+                  <span className="text-label-sm">{t('game_created_with_platform_errors')}</span>
                 </div>
                 <ul style={{ margin: 0, paddingLeft: 24, fontSize: 12 }}>
                   {partialErrors.map((err) => <li key={err}>{err}</li>)}
                 </ul>
                 <p style={{ fontSize: 11, marginTop: 4, opacity: 0.8 }}>
-                  Corrige los datos abajo y pulsa "Reintentar" o finaliza para configurar Discord.
+                  {t('fix_platform_errors_hint')}
                 </p>
                 {createdGameId && (
                   <button 

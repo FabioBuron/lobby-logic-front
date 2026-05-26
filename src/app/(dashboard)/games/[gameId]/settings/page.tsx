@@ -567,7 +567,7 @@ async function handleSave() {
             </div>
           )}
 
-          <Section title="Información general">
+          <Section title={t('general_info')}>
             <div>
               <label className="label">Nombre del juego</label>
               <input

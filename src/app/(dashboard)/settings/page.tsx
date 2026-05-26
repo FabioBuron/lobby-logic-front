@@ -601,7 +601,7 @@ export default function GlobalSettingsPage() {
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '13px', color: 'var(--color-body)' }}>
                   <span style={{ color: 'var(--color-error)', fontWeight: 'bold' }}>•</span>
                   {globalLang === 'es' ? (
-                    <span><strong>Acción irreversible:</strong> No podrás recuperar el acceso a tu cuenta ni restaurar tus datos en el futuro.</span>
+                    <span><strong>{t('irreversible_action')}:</strong> {t('irreversible_action_detail')}</span>
                   ) : (
                     <span><strong>Irreversible action:</strong> You won't be able to recover account access or restore your data in the future.</span>
                   )}
@@ -609,7 +609,7 @@ export default function GlobalSettingsPage() {
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '13px', color: 'var(--color-body)' }}>
                   <span style={{ color: 'var(--color-error)', fontWeight: 'bold' }}>•</span>
                   {globalLang === 'es' ? (
-                    <span><strong>Pérdida de datos:</strong> Se eliminarán permanentemente todos tus juegos monitorizados, configuraciones de scrapers y alertas activas.</span>
+                    <span><strong>{t('data_loss')}:</strong> {t('data_loss_detail')}</span>
                   ) : (
                     <span><strong>Data loss:</strong> All your monitored games, scraper settings, and active alerts will be permanently deleted.</span>
                   )}
@@ -617,7 +617,7 @@ export default function GlobalSettingsPage() {
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '13px', color: 'var(--color-body)' }}>
                   <span style={{ color: 'var(--color-error)', fontWeight: 'bold' }}>•</span>
                   {globalLang === 'es' ? (
-                    <span><strong>Historial purgado:</strong> Todos los mensajes de feedback recopilados e insights generados serán borrados de nuestros servidores.</span>
+                    <span><strong>{t('purged_history')}:</strong> {t('purged_history_detail')}</span>
                   ) : (
                     <span><strong>History purged:</strong> All collected feedback messages and generated insights will be wiped from our servers.</span>
                   )}

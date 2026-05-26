@@ -331,6 +331,7 @@ function EmptyState({
   onAdd: (q: string) => void,
   disabled: boolean
 }) {
+  const { t } = useTranslation()
   const [newQuery, setNewQuery] = useState('')
 
   const handleAdd = () => {
@@ -343,7 +344,7 @@ function EmptyState({
   return (
     <div style={{ marginTop: 'var(--space-md)' }}>
       <p className="text-eyebrow" style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-sm)', fontSize: 10 }}>
-        TAGS DE BÚSQUEDA RÁPIDA
+        {t('quick_search_tags')}
       </p>
       <div style={{
         display: 'grid',
@@ -398,7 +399,7 @@ function EmptyState({
             </button>
             <button
               onClick={() => onDelete(q)}
-              title="Eliminar tag"
+              title={t('delete_tag')}
               style={{
                 padding: '0 var(--space-sm)',
                 background: 'none',
@@ -431,7 +432,7 @@ function EmptyState({
         }}>
           <input 
             type="text"
-            placeholder="Nuevo tag rápido..."
+            placeholder={t('quick_tag_placeholder')}
             value={newQuery}
             onChange={e => setNewQuery(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleAdd()}
@@ -663,7 +664,7 @@ export default function SearchPage() {
             {engineIsDown && (
               <button 
                 onClick={checkHealth} 
-                title="Reintentar conexión"
+                title={t('retry_connection')}
                 style={{ background: 'none', border: 'none', padding: '0 0 0 2px', cursor: 'pointer', color: 'var(--color-primary)', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center' }}
               >
                 ↻
@@ -934,6 +935,7 @@ export default function SearchPage() {
 
 // Extraído para reutilizar en móvil y desktop
 function SearchFiltersContent({ minScore, setMinScore, limit, setLimit, showInfo, setShowInfo }: any) {
+  const { t } = useTranslation()
   return (
     <div style={{
       backgroundColor: 'var(--color-surface-card)',
@@ -945,7 +947,7 @@ function SearchFiltersContent({ minScore, setMinScore, limit, setLimit, showInfo
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 'var(--space-md)' }}>
         <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
-          PARÁMETROS DE BÚSQUEDA
+          {t('search_params')}
         </p>
         <button 
           onMouseEnter={() => setShowInfo(true)}
@@ -976,18 +978,18 @@ function SearchFiltersContent({ minScore, setMinScore, limit, setLimit, showInfo
               zIndex: 100,
             }}
           >
-            <p className="text-label-sm" style={{ color: 'var(--color-ink)', marginBottom: 6, fontSize: 11 }}>¿Cómo funcionan?</p>
+            <p className="text-label-sm" style={{ color: 'var(--color-ink)', marginBottom: 6, fontSize: 11 }}>{t('how_it_works')}</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div>
-                <p className="text-eyebrow" style={{ fontSize: 7, color: 'var(--color-primary)', marginBottom: 2 }}>SIMILITUD</p>
+                <p className="text-eyebrow" style={{ fontSize: 7, color: 'var(--color-primary)', marginBottom: 2 }}>{t('similarity')}</p>
                 <p className="text-body-xs" style={{ color: 'var(--color-muted)', lineHeight: 1.3, fontSize: 10 }}>
-                  Filtra qué tan parecido debe ser el mensaje a tu búsqueda. 90% es muy estricto, 60% es más creativo.
+                  {t('similarity_help')}
                 </p>
               </div>
               <div>
-                <p className="text-eyebrow" style={{ fontSize: 7, color: 'var(--color-primary)', marginBottom: 2 }}>MÁXIMO RESULTADOS</p>
+                <p className="text-eyebrow" style={{ fontSize: 7, color: 'var(--color-primary)', marginBottom: 2 }}>{t('max_results')}</p>
                 <p className="text-body-xs" style={{ color: 'var(--color-muted)', lineHeight: 1.3, fontSize: 10 }}>
-                  Límite de fragmentos a recuperar del motor de vectores.
+                  {t('max_results_help')}
                 </p>
               </div>
             </div>

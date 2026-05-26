@@ -5,6 +5,7 @@ import { useSignIn, useSignUp, useClerk, useAuth } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
+import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 
@@ -53,6 +54,7 @@ type Mode = 'login' | 'register'
 
 export default function LoginPage() {
   const { push } = useRouter()
+  const { t } = useTranslation()
   const { signIn, isLoaded: signInLoaded } = useSignIn()
   const { signUp, isLoaded: signUpLoaded } = useSignUp()
   const { setActive } = useClerk()
@@ -274,7 +276,7 @@ export default function LoginPage() {
 
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <label className="label">Contraseña</label>
+                  <label className="label">{t('password')}</label>
                   {mode === 'login' && (
                     <Link href="#" className="text-caption" style={{ color: 'var(--color-primary)', textDecoration: 'none' }}>
                       ¿Olvidaste la contraseña?
