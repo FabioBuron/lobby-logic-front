@@ -32,6 +32,8 @@ export const TRANSLATIONS = {
     label_suggestion: 'Sugerencia',
     label_appreciation: 'Aprecio',
     label_performance: 'Rendimiento',
+    label_generic: 'Genérico',
+    label_junk: 'Basura',
     
     // Feed / Search
     messages: 'Mensajes',
@@ -161,6 +163,8 @@ export const TRANSLATIONS = {
     label_suggestion: 'Suggestion',
     label_appreciation: 'Appreciation',
     label_performance: 'Performance',
+    label_generic: 'Generic',
+    label_junk: 'Junk',
     
     // Feed / Search
     messages: 'Messages',
