@@ -76,7 +76,7 @@ export const LABEL_COLORS: Record<string, string> = {
 // ─── Colores de fondo semitransparente (para highlights en texto) ─────────────
 
 export const LABEL_BG_COLORS: Record<string, string> = {
-  Bug:         'rgba(198, 69, 69, 0.15)',
+  Bug:         'rgba(198, 69, 69, 0.24)',
   Balance:     'rgba(212, 160, 23, 0.15)',
   Criticism:   'rgba(108, 106, 100, 0.15)',
   Suggestion:  'rgba(16, 124, 112, 0.15)',

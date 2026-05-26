@@ -18,6 +18,8 @@ vi.mock('@/lib/i18n/LocalizationContext', () => ({
 vi.mock('@/lib/labels', () => ({
   translateLabel: (l: string) => l,
   isLowConfidence: () => false,
+  labelBgColor: (l: string) => l === 'Bug' ? 'rgba(198, 69, 69, 0.24)' : 'transparent',
+  labelTextColor: (l: string) => l === 'Bug' ? '#c64545' : 'inherit',
 }))
 
 describe('HighlightedText Component', () => {
@@ -55,7 +57,7 @@ describe('HighlightedText Component', () => {
 
     const highlighted = screen.getByText('mensaje de prueba')
     expect(highlighted).toBeInTheDocument()
-    // El color de fondo para Bug según el componente es rgba(198, 69, 69, 0.15)
-    expect(highlighted).toHaveStyle('background-color: rgba(198, 69, 69, 0.15)')
+    // El color de fondo para Bug según el componente es rgba(198, 69, 69, 0.24)
+    expect(highlighted).toHaveStyle('background-color: rgba(198, 69, 69, 0.24)')
   })
 })
