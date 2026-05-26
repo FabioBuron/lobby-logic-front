@@ -43,7 +43,7 @@ export const semanticSearch = action({
       vectorIds,
     })
 
-    const messageIds = Array.from(new Set(enrichedChunks.map((c: any) => c.message_id)))
+    const messageIds = Array.from(new Set(enrichedChunks.map((c: any) => c.chunk.message_id)))
     const messages = await ctx.runQuery(internal.messages.fetchByIds, { ids: messageIds })
     const msgIndex = new Map(messages.map((m: any) => [m._id, m]))
 
