@@ -4,7 +4,13 @@ import { paginationOptsValidator } from 'convex/server'
 import { evaluateAlerts } from './alerts'
 import { onMessageInserted, onMessageUpdated, onMessageRemoved } from './aggregateSync'
 import {
+  aggMsgsTotal,
   aggMsgsLowConf,
+  aggMsgsDiscord,
+  aggMsgsSteam,
+  aggMsgsReddit,
+  aggMsgsByLabel,
+  labelNamespace,
 } from './aggregates'
 
 const ingestItem = v.object({
@@ -310,62 +316,60 @@ export const listLowConfidence = query({
     }
   },
 })
+
+const ALL_LABELS = ['Bug', 'Balance', 'Criticism', 'Suggestion', 'Appreciation', 'Performance', 'Junk', 'Generic'] as const
+
 export const messageStats = query({
   args: { game_id: v.number(), since_ms: v.optional(v.number()) },
   returns: v.object({
     total: v.number(),
     low_confidence: v.number(),
-    by_source: v.object({
-      discord: v.number(),
-      steam:   v.number(),
-      reddit:  v.number(),
-    }),
+    by_source: v.object({ discord: v.number(), steam: v.number(), reddit: v.number() }),
   }),
-  handler: async (ctx, { game_id }) => {
+  handler: async (ctx, { game_id, since_ms }) => {
     await requireGameAccess(ctx, game_id)
 
-    const stats = await ctx.db
-      .query('game_stats')
-      .withIndex('by_game', q => q.eq('game_id', game_id))
-      .first()
+    const bounds = since_ms !== undefined
+      ? { lower: { key: since_ms / 1000, inclusive: true } as const }
+      : undefined
 
-    if (!stats) return {
-      total: 0,
-      low_confidence: 0,
-      by_source: { discord: 0, steam: 0, reddit: 0 },
-    }
+    const [total, lowConf, discord, steam, reddit] = await Promise.all([
+      aggMsgsTotal.count(ctx, { namespace: game_id, bounds }),
+      aggMsgsLowConf.count(ctx, { namespace: game_id, bounds }),
+      aggMsgsDiscord.count(ctx, { namespace: game_id, bounds }),
+      aggMsgsSteam.count(ctx, { namespace: game_id, bounds }),
+      aggMsgsReddit.count(ctx, { namespace: game_id, bounds }),
+    ])
 
-    return {
-      total:          stats.total,
-      low_confidence: stats.low_confidence,
-      by_source: {
-        discord: stats.discord,
-        steam:   stats.steam,
-        reddit:  stats.reddit,
-      },
-    }
+    return { total, low_confidence: lowConf, by_source: { discord, steam, reddit } }
   },
 })
 
 export const labelStats = query({
   args: { game_id: v.number(), since_ms: v.optional(v.number()) },
   returns: v.array(v.object({ label: v.string(), count: v.number(), pct: v.number() })),
-  handler: async (ctx, { game_id }) => {
+  handler: async (ctx, { game_id, since_ms }) => {
     await requireGameAccess(ctx, game_id)
 
-    const stats = await ctx.db
-      .query('game_stats')
-      .withIndex('by_game', q => q.eq('game_id', game_id))
-      .first()
+    const bounds = since_ms !== undefined
+      ? { lower: { key: since_ms / 1000, inclusive: true } as const }
+      : undefined
 
-    if (!stats) return []
+    const counts = await Promise.all(
+      ALL_LABELS.map(async (label) => ({
+        label,
+        count: await aggMsgsByLabel.count(ctx, {
+          namespace: labelNamespace(game_id, label),
+          bounds,
+        }),
+      })),
+    )
 
-    const counts = JSON.parse(stats.label_counts ?? '{}') as Record<string, number>
-    const total = Object.values(counts).reduce((a, b) => a + b, 0)
-
-    return Object.entries(counts)
-      .sort(([, a], [, b]) => b - a)
-      .map(([label, count]) => ({
+    const total = counts.reduce((acc, c) => acc + c.count, 0)
+    return counts
+      .filter(c => c.count > 0)
+      .sort((a, b) => b.count - a.count)
+      .map(({ label, count }) => ({
         label,
         count,
         pct: total > 0 ? Math.round((count / total) * 100) : 0,
