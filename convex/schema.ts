@@ -151,6 +151,7 @@ export default defineSchema({
       Appreciation: v.optional(v.float64()),
       Performance: v.optional(v.float64()),
       Junk: v.optional(v.float64()),
+      Generic: v.optional(v.float64()),
     }),
 
     // ── Metadatos del pipeline ─────────────────────────────────
