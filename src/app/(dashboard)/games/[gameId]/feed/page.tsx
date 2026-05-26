@@ -246,10 +246,10 @@ function MessageCard({ msg, gameId, activeLabels, autoExpand = false, lastViewed
   }, [autoExpand])
 
   const sourceIcon = msg.source_type === 'steam'
-    ? <IconSteam size={11} />
+    ? <IconSteam size={14} />
     : msg.source_type === 'reddit'
-      ? <IconReddit size={11} />
-      : <IconDiscord size={11} />
+      ? <IconReddit size={14} />
+      : <IconDiscord size={14} />
 
   const sourceColor = SOURCE_COLORS[msg.source_type as Source] ?? 'var(--color-muted)'
 
