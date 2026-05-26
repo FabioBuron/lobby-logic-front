@@ -119,6 +119,10 @@ export default function DashboardClient({
             height: isFocusActive ? '0px' : '64px',
             padding: isFocusActive ? '0px' : '0 var(--space-lg)',
             borderBottom: isFocusActive ? 'none' : '1px solid var(--color-hairline-soft)',
+            overflow: 'hidden',
+            opacity: isFocusActive ? 0 : 1,
+            pointerEvents: isFocusActive ? 'none' : 'auto',
+            transition: 'all 0.3s var(--ease-out)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)' }}>
