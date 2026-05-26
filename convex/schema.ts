@@ -271,4 +271,18 @@ export default defineSchema({
     .index('by_game', ['game_id'])
     .index('by_owner_game', ['owner_id', 'game_id']),
 
-// game_stats eliminada — reemplazada por @convex-dev/aggregate
+  // ─── GAME_STATS ───────────────────────────────────────────────────────────────
+  // Contador desnormalizado por juego. Actualizado en cada inserción.
+
+  game_stats: defineTable({
+    game_id:        v.number(),
+    total:          v.number(),
+    low_confidence: v.number(),
+    discord:        v.number(),
+    steam:          v.number(),
+    reddit:         v.number(),
+    label_counts:   v.string(),   // JSON: Record<string, number>
+    updated_at:     v.number(),
+  }).index('by_game', ['game_id']),
+
+})

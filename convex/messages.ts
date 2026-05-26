@@ -398,6 +398,17 @@ export const getChunksForMessage = query({
 
 // ─── Mutations ────────────────────────────────────────────────────────────────
 
+/** Convex no puede importar de src/lib — mapa local sincronizado con labels.ts */
+const HUMAN_LABEL_NORMALIZE: Record<string, string> = {
+  Bug: 'Bug', Balance: 'Balance',
+  Crítica: 'Criticism', Criticism: 'Criticism',
+  Sugerencia: 'Suggestion', Suggestion: 'Suggestion',
+  Aprecio: 'Appreciation', Appreciation: 'Appreciation',
+  Rendimiento: 'Performance', Performance: 'Performance',
+  Basura: 'Junk', Junk: 'Junk',
+  Genérico: 'Generic', Generic: 'Generic',
+}
+
 export const labelMessage = mutation({
   args: {
     messageId: v.id('messages'),
@@ -409,8 +420,13 @@ export const labelMessage = mutation({
     if (!oldDoc) throw new Error('Mensaje no encontrado')
     await requireGameAccess(ctx, oldDoc.game_id)
 
+    // Normalizar a PascalCase EN antes de persistir
+    const normalized_labels = human_labels
+      .map(l => HUMAN_LABEL_NORMALIZE[l])
+      .filter((l): l is string => Boolean(l))
+
     await ctx.db.patch(messageId, {
-      human_labels,
+      human_labels: normalized_labels,
       reviewed_by: userId,
       reviewed_at: Date.now(),
       low_confidence: false,

@@ -37,6 +37,9 @@ function normalizeItems(items: any[]): any[] {
     chunks: Array.isArray(item.chunks)
       ? item.chunks.map((chunk: any) => ({
           ...chunk,
+          labels: Array.isArray(chunk.labels)
+            ? chunk.labels.map((l: string) => SCORE_KEYS[l] ?? l)
+            : chunk.labels,
           confidence_scores: chunk.confidence_scores
             ? normalizeConfidenceScores(chunk.confidence_scores)
             : chunk.confidence_scores,
@@ -131,6 +134,12 @@ http.route({
   path: '/scraper-status',
   method: 'POST',
   handler: setScraperStatus,
+})
+
+http.route({
+  path: '/embeddings',
+  method: 'GET',
+  handler: getEmbeddingsForGame,
 })
 
 export default http
