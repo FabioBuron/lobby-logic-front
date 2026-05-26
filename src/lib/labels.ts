@@ -6,6 +6,7 @@ export const LABEL_MAP_ES: Record<string, string> = {
   Appreciation: 'Aprecio',
   Performance: 'Rendimiento',
   Junk: 'Basura',
+  Generic: 'Genérico',
 }
 
 export const LABEL_MAP_EN: Record<string, string> = {
@@ -16,6 +17,7 @@ export const LABEL_MAP_EN: Record<string, string> = {
   Appreciation: 'Appreciation',
   Performance: 'Performance',
   Junk: 'Junk',
+  Generic: 'Generic',
 }
 
 export const LABEL_COLORS: Record<string, string> = {
@@ -31,6 +33,7 @@ export const LABEL_COLORS: Record<string, string> = {
   Performance: '#cc785c',
   Junk: '#8e8b82',
   Basura: '#8e8b82',
+  Generic: '#64748B',
 }
 
 export const LABEL_TEXT_COLORS: Record<string, string> = {
@@ -46,6 +49,7 @@ export const LABEL_TEXT_COLORS: Record<string, string> = {
   Performance: '#ffffff',
   Junk: '#ffffff',
   Basura: '#ffffff',
+  Generic: '#ffffff',
 }
 
 export function translateLabel(label: string, lang: 'es' | 'en' = 'es'): string {
