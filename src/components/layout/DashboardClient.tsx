@@ -11,6 +11,7 @@ import SidebarContent from './SidebarContent'
 import NotificationsPanel from './NotificationsPanel'
 import ThemeToggle from '../ThemeToggle'
 import { IconMenu, IconClose, IconBell } from './LayoutIcons'
+import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
 export default function DashboardClient({ 
   children,
@@ -24,6 +25,7 @@ export default function DashboardClient({
   const pathname = usePathname()
   
   const { isLoaded, isSignedIn } = useAuth()
+  const { t } = useTranslation()
   const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
   const serverUnreadCount = useQuery(api.alerts.unreadCount, isLoaded && isSignedIn ? {} : 'skip')
   const unreadCount = serverUnreadCount ?? 0
@@ -127,9 +129,9 @@ export default function DashboardClient({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)' }}>
             <button 
-              className="btn btn-icon mobile-only" 
+              className="btn btn-icon mobile-only menu-toggle-button" 
               onClick={() => setIsSidebarOpen(true)}
-              aria-label="Abrir menú"
+              aria-label={t('open_menu')}
               style={{ display: 'none' }}
             >
               <IconMenu />
@@ -204,7 +206,7 @@ export default function DashboardClient({
           .mobile-overlay {
             display: block !important;
           }
-          header .btn[aria-label="Abrir menú"] {
+          header .menu-toggle-button {
             display: flex !important;
           }
           .main-content {

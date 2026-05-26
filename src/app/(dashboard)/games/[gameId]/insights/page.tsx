@@ -96,7 +96,7 @@ export default function InsightsPage({ params: paramsPromise }: { params: Promis
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', marginBottom: 'var(--space-sm)' }}>
           <Sliders size={14} style={{ color: 'var(--color-muted)' }} />
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-muted)', letterSpacing: '0.8px' }}>
-            Configuración del análisis semántico
+            {t('semantic_analysis_config')}
           </span>
         </div>
 
@@ -104,7 +104,8 @@ export default function InsightsPage({ params: paramsPromise }: { params: Promis
           display: 'flex',
           flexWrap: 'wrap',
           gap: 'var(--space-lg)',
-          alignItems: 'flex-end',
+          alignItems: 'center',
+          justifyContent: 'center',
         }}>
           {/* Filtro de etiqueta */}
           <div style={{ flex: '1 1 200px', display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -162,7 +163,7 @@ export default function InsightsPage({ params: paramsPromise }: { params: Promis
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 500, color: 'var(--color-ink)' }}>
               <span>{t('min_group_size')}</span>
               <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--color-primary)' }}>
-                {minSamples} opiniones
+                {minSamples} {language === 'en' ? t('comments') : t('opinions')}
               </span>
             </div>
             <input
@@ -300,12 +301,16 @@ export default function InsightsPage({ params: paramsPromise }: { params: Promis
             }}>
               <Sparkles size={24} />
             </div>
-            <h3 className="text-title-md" style={{ color: 'var(--color-ink)', fontWeight: 500 }}>
-              {hasAnalyzed ? 'No se detectaron grupos' : 'Detección Semántica de Temas'}
+             <h3 className="text-title-md" style={{ color: 'var(--color-ink)', fontWeight: 500 }}>
+              {hasAnalyzed 
+                ? t('no_clusters_detected')
+                : t('semantic_topic_detection')}
             </h3>
             <p className="text-body-sm" style={{ color: 'var(--color-muted)', maxWidth: 460 }}>
               {hasAnalyzed 
-                ? 'Prueba a aumentar el parámetro de similitud (reducir eps) o disminuir la cantidad mínima de elementos en grupo.' 
+                ? (language === 'en' 
+                    ? t('adjust_cluster_params') 
+                    : t('adjust_cluster_params'))
                 : t('no_clusters_yet')
               }
             </p>

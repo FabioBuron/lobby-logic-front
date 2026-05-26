@@ -87,6 +87,7 @@ function ConfRing({ value, size = 44 }: { value: number; size?: number }) {
 // ─── Chunks panel en detalle ──────────────────────────────────────────────────
 
 function ChunkDetail({ messageId, preloadedChunks }: { messageId: string; preloadedChunks?: any[] }) {
+  const { t } = useTranslation()
   const fetchedChunks = useQuery(
     api.messages.getChunksForMessage,
     preloadedChunks ? 'skip' : { messageId: messageId as any },
@@ -123,7 +124,7 @@ function ChunkDetail({ messageId, preloadedChunks }: { messageId: string; preloa
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4 }}>
                   <span style={{ color: 'var(--color-warning)' }}><IconWarning /></span>
                   <span className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-warning)' }}>
-                    Confianza baja — requiere revisión
+                    {t('low_confidence_review')}
                   </span>
                 </div>
               )}
@@ -199,7 +200,7 @@ export default function ReviewPage() {
 
   const { isLoaded, isSignedIn } = useAuth()
   const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
-  const game = games?.find(g => g._id === gameId)
+  const game = games?.find((g: any) => g._id === gameId)
 
   const result = useQuery(
     api.messages.listLowConfidence,
@@ -292,15 +293,15 @@ export default function ReviewPage() {
         </div>
         <div>
           <p className="text-title-sm" style={{ color: 'var(--color-ink)', marginBottom: 4 }}>
-            Cola vacía — todo revisado
+            {t('empty_review_queue')}
           </p>
           <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>
-            No hay mensajes pendientes de revisión en este momento.
+            {t('no_pending_review_messages')}
           </p>
         </div>
         {reviewed > 0 && (
           <span className="badge badge-success">
-            {reviewed} revisados en esta sesión
+            {reviewed} {t('reviewed_this_session')}
           </span>
         )}
       </div>
@@ -314,16 +315,16 @@ export default function ReviewPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-md)' }}>
         <div>
           <p className="text-eyebrow" style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-xs)' }}>
-            Cola de revisión humana
+            {t('human_review_queue')}
           </p>
           <h2 className="text-display-sm" style={{ color: 'var(--color-ink)' }}>
-            {messages ? `${total} mensajes pendientes` : 'Cargando…'}
+            {messages ? `${total} ${t('pending_messages')}` : t('loading')}
           </h2>
         </div>
         {reviewed > 0 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
             <span className="badge badge-success">{reviewed} revisados</span>
-            <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>en esta sesión</span>
+            <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>{t('in_this_session')}</span>
           </div>
         )}
       </div>
@@ -333,7 +334,7 @@ export default function ReviewPage() {
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
             <span className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)' }}>
-              Progreso de sesión
+              {t('session_progress')}
             </span>
             <span className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)' }}>
               {reviewed}/{total}
@@ -477,14 +478,14 @@ export default function ReviewPage() {
                   </span>
                 ))}
               </div>
-              <span className="badge badge-warning" style={{ fontSize: 9 }}>Confianza baja</span>
+              <span className="badge badge-warning" style={{ fontSize: 9 }}>{t('low_confidence')}</span>
             </div>
 
             <div style={{ padding: 'var(--space-lg)', display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)', overflowY: 'auto' }}>
               {/* Texto completo */}
               <div>
                 <p className="text-eyebrow" style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-sm)' }}>
-                  Mensaje original
+                  {t('original_message')}
                 </p>
                 <div style={{
                   backgroundColor: 'var(--color-surface-soft)',
@@ -509,7 +510,7 @@ export default function ReviewPage() {
                 <div style={{ display: 'flex', gap: 'var(--space-lg)', flexWrap: 'wrap' }}>
                   {current.recommended !== undefined && (
                     <div>
-                      <p className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)', marginBottom: 3 }}>Recomendación</p>
+                      <p className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)', marginBottom: 3 }}>{t('recommendation')}</p>
                       <span 
                         className={`badge badge-${current.recommended ? 'success' : 'error'}`}
                         style={{ 
@@ -529,13 +530,13 @@ export default function ReviewPage() {
                         }}
                       >
                         {current.recommended ? <IconThumbUp size={12} /> : <IconThumbDown size={12} />}
-                        {current.recommended ? 'Recomendado' : 'No recomendado'}
+                        {current.recommended ? t('recommended') : t('not_recommended')}
                       </span>
                     </div>
                   )}
                   {current.hours_played != null && (
                     <div>
-                      <p className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)', marginBottom: 3 }}>Horas jugadas</p>
+                      <p className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)', marginBottom: 3 }}>{t('played_hours')}</p>
                       <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--color-body-strong)' }}>
                         {current.hours_played.toLocaleString('es')}h
                       </span>
@@ -547,7 +548,7 @@ export default function ReviewPage() {
               {/* Chunks con scores */}
               <div>
                 <p className="text-eyebrow" style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-sm)' }}>
-                  Análisis del pipeline
+                  {t('pipeline_analysis')}
                 </p>
                 <ChunkDetail messageId={current._id} preloadedChunks={(current as any).chunks} />
               </div>
@@ -558,7 +559,7 @@ export default function ReviewPage() {
                 paddingTop: 'var(--space-lg)',
               }}>
                 <p className="text-title-sm" style={{ color: 'var(--color-ink)', marginBottom: 'var(--space-xs)' }}>
-                  Anotación manual
+                  {t('manual_annotation')}
                 </p>
                 <p className="text-body-sm" style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-md)' }}>
                   Selecciona las etiquetas correctas para este mensaje. Estas correcciones entrenan el modelo.

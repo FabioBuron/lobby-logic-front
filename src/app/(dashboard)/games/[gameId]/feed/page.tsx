@@ -340,26 +340,26 @@ function MessageCard({ msg, gameId, activeLabels, autoExpand = false, lastViewed
                 }}
               >
                 {msg.recommended ? <IconThumbUp size={11} /> : <IconThumbDown size={11} />}
-                {msg.recommended ? 'Recomendado' : 'No recomendado'}
+                {msg.recommended ? t('recommended') : t('not_recommended')}
               </span>
             )}
 
             {/* Metadatos Reddit */}
             {msg.source_type === 'reddit' && msg.reddit_type && (
               <span className="text-eyebrow" style={{ fontSize: 12, color: 'var(--color-muted)' }}>
-                {msg.reddit_type === 'post' ? 'Publicación' : 'Comentario'}
+                {msg.reddit_type === 'post' ? t('reddit_post') : t('reddit_comment')}
               </span>
             )}
 
             {/* Low confidence */}
             {msg.low_confidence && (
-              <span className="badge badge-warning" style={{ fontSize: 12 }}>revisión</span>
+              <span className="badge badge-warning" style={{ fontSize: 12 }}>{t('review')}</span>
             )}
 
             {/* Etiquetas de chunks */}
             {msg.labels?.map((label: string) => (
               <span key={label} className={`badge badge-${label.toLowerCase().replace(/á/g, 'a').replace(/é/g, 'e').replace(/í/g, 'i').replace(/ó/g, 'o').replace(/ú/g, 'u')}`} style={{ fontSize: 12 }}>
-                {label}
+                {translateLabel(label as any, language)}
               </span>
             ))}
           </div>
@@ -448,7 +448,7 @@ function MessageCard({ msg, gameId, activeLabels, autoExpand = false, lastViewed
             style={{ color: 'var(--color-primary)', fontSize: 12, textDecoration: 'none' }}
             onClick={e => e.stopPropagation()}
           >
-            Ver fuente original ↗
+            {t('view_source')} ↗
           </a>
         </div>
       )}
@@ -463,8 +463,10 @@ export default function FeedPage() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { push, replace } = useRouter()
+  const { t, language } = useTranslation()
   const gameId = params.gameId as string
   const [isFocusMode, setIsFocusMode] = useState(false)
+  const [isFocusFiltersOpen, setIsFocusFiltersOpen] = useState(false)
 
   // Despachar evento para que el layout reaccione
   const toggleFocusMode = useCallback(() => {
@@ -484,6 +486,7 @@ export default function FeedPage() {
   const sourcesParam = searchParams.get('sources')
   const labelsParam = searchParams.get('labels')
   const periodParam = searchParams.get('period')
+  const recParam = searchParams.get('rec')
   const lcParam = searchParams.get('lc')
   const highlightedMessageId = searchParams.get('messageId')
 
@@ -496,14 +499,18 @@ export default function FeedPage() {
   const [periodMs, setPeriodMs] = useState<number>(
     periodParam ? Number(periodParam) : 7 * 24 * 60 * 60 * 1000
   )
+  const [activeRec, setActiveRec] = useState<'all' | 'recommended' | 'not_recommended'>(
+    (recParam as any) || 'all'
+  )
   const [onlyLowConf, setOnlyLowConf] = useState(lcParam === '1')
 
   // Persistir filtros en URL
-  function syncUrl(sources: Set<Source>, labels: Set<Label>, period: number, lc: boolean) {
+  function syncUrl(sources: Set<Source>, labels: Set<Label>, period: number, rec: string, lc: boolean) {
     const p = new URLSearchParams()
     if (sources.size) p.set('sources', [...sources].join(','))
     if (labels.size) p.set('labels', [...labels].join(','))
     p.set('period', String(period))
+    if (rec !== 'all') p.set('rec', rec)
     if (lc) p.set('lc', '1')
     replace(`${pathname}?${p.toString()}`, { scroll: false })
   }
@@ -512,31 +519,37 @@ export default function FeedPage() {
     const next = new Set(activeSources)
     next.has(s) ? next.delete(s) : next.add(s)
     setActiveSources(next)
-    syncUrl(next, activeLabels, periodMs, onlyLowConf)
+    syncUrl(next, activeLabels, periodMs, activeRec, onlyLowConf)
   }
 
   function toggleLabel(l: Label) {
     const next = new Set(activeLabels)
     next.has(l) ? next.delete(l) : next.add(l)
     setActiveLabels(next)
-    syncUrl(activeSources, next, periodMs, onlyLowConf)
+    syncUrl(activeSources, next, periodMs, activeRec, onlyLowConf)
   }
 
   function changePeriod(ms: number) {
     setPeriodMs(ms)
-    syncUrl(activeSources, activeLabels, ms, onlyLowConf)
+    syncUrl(activeSources, activeLabels, ms, activeRec, onlyLowConf)
+  }
+
+  function changeRec(val: 'all' | 'recommended' | 'not_recommended') {
+    setActiveRec(val)
+    syncUrl(activeSources, activeLabels, periodMs, val, onlyLowConf)
   }
 
   function toggleLowConf() {
     const next = !onlyLowConf
     setOnlyLowConf(next)
-    syncUrl(activeSources, activeLabels, periodMs, next)
+    syncUrl(activeSources, activeLabels, periodMs, activeRec, next)
   }
 
   function clearFilters() {
     setActiveSources(new Set())
     setActiveLabels(new Set())
     setPeriodMs(7 * 24 * 60 * 60 * 1000)
+    setActiveRec('all')
     setOnlyLowConf(false)
     replace(pathname, { scroll: false })
   }
@@ -544,7 +557,7 @@ export default function FeedPage() {
   const { isLoaded, isSignedIn } = useAuth()
   // Juego activo
   const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
-  const game = games?.find(g => g._id === gameId)
+  const game = games?.find((g: any) => g._id === gameId)
   const markAsViewed = useMutation(api.games.markGameAsViewed)
 
   // Capturamos la última vez que vio el feed al cargar por primera vez
@@ -588,13 +601,171 @@ export default function FeedPage() {
   )
 
   // Filtrado final en cliente (solo si fuera necesario para campos no soportados en query)
-  const filtered = results ?? []
+  const filtered = useMemo(() => {
+    if (!results) return []
+    return results.filter(msg => {
+      if (activeRec === 'all') return true
+      // Si hay un filtro activo, solo mostramos mensajes de Steam con esa valoración
+      if (msg.source_type !== 'steam') return false 
+      const isRec = msg.recommended === true
+      return activeRec === 'recommended' ? isRec : !isRec
+    })
+  }, [results, activeRec])
 
   const activeFilterCount =
     activeSources.size +
     activeLabels.size +
     (periodMs !== 7 * 24 * 60 * 60 * 1000 ? 1 : 0) +
+    (activeRec !== 'all' ? 1 : 0) +
     (onlyLowConf ? 1 : 0)
+
+  const filterControls = (
+    <div 
+      className="feed-filters"
+      style={{
+        backgroundColor: 'var(--color-surface-soft)',
+        border: '1px solid var(--color-hairline)',
+        borderRadius: 'var(--rounded-lg)',
+        padding: 'var(--space-md) var(--space-lg)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-sm)',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
+        <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10, flexShrink: 0 }}>
+          {t('source')}
+        </span>
+        <FilterPill label="Steam" active={activeSources.has('steam')} color="#1a9fff" onClick={() => toggleSource('steam')} icon={<IconSteam />} />
+        <FilterPill label="Reddit" active={activeSources.has('reddit')} color="#e05a1a" onClick={() => toggleSource('reddit')} icon={<IconReddit />} />
+        <FilterPill label="Discord" active={activeSources.has('discord')} color="#5865f2" onClick={() => toggleSource('discord')} icon={<IconDiscord />} />
+
+        <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10, flexShrink: 0 }}>
+          {t('period')}
+        </span>
+        <div style={{
+          display: 'flex',
+          border: '1px solid var(--color-hairline)',
+          borderRadius: 'var(--rounded-sm)',
+          overflow: 'hidden',
+          backgroundColor: 'var(--color-canvas)',
+        }}>
+          {PERIOD_OPTIONS.map(opt => (
+            <button key={opt.label} onClick={() => changePeriod(opt.ms)} style={{
+              padding: '3px 9px',
+              fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600,
+              letterSpacing: '0.5px', textTransform: 'uppercase',
+              border: 'none', cursor: 'pointer',
+              backgroundColor: periodMs === opt.ms ? 'var(--color-primary)' : 'transparent',
+              color: periodMs === opt.ms ? 'var(--color-on-primary)' : 'var(--color-muted)',
+              transition: 'background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast)',
+            }}>
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <button
+          onClick={toggleLowConf}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 5,
+            padding: '4px 10px',
+            fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 600,
+            letterSpacing: '0.8px', textTransform: 'uppercase',
+            border: '1px solid', borderRadius: 'var(--rounded-sm)',
+            borderColor: onlyLowConf ? 'var(--color-warning)' : 'var(--color-hairline)',
+            backgroundColor: onlyLowConf ? 'rgba(212,160,23,0.1)' : 'transparent',
+            color: onlyLowConf ? 'var(--color-warning)' : 'var(--color-muted)',
+            cursor: 'pointer', transition: 'all var(--transition-fast)',
+          }}
+        >
+          {t('only_review')}
+        </button>
+      </div>
+
+      {(activeSources.size === 0 || activeSources.has('steam')) && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
+          <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10, flexShrink: 0 }}>
+            {t('recommendation')}
+          </span>
+          <div style={{
+            display: 'flex',
+            border: '1px solid var(--color-hairline)',
+            borderRadius: 'var(--rounded-sm)',
+            overflow: 'hidden',
+            backgroundColor: 'var(--color-canvas)',
+          }}>
+            {[
+              { label: t('all'), value: 'all', activeColor: 'var(--color-primary)', textColor: 'var(--color-on-primary)' },
+              { label: t('recommended'), value: 'recommended', activeColor: 'rgba(45,122,68,0.12)', textColor: '#2d7a44' },
+              { label: t('not_recommended'), value: 'not_recommended', activeColor: 'rgba(165,57,57,0.1)', textColor: '#a53939' },
+            ].map(opt => {
+              const isActive = activeRec === opt.value
+              return (
+                <button 
+                  key={opt.value} 
+                  onClick={() => changeRec(opt.value as any)} 
+                  style={{
+                    padding: '3px 10px',
+                    fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700,
+                    letterSpacing: '0.5px', textTransform: 'uppercase',
+                    border: 'none', cursor: 'pointer',
+                    backgroundColor: isActive ? opt.activeColor : 'transparent',
+                    color: isActive ? opt.textColor : 'var(--color-muted)',
+                    borderRight: opt.value !== 'not_recommended' ? '1px solid var(--color-hairline)' : 'none',
+                    transition: 'all var(--transition-fast)',
+                  }}
+                >
+                  {opt.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexWrap: 'wrap' }}>
+        <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10, flexShrink: 0 }}>
+          {t('label')}
+        </span>
+        {ANALYTIC_LABELS.map(l => (
+          <FilterPill
+            key={l} label={translateLabel(l, language)}
+            active={activeLabels.has(l)}
+            color={labelColor(l)}
+            onClick={() => toggleLabel(l)}
+          />
+        ))}
+
+        {activeFilterCount > 0 && (
+          <button 
+            onClick={clearFilters} 
+            style={{
+              marginLeft: 'var(--space-sm)',
+              fontFamily: 'var(--font-mono)', 
+              fontSize: 10, 
+              fontWeight: 700,
+              letterSpacing: '0.8px', 
+              textTransform: 'uppercase',
+              color: '#d32f2f',
+              backgroundColor: 'rgba(165,57,57,0.06)', 
+              border: '1px solid rgba(165,57,57,0.2)', 
+              borderRadius: 'var(--rounded-sm)',
+              padding: '4px 10px',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              transition: 'all var(--transition-fast)',
+            }}
+          >
+            {t('clear_filters')} ({activeFilterCount})
+          </button>
+        )}
+      </div>
+    </div>
+  )
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)', position: 'relative' }}>
       
@@ -641,7 +812,7 @@ export default function FeedPage() {
                 letterSpacing: '1px',
                 textTransform: 'uppercase'
               }}>
-                Foco Activo
+                {t('focus_active')}
               </span>
               <Minimize2 size={18} />
             </motion.div>
@@ -658,6 +829,83 @@ export default function FeedPage() {
         </AnimatePresence>
       </motion.button>
 
+      <AnimatePresence>
+        {isFocusMode && (
+          <>
+            <motion.button
+              initial={{ opacity: 0, x: 48 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 48 }}
+              onClick={() => setIsFocusFiltersOpen(true)}
+              className="btn btn-secondary"
+              style={{
+                position: 'fixed',
+                top: '50%',
+                right: 0,
+                zIndex: 70,
+                transform: 'translateY(-50%)',
+                borderTopRightRadius: 0,
+                borderBottomRightRadius: 0,
+                writingMode: 'vertical-rl',
+                textOrientation: 'mixed',
+                padding: '14px 8px',
+                fontFamily: 'var(--font-mono)',
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: '0.8px',
+                textTransform: 'uppercase',
+              }}
+            >
+              {t('filters')}
+            </motion.button>
+
+            {isFocusFiltersOpen && (
+              <>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={() => setIsFocusFiltersOpen(false)}
+                  style={{
+                    position: 'fixed',
+                    inset: 0,
+                    zIndex: 75,
+                    backgroundColor: 'rgba(0,0,0,0.18)',
+                  }}
+                />
+                <motion.aside
+                  initial={{ x: '100%' }}
+                  animate={{ x: 0 }}
+                  exit={{ x: '100%' }}
+                  transition={{ type: 'spring', damping: 28, stiffness: 260 }}
+                  style={{
+                    position: 'fixed',
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    zIndex: 80,
+                    width: 'min(420px, calc(100vw - 32px))',
+                    backgroundColor: 'var(--color-canvas)',
+                    borderLeft: '1px solid var(--color-hairline)',
+                    boxShadow: '-24px 0 60px rgba(0,0,0,0.18)',
+                    padding: 'var(--space-lg)',
+                    overflowY: 'auto',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-md)' }}>
+                    <h2 className="text-title-sm" style={{ color: 'var(--color-ink)' }}>{t('filters')}</h2>
+                    <button className="btn btn-icon" onClick={() => setIsFocusFiltersOpen(false)} aria-label={t('close_filters')}>
+                      <Minimize2 size={16} />
+                    </button>
+                  </div>
+                  {filterControls}
+                </motion.aside>
+              </>
+            )}
+          </>
+        )}
+      </AnimatePresence>
+
       {/* ── Barra de filtros ── */}
       <AnimatePresence>
         {!isFocusMode && (
@@ -667,114 +915,7 @@ export default function FeedPage() {
             exit={{ height: 0, opacity: 0, marginBottom: 0 }}
             style={{ overflow: 'hidden' }}
           >
-            <div 
-              className="feed-filters"
-              style={{
-                backgroundColor: 'var(--color-surface-soft)',
-                border: '1px solid var(--color-hairline)',
-                borderRadius: 'var(--rounded-lg)',
-                padding: 'var(--space-md) var(--space-lg)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 'var(--space-sm)',
-              }}
-            >
-              {/* Fila 1: Fuentes + período */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
-                <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10, flexShrink: 0 }}>
-                  Fuente
-                </span>
-                <FilterPill
-                  label="Steam" active={activeSources.has('steam')}
-                  color="#1a9fff" onClick={() => toggleSource('steam')}
-                  icon={<IconSteam />}
-                />
-                <FilterPill
-                  label="Reddit" active={activeSources.has('reddit')}
-                  color="#e05a1a" onClick={() => toggleSource('reddit')}
-                  icon={<IconReddit />}
-                />
-                <FilterPill
-                  label="Discord" active={activeSources.has('discord')}
-                  color="#5865f2" onClick={() => toggleSource('discord')}
-                  icon={<IconDiscord />}
-                />
-
-                <div className="divider" style={{ width: 1, height: 16, backgroundColor: 'var(--color-hairline)', margin: '0 4px' }} />
-
-                {/* Período */}
-                <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10, flexShrink: 0 }}>
-                  Período
-                </span>
-                <div style={{
-                  display: 'flex',
-                  border: '1px solid var(--color-hairline)',
-                  borderRadius: 'var(--rounded-sm)',
-                  overflow: 'hidden',
-                  backgroundColor: 'var(--color-canvas)',
-                }}>
-                  {PERIOD_OPTIONS.map(opt => (
-                    <button key={opt.label} onClick={() => changePeriod(opt.ms)} style={{
-                      padding: '3px 9px',
-                      fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600,
-                      letterSpacing: '0.5px', textTransform: 'uppercase',
-                      border: 'none', cursor: 'pointer',
-                      backgroundColor: periodMs === opt.ms ? 'var(--color-primary)' : 'transparent',
-                      color: periodMs === opt.ms ? 'var(--color-on-primary)' : 'var(--color-muted)',
-                      transition: 'background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast)',
-                    }}>
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Low confidence */}
-                <button
-                  onClick={toggleLowConf}
-                  style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 5,
-                    padding: '4px 10px',
-                    fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 600,
-                    letterSpacing: '0.8px', textTransform: 'uppercase',
-                    border: '1px solid', borderRadius: 'var(--rounded-sm)',
-                    borderColor: onlyLowConf ? 'var(--color-warning)' : 'var(--color-hairline)',
-                    backgroundColor: onlyLowConf ? 'rgba(212,160,23,0.1)' : 'transparent',
-                    color: onlyLowConf ? 'var(--color-warning)' : 'var(--color-muted)',
-                    cursor: 'pointer', transition: 'all var(--transition-fast)',
-                  }}
-                >
-                  Solo revisión pendiente
-                </button>
-
-                {/* Limpiar */}
-                {activeFilterCount > 0 && (
-                  <button onClick={clearFilters} style={{
-                    marginLeft: 'auto',
-                    fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600,
-                    letterSpacing: '0.8px', textTransform: 'uppercase',
-                    color: 'var(--color-muted)',
-                    background: 'none', border: 'none', cursor: 'pointer', padding: '2px 0',
-                  }}>
-                    Limpiar ({activeFilterCount})
-                  </button>
-                )}
-              </div>
-
-              {/* Fila 2: Etiquetas */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexWrap: 'wrap' }}>
-                <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10, flexShrink: 0 }}>
-                  Etiqueta
-                </span>
-                {ANALYTIC_LABELS.map(l => (
-                  <FilterPill
-                    key={l} label={translateLabel(l)}
-                    active={activeLabels.has(l)}
-                    color={labelColor(l)}
-                    onClick={() => toggleLabel(l)}
-                  />
-                ))}
-              </div>
-            </div>
+            {filterControls}
           </motion.div>
         )}
       </AnimatePresence>
@@ -785,12 +926,12 @@ export default function FeedPage() {
           <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
             {status === 'LoadingFirstPage'
               ? 'Cargando…'
-              : `${filtered.length} mensaje${filtered.length !== 1 ? 's' : ''} cargados`
+              : `${filtered.length} ${t('loaded_messages')}`
             }
           </span>
           {activeFilterCount > 0 && (
             <span className="text-eyebrow" style={{ color: 'var(--color-primary)', fontSize: 10 }}>
-              {activeFilterCount} filtro{activeFilterCount > 1 ? 's' : ''} activo{activeFilterCount > 1 ? 's' : ''}
+              {activeFilterCount} {t('active_filters')}
             </span>
           )}
         </div>
@@ -826,10 +967,10 @@ export default function FeedPage() {
           textAlign: 'center',
         }}>
           <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>
-            No hay mensajes que coincidan con los filtros aplicados.
+            {t('no_messages_match')}
           </p>
           <button onClick={clearFilters} className="btn btn-ghost btn-sm" style={{ marginTop: 'var(--space-md)' }}>
-            Limpiar filtros
+            {t('clear_filters')}
           </button>
         </div>
       ) : (
