@@ -1,6 +1,7 @@
 import { mutation, query, internalMutation, internalQuery } from './_generated/server'
 import { internal } from './_generated/api'
 import { v } from 'convex/values'
+import { aggMsgsTotal, aggMsgsLowConf } from './aggregates'
 // ─── Helpers de autenticación ─────────────────────────────────────────────────
 
 async function requireAuth(ctx: any): Promise<string> {
@@ -68,31 +69,39 @@ export const getGameBySlug = query({
  * Consulta de estadísticas globales para el dashboard.
  */
 export const dashboardStats = query({
-  args: {},
+  args: { now_ms: v.optional(v.number()) },
   returns: v.record(v.string(), v.object({
     low_confidence_count: v.number(),
-    messages_7d_count:    v.number(),
+    messages_7d_count: v.number(),
   })),
-  handler: async (ctx) => {
+  handler: async (ctx, { now_ms }) => {
     const userId = await requireAuth(ctx)
     const games = await ctx.db
       .query('games')
       .withIndex('by_owner', (q) => q.eq('owner_id', userId))
       .take(100)
 
+    // El cliente pasa now_ms redondeado a la hora para maximizar cache hits
+    const sevenDaysAgoSeconds = now_ms !== undefined
+      ? (now_ms - 7 * 24 * 60 * 60 * 1000) / 1000
+      : undefined
+
+    const bounds7d = sevenDaysAgoSeconds !== undefined
+      ? { lower: { key: sevenDaysAgoSeconds, inclusive: true } as const }
+      : undefined
+
     const result: Record<string, { low_confidence_count: number; messages_7d_count: number }> = {}
 
-    for (const game of games) {
-      const gs = await ctx.db
-        .query('game_stats')
-        .withIndex('by_game', (q) => q.eq('game_id', game.numeric_id))
-        .first()
-
+    await Promise.all(games.map(async (game) => {
+      const [lowConf, msgs7d] = await Promise.all([
+        aggMsgsLowConf.count(ctx, { namespace: game.numeric_id }),
+        aggMsgsTotal.count(ctx, { namespace: game.numeric_id, bounds: bounds7d }),
+      ])
       result[game.numeric_id.toString()] = {
-        low_confidence_count: gs?.low_confidence ?? 0,
-        messages_7d_count:    gs?.total ?? 0,
+        low_confidence_count: lowConf,
+        messages_7d_count: msgs7d,
       }
-    }
+    }))
 
     return result
   },
