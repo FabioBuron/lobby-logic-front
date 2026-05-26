@@ -29,13 +29,13 @@ const LABEL_COLORS: Record<string, string> = {
   Sugerencia: '#5db8a6',
   Aprecio: '#5db872',
   Rendimiento: '#cc785c',
-  Genérico: '#64748B',
+  
   // Fallbacks para datos en inglés del backend
   Criticism: '#6c6a64',
   Suggestion: '#5db8a6',
   Appreciation: '#5db872',
   Performance: '#cc785c',
-  Generic: '#64748B',
+  
 }
 
 const SOURCE_COLORS: Record<Source, string> = {
