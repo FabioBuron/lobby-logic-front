@@ -8,24 +8,16 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { formatDistanceToNow } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { translateLabel } from '@/lib/labels'
+import { translateLabel, ANALYTIC_LABELS, labelColor } from '@/lib/labels'
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
-const LABELS = ['Bug', 'Balance', 'Crítica', 'Sugerencia', 'Aprecio', 'Rendimiento'] as const
-type Label = typeof LABELS[number]
+type Label = typeof ANALYTIC_LABELS[number]
 
 const SOURCE_LABELS: Record<string, string> = {
   discord: 'Discord',
   steam:   'Steam',
   reddit:  'Reddit',
-}
-
-const LABEL_COLORS: Record<string, string> = {
-  Bug: '#c64545', Balance: '#d4a017', Crítica: '#6c6a64',
-  Sugerencia: '#5db8a6', Aprecio: '#5db872', Rendimiento: '#cc785c',
-  // Fallbacks
-  Criticism: '#6c6a64', Suggestion: '#5db8a6', Appreciation: '#5db872', Performance: '#cc785c',
 }
 
 const PERIOD_OPTIONS = [
@@ -236,7 +228,7 @@ export default function GameOverviewClient() {
       return {
         ...d,
         label: translated,
-        color: LABEL_COLORS[translated] || LABEL_COLORS[d.label] || 'var(--color-muted)'
+        color: labelColor(d.label)
       }
     })
   }, [rawLabelData])

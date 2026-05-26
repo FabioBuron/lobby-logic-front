@@ -10,24 +10,14 @@ import { formatDistanceToNow } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
-import { translateLabel, isLowConfidence } from '@/lib/labels'
+import { translateLabel, isLowConfidence, ANALYTIC_LABELS, type Label, LABEL_COLORS, labelColor } from '@/lib/labels'
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
-
-const ALL_LABELS = ['Bug', 'Balance', 'Crítica', 'Sugerencia', 'Aprecio', 'Rendimiento'] as const
-type Label = typeof ALL_LABELS[number]
 
 const SOURCE_COLORS: Record<string, string> = {
   discord: '#5865f2',
   steam: '#1a9fff',
   reddit: '#e05a1a',
-}
-
-const LABEL_COLORS: Record<string, string> = {
-  Bug: '#c64545', Balance: '#d4a017', Crítica: '#6c6a64',
-  Sugerencia: '#5db8a6', Aprecio: '#5db872', Rendimiento: '#cc785c', Basura: '##7a7a7a', Genérico: '#64748B',
-  // Fallbacks
-  Criticism: '#6c6a64', Suggestion: '#5db8a6', Appreciation: '#5db872', Performance: '#cc785c', Junk: '##7a7a7a', Genérico: '#64748B',
 }
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
@@ -177,7 +167,7 @@ function LabelCheckbox({ label, checked, onChange }: {
   checked: boolean
   onChange: (v: boolean) => void
 }) {
-  const color = LABEL_COLORS[label]
+  const color = labelColor(label)
   return (
     <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', cursor: 'pointer' }}>
       <div
@@ -194,7 +184,7 @@ function LabelCheckbox({ label, checked, onChange }: {
         {checked && <span style={{ color }}><IconCheck size={11} /></span>}
       </div>
       <span className="text-body-sm" style={{ color: checked ? 'var(--color-body-strong)' : 'var(--color-muted)' }}>
-        {label}
+        {translateLabel(label)}
       </span>
     </label>
   )
@@ -580,7 +570,7 @@ export default function ReviewPage() {
                   gap: 'var(--space-sm)',
                   marginBottom: 'var(--space-lg)',
                 }}>
-                  {ALL_LABELS.map(l => (
+                  {ANALYTIC_LABELS.map(l => (
                     <LabelCheckbox
                       key={l} label={l}
                       checked={humanLabels.has(l)}

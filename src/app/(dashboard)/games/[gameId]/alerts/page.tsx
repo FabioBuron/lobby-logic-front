@@ -7,11 +7,11 @@ import { api } from '@/convex/_generated/api'
 import { useParams } from 'next/navigation'
 import { formatDistanceToNow } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { ALERT_VOLUME_LABELS, translateLabel } from '@/lib/labels'
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
-const LABELS_VOLUME = ['Bug', 'Balance', 'Criticism', 'Suggestion', 'Appreciation', 'Performance', 'Junk', 'Generic'] as const
-type VolumeLabel = typeof LABELS_VOLUME[number]
+type VolumeLabel = typeof ALERT_VOLUME_LABELS[number]
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 
@@ -423,8 +423,8 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
                 value={label}
                 onChange={e => setLabel(e.target.value as VolumeLabel)}
               >
-                {LABELS_VOLUME.map(l => (
-                  <option key={l} value={l} style={{ backgroundColor: 'var(--color-surface-dark)' }}>{l}</option>
+                {ALERT_VOLUME_LABELS.map(l => (
+                  <option key={l} value={l} style={{ backgroundColor: 'var(--color-surface-dark)' }}>{translateLabel(l)}</option>
                 ))}
               </select>
             </div>

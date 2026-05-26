@@ -10,33 +10,17 @@ import { formatDistanceToNow } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Maximize2, Minimize2, Trash2 } from 'lucide-react'
-import { translateLabel } from '@/lib/labels'
+import { translateLabel, ANALYTIC_LABELS, labelColor, LABEL_COLORS } from '@/lib/labels'
+
 import { useTranslation } from '@/lib/i18n/LocalizationContext'
 import { enUS, es as esLocale } from 'date-fns/locale'
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
-const LABELS = ['Bug', 'Balance', 'Crítica', 'Sugerencia', 'Aprecio', 'Rendimiento'] as const
-type Label = typeof LABELS[number]
+type Label = typeof ANALYTIC_LABELS[number]
 
 const SOURCES = ['steam', 'reddit', 'discord'] as const
 type Source = typeof SOURCES[number]
-
-const LABEL_COLORS: Record<string, string> = {
-  Bug: '#c64545',
-  Balance: '#d4a017',
-  Crítica: '#6c6a64',
-  Sugerencia: '#5db8a6',
-  Aprecio: '#5db872',
-  Rendimiento: '#cc785c',
-  
-  // Fallbacks para datos en inglés del backend
-  Criticism: '#6c6a64',
-  Suggestion: '#5db8a6',
-  Appreciation: '#5db872',
-  Performance: '#cc785c',
-  
-}
 
 const SOURCE_COLORS: Record<Source, string> = {
   discord: '#5865f2',
@@ -145,7 +129,7 @@ function ConfidenceBar({ label, score }: { label: string; score: number }) {
   const { language } = useTranslation()
   const pct = Math.round(score * 100)
   const translatedLabel = translateLabel(label, language)
-  const color = LABEL_COLORS[translatedLabel] || LABEL_COLORS[label] || 'var(--color-muted)'
+  const color = labelColor(label)
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', marginBottom: 4 }}>
       <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 12, width: 100, flexShrink: 0 }}>
@@ -227,8 +211,8 @@ function ChunksPanel({ messageId, preloadedChunks }: { messageId: string; preloa
               {chunk.labels.map((l: string) => {
                 const tl = translateLabel(l, language)
                 return (
-                  <span key={l} className={`badge badge-${tl.toLowerCase().replace(/á/g, 'a').replace(/é/g, 'e').replace(/í/g, 'i').replace(/ó/g, 'o').replace(/ú/g, 'u')}`} style={{ fontSize: 12 }}>
-                    {tl}
+                  <span key={l} className={`badge badge-${l.toLowerCase()}`} style={{ fontSize: 12 }}>
+                    {translateLabel(l, language)}
                   </span>
                 )
               })}
@@ -799,11 +783,11 @@ export default function FeedPage() {
                 <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10, flexShrink: 0 }}>
                   Etiqueta
                 </span>
-                {LABELS.map(l => (
+                {ANALYTIC_LABELS.map(l => (
                   <FilterPill
-                    key={l} label={l}
+                    key={l} label={translateLabel(l)}
                     active={activeLabels.has(l)}
-                    color={LABEL_COLORS[l]}
+                    color={labelColor(l)}
                     onClick={() => toggleLabel(l)}
                   />
                 ))}

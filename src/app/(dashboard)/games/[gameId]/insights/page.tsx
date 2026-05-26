@@ -4,10 +4,11 @@ import { useState, useCallback, use } from 'react'
 import { useQuery } from 'convex/react'
 import { api } from '@/convex/_generated/api'
 import { useTranslation } from '@/lib/i18n/LocalizationContext'
-import { translateLabel } from '@/lib/labels'
+import { translateLabel, ANALYTIC_LABELS } from '@/lib/labels'
+
 import { Sparkles, BarChart2, MessageSquare, ChevronDown, ChevronUp, Sliders } from 'lucide-react'
 
-const LABEL_OPTIONS = ['Bug', 'Balance', 'Criticism', 'Suggestion', 'Appreciation', 'Performance']
+
 
 export default function InsightsPage({ params: paramsPromise }: { params: Promise<{ gameId: string }> }) {
   const params = use(paramsPromise)
@@ -120,7 +121,7 @@ export default function InsightsPage({ params: paramsPromise }: { params: Promis
               }}
             >
               <option value="">{t('all_labels')}</option>
-              {LABEL_OPTIONS.map(l => (
+              {ANALYTIC_LABELS.map(l => (
                 <option key={l} value={l}>
                   {translateLabel(l, language)}
                 </option>
