@@ -308,12 +308,15 @@ export const listLowConfidence = query({
       .order('desc')
       .take(CAP + 1)
 
-    // Filtrar descartados y proyectar campos ligeros
     const raw = results.filter((m) => !m.discarded).map(projectMessage)
-    return {
-      items: raw.slice(0, CAP),
-      capped: raw.length > CAP,
-    }
+    const paged = raw.slice(0, CAP)
+
+    // Pre-hidratar chunks igual que listMessages
+    const messageIds = paged.map((m: any) => m._id)
+    const chunksByMessage = await hydrateChunks(ctx, messageIds)
+    const items = paged.map((m: any) => ({ ...m, chunks: chunksByMessage[m._id] ?? [] }))
+
+    return { items, capped: raw.length > CAP }
   },
 })
 
