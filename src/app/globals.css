@@ -449,6 +449,9 @@ body {
 .badge-suggestion  { background: rgba(93,184,166,0.1);  color: #3a9a88; border-color: rgba(93,184,166,0.2); }
 .badge-appreciation{ background: rgba(93,184,114,0.1);  color: #3d9957; border-color: rgba(93,184,114,0.2); }
 .badge-performance { background: rgba(204,120,92,0.1);  color: #cc785c; border-color: rgba(204,120,92,0.2); }
+.badge-generic     { background: rgba(100,116,139,0.1);  color: #64748B; border-color: rgba(100,116,139,0.2); }
+.badge-junk        { background: rgba(122,122,122,0.12);  color: #7a7a7a; border-color: rgba(122, 122, 122, 0.24); }
+
 .badge-discord
 /* Fuentes */
 .badge-source {
