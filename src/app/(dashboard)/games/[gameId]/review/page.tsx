@@ -25,9 +25,9 @@ const SOURCE_COLORS: Record<string, string> = {
 
 const LABEL_COLORS: Record<string, string> = {
   Bug: '#c64545', Balance: '#d4a017', Crítica: '#6c6a64',
-  Sugerencia: '#5db8a6', Aprecio: '#5db872', Rendimiento: '#cc785c',
+  Sugerencia: '#5db8a6', Aprecio: '#5db872', Rendimiento: '#cc785c', Basura: '##7a7a7a', Genérico: '#64748B',
   // Fallbacks
-  Criticism: '#6c6a64', Suggestion: '#5db8a6', Appreciation: '#5db872', Performance: '#cc785c',
+  Criticism: '#6c6a64', Suggestion: '#5db8a6', Appreciation: '#5db872', Performance: '#cc785c', Junk: '##7a7a7a', Genérico: '#64748B',
 }
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
