@@ -27,6 +27,19 @@ export default function DashboardClient({
   const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
   const serverUnreadCount = useQuery(api.alerts.unreadCount, isLoaded && isSignedIn ? {} : 'skip')
   const unreadCount = serverUnreadCount ?? 0
+  const [isFocusActive, setIsFocusActive] = useState(false)
+
+  useEffect(() => {
+    const handleFocusMode = (e: Event) => {
+      const customEvent = e as CustomEvent
+      setIsFocusActive(!!customEvent.detail?.active)
+    }
+    window.addEventListener('lobby-logic-focus-mode', handleFocusMode)
+    return () => {
+      window.removeEventListener('lobby-logic-focus-mode', handleFocusMode)
+    }
+  }, [])
+
   // Cerrar sidebar al cambiar de ruta (móvil)
   useEffect(() => {
     setIsSidebarOpen(false)
@@ -45,16 +58,10 @@ export default function DashboardClient({
       color: 'var(--color-ink)'
     }}>
       {/* Sidebar - Escritorio */}
-      <aside style={{
-        width: '280px',
-        borderRight: '1px solid var(--color-hairline)',
-        backgroundColor: 'var(--color-surface-soft)',
-        display: 'flex',
-        flexDirection: 'column',
-        position: 'fixed',
-        top: 0, bottom: 0, left: 0,
-        zIndex: 50,
-      }} className="desktop-only">
+      <aside 
+        className="desktop-only sidebar-desktop"
+        style={{ left: isFocusActive ? '-280px' : '0px' }}
+      >
         <SidebarContent 
           games={games} 
           currentPath={pathname} 
@@ -100,29 +107,20 @@ export default function DashboardClient({
       </aside>
 
       {/* Main Content */}
-      <div style={{ 
-        flex: 1, 
-        marginLeft: '280px',
-        display: 'flex',
-        flexDirection: 'column',
-        minWidth: 0, // Evita que flex items desborden
-      }} className="main-wrapper">
+      <div 
+        className="main-wrapper"
+        style={{ marginLeft: isFocusActive ? '0px' : '280px' }}
+      >
         
         {/* Top Header (Móvil & Global Actions) */}
-        <header style={{
-          height: '64px',
-          padding: '0 var(--space-lg)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          borderBottom: '1px solid var(--color-hairline-soft)',
-          position: 'sticky',
-          top: 0,
-          backgroundColor: 'var(--color-canvas)',
-          opacity: 0.95,
-          backdropFilter: 'blur(8px)',
-          zIndex: 80,
-        }} className="top-header">
+        <header 
+          className="top-header"
+          style={{
+            height: isFocusActive ? '0px' : '64px',
+            padding: isFocusActive ? '0px' : '0 var(--space-lg)',
+            borderBottom: isFocusActive ? 'none' : '1px solid var(--color-hairline-soft)',
+          }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)' }}>
             <button 
               className="btn btn-icon mobile-only" 
