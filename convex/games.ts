@@ -4,12 +4,40 @@ import { v } from 'convex/values'
 import { aggMsgsTotal, aggMsgsLowConf } from './aggregates'
 // ─── Helpers de autenticación ─────────────────────────────────────────────────
 
-async function requireAuth(ctx: any): Promise<string> {
+type AuthUserIds = {
+  primary: string
+  all: string[]
+}
+
+async function requireAuth(ctx: any): Promise<AuthUserIds> {
   const identity = await ctx.auth.getUserIdentity()
   if (!identity) {
     throw new Error('No autenticado')
   }
-  return identity.subject
+  return {
+    primary: identity.tokenIdentifier,
+    all: Array.from(new Set([identity.tokenIdentifier, identity.subject])),
+  }
+}
+
+function ownsGame(game: { owner_id: string } | null, userIds: AuthUserIds) {
+  return !!game && userIds.all.includes(game.owner_id)
+}
+
+async function listOwnedGames(ctx: any, userIds: AuthUserIds) {
+  const byPrimary = await ctx.db
+    .query('games')
+    .withIndex('by_owner', (q: any) => q.eq('owner_id', userIds.primary))
+    .take(100)
+
+  if (byPrimary.length > 0 || userIds.all.length === 1) {
+    return byPrimary
+  }
+
+  return await ctx.db
+    .query('games')
+    .withIndex('by_owner', (q: any) => q.eq('owner_id', userIds.all[1]))
+    .take(100)
 }
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
@@ -17,20 +45,17 @@ async function requireAuth(ctx: any): Promise<string> {
 export const listGames = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await requireAuth(ctx)
-    return await ctx.db
-      .query('games')
-      .withIndex('by_owner', (q) => q.eq('owner_id', userId))
-      .take(100)
+    const userIds = await requireAuth(ctx)
+    return await listOwnedGames(ctx, userIds)
   },
 })
 
 export const getGame = query({
   args: { gameId: v.id('games') },
   handler: async (ctx, { gameId }) => {
-    const userId = await requireAuth(ctx)
+    const userIds = await requireAuth(ctx)
     const game = await ctx.db.get(gameId)
-    if (!game || game.owner_id !== userId) {
+    if (!ownsGame(game, userIds)) {
       return null
     }
     return game
@@ -40,9 +65,9 @@ export const getGame = query({
 export const markGameAsViewed = mutation({
   args: { gameId: v.id('games') },
   handler: async (ctx, { gameId }) => {
-    const userId = await requireAuth(ctx)
+    const userIds = await requireAuth(ctx)
     const game = await ctx.db.get(gameId)
-    if (!game || game.owner_id !== userId) {
+    if (!ownsGame(game, userIds)) {
       throw new Error('Sin permisos o juego no encontrado')
     }
     await ctx.db.patch(gameId, { last_viewed_at: Date.now() })
@@ -52,13 +77,13 @@ export const markGameAsViewed = mutation({
 export const getGameBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, { slug }) => {
-    const userId = await requireAuth(ctx)
+    const userIds = await requireAuth(ctx)
     const game = await ctx.db
       .query('games')
       .withIndex('by_slug', (q) => q.eq('slug', slug))
       .first()
     
-    if (!game || game.owner_id !== userId) {
+    if (!ownsGame(game, userIds)) {
       return null
     }
     return game
@@ -75,11 +100,8 @@ export const dashboardStats = query({
     messages_7d_count: v.number(),
   })),
   handler: async (ctx, { now_ms }) => {
-    const userId = await requireAuth(ctx)
-    const games = await ctx.db
-      .query('games')
-      .withIndex('by_owner', (q) => q.eq('owner_id', userId))
-      .take(100)
+    const userIds = await requireAuth(ctx)
+    const games = await listOwnedGames(ctx, userIds)
 
     // El cliente pasa now_ms redondeado a la hora para maximizar cache hits
     const sevenDaysAgoSeconds = now_ms !== undefined
@@ -92,7 +114,7 @@ export const dashboardStats = query({
 
     const result: Record<string, { low_confidence_count: number; messages_7d_count: number }> = {}
 
-    await Promise.all(games.map(async (game) => {
+    await Promise.all(games.map(async (game: any) => {
       const [lowConf, msgs7d] = await Promise.all([
         aggMsgsLowConf.count(ctx, { namespace: game.numeric_id }),
         aggMsgsTotal.count(ctx, { namespace: game.numeric_id, bounds: bounds7d }),
@@ -134,7 +156,7 @@ export const createGame = mutation({
     scraper_start_hour: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const owner_id = await requireAuth(ctx)
+    const { primary: owner_id } = await requireAuth(ctx)
 
     // A5: Comprobar unicidad de slug
     const existing = await ctx.db.query('games')
@@ -181,9 +203,9 @@ export const updateGame = mutation({
     scraper_running: v.optional(v.boolean()),
   },
   handler: async (ctx, { gameId, ...args }) => {
-    const userId = await requireAuth(ctx)
+    const userIds = await requireAuth(ctx)
     const existing = await ctx.db.get(gameId)
-    if (!existing || existing.owner_id !== userId) {
+    if (!ownsGame(existing, userIds)) {
       throw new Error('Permiso denegado')
     }
 
@@ -215,9 +237,9 @@ export const setScraperRunningInternal = internalMutation({
 export const deleteGame = mutation({
   args: { gameId: v.id('games') },
   handler: async (ctx, { gameId }) => {
-    const userId = await requireAuth(ctx)
+    const userIds = await requireAuth(ctx)
     const game = await ctx.db.get(gameId)
-    if (!game || game.owner_id !== userId) {
+    if (!game || !ownsGame(game, userIds)) {
       throw new Error('Permiso denegado')
     }
 
