@@ -6,7 +6,8 @@ import { useQuery, useMutation } from 'convex/react'
 import { useAuth } from '@clerk/nextjs'
 import { api } from '@/convex/_generated/api'
 import { formatDistanceToNow } from 'date-fns'
-import { es } from 'date-fns/locale'
+import { es, enUS } from 'date-fns/locale'
+import { useTranslation } from '@/lib/i18n/LocalizationContext'
 import { 
   IconClose, 
   IconSemantic, 
@@ -41,6 +42,7 @@ export default function NotificationsPanel({ onClose, games }: NotificationsPane
   const markAsRead = useMutation(api.alerts.markAsRead)
   const markAllAsRead = useMutation(api.alerts.markAllAsRead)
   const { push } = useRouter()
+  const { t, language } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -195,7 +197,7 @@ export default function NotificationsPanel({ onClose, games }: NotificationsPane
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
-                      {formatDistanceToNow(new Date(n._creationTime), { addSuffix: true, locale: es })}
+                      {formatDistanceToNow(new Date(n._creationTime), { addSuffix: true, locale: language === 'en' ? enUS : es })}
                     </span>
                     {n.alert_type === 'semantic' && n.match_score && (
                       <span className="badge badge-info" style={{ fontSize: 10 }}>

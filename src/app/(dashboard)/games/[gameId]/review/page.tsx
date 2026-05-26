@@ -7,7 +7,7 @@ import { api } from '@/convex/_generated/api'
 import { useParams } from 'next/navigation'
 import { HighlightedText } from '@/components/HighlightedText'
 import { formatDistanceToNow } from 'date-fns'
-import { es } from 'date-fns/locale'
+import { es, enUS } from 'date-fns/locale'
 import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
 import { translateLabel, isLowConfidence, ANALYTIC_LABELS, type Label, LABEL_COLORS, labelColor } from '@/lib/labels'
@@ -195,7 +195,7 @@ function LabelCheckbox({ label, checked, onChange }: {
 export default function ReviewPage() {
   const params = useParams()
   const gameId = params.gameId as string
-  const { t } = useTranslation()
+  const { t, language } = useTranslation()
 
   const { isLoaded, isSignedIn } = useAuth()
   const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
@@ -432,7 +432,7 @@ export default function ReviewPage() {
                       {msg.text}
                     </p>
                     <p className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)', marginTop: 4 }}>
-                      {formatDistanceToNow(new Date(msg.timestamp * 1000), { addSuffix: true, locale: es })}
+                      {formatDistanceToNow(new Date(msg.timestamp * 1000), { addSuffix: true, locale: language === 'en' ? enUS : es })}
                     </p>
                   </button>
                 )
@@ -469,7 +469,7 @@ export default function ReviewPage() {
                   {current.source_type}
                 </span>
                 <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
-                  {formatDistanceToNow(new Date(current.timestamp * 1000), { addSuffix: true, locale: es })}
+                  {formatDistanceToNow(new Date(current.timestamp * 1000), { addSuffix: true, locale: language === 'en' ? enUS : es })}
                 </span>
                 {current.labels?.map((label: string) => (
                   <span key={label} className={`badge badge-${label.toLowerCase()}`} style={{ fontSize: 9 }}>
