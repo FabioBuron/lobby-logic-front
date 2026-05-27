@@ -46,7 +46,9 @@ export function HighlightedText({
     // 1. Limpiar defensivamente cualquier prefijo del canal [#nombre-canal] en el texto completo
     const cleanFullText = fullText.replace(/^\[#[^\]]+\]\s*/, '')
 
-    if (!chunks || chunks.length === 0) return <span>{cleanFullText}</span>
+    if (!chunks || chunks.length === 0) {
+      return <span>{cleanFullText}</span>
+    }
 
     // 2. Ordenar chunks por índice y limpiarles también el prefijo [#nombre-canal]
     const sortedChunks = [...chunks]
@@ -64,6 +66,140 @@ export function HighlightedText({
         .filter(c => !hasFilter || c.labels.some((l: string) => activeLabels.includes(l)))
         .map(c => c._id)
     )
+
+    // Calcular las posiciones absolutas de cada chunk en cleanFullText
+    let currentSearchPos = 0
+    const chunksWithPositions = sortedChunks.map(chunk => {
+      const startPos = cleanFullText.indexOf(chunk.chunk_text, currentSearchPos)
+      if (startPos !== -1) {
+        currentSearchPos = startPos + chunk.chunk_text.length
+      }
+      return {
+        ...chunk,
+        startPos: startPos !== -1 ? startPos : 0
+      }
+    })
+
+    // Encontrar el pivot chunk (el primer chunk con etiquetas de activeLabelNames)
+    const activeLabelNames = ['Bug', 'Balance', 'Criticism', 'Suggestion', 'Appreciation', 'Performance']
+    let pivotChunkIndex = sortedChunks.length - 1
+    for (let i = 0; i < sortedChunks.length; i++) {
+      const hasActiveLabel = sortedChunks[i].labels.some(l => activeLabelNames.includes(l))
+      if (hasActiveLabel) {
+        pivotChunkIndex = i
+        break
+      }
+    }
+
+    const pivotChunk = chunksWithPositions[pivotChunkIndex]
+    const pivotPos = pivotChunk.startPos
+
+    // Buscar la última comilla antes del pivotPos para delimitar el historial del mensaje actual
+    const lastQuoteBeforePivot = pivotPos !== -1 ? cleanFullText.lastIndexOf('"', pivotPos) : -1
+    const splitIndex = lastQuoteBeforePivot !== -1 ? lastQuoteBeforePivot + 1 : 0
+
+    // Dividir los chunks en historial y mensaje actual según el splitIndex
+    const historyChunks = chunksWithPositions.filter(c => c.startPos < splitIndex)
+    const currentChunks = chunksWithPositions.filter(c => c.startPos >= splitIndex)
+
+    const historyText = cleanFullText.substring(0, splitIndex).trim()
+    const currentText = cleanFullText.substring(splitIndex).trim()
+
+    // Helper genérico para renderizar una lista de chunks con resaltados
+    function renderChunkList(
+      textSegment: string,
+      chunksSegment: typeof chunksWithPositions,
+      baseOffset: number
+    ) {
+      const elements: React.ReactNode[] = []
+      let currentIndex = 0
+
+      for (const chunk of chunksSegment) {
+        const relativeIndex = chunk.startPos - baseOffset
+
+        if (relativeIndex < 0 || relativeIndex > textSegment.length) {
+          elements.push(<span key={`fallback-${chunk._id}`}>{chunk.chunk_text}</span>)
+          continue
+        }
+
+        if (relativeIndex > currentIndex) {
+          elements.push(
+            <span key={`text-${currentIndex}`}>
+              {textSegment.substring(currentIndex, relativeIndex)}
+            </span>
+          )
+        }
+
+        const isMatch = matchingChunkIds.has(chunk._id)
+        const isLowConf = isLowConfidence(chunk.confidence_scores)
+        const shouldHighlightLowConf = highlightLowConfidence && isLowConf
+        const shouldHighlightLabel = hasFilter ? isMatch : chunk.labels.length > 0
+
+        if (shouldHighlightLowConf) {
+          elements.push(
+            <span
+              key={chunk._id}
+              style={{
+                backgroundColor: 'rgba(212, 160, 23, 0.25)',
+                color: '#b8880f',
+                padding: '1px 3px',
+                margin: '0 1px',
+                borderRadius: 'var(--rounded-sm)',
+                borderBottom: '2px solid #d4a017',
+                fontWeight: 600,
+                lineHeight: 1.65,
+                boxDecorationBreak: 'clone',
+                WebkitBoxDecorationBreak: 'clone',
+              }}
+            >
+              {chunk.chunk_text}
+            </span>
+          )
+        } else if (shouldHighlightLabel) {
+          const labelToShow = hasFilter 
+            ? (chunk.labels.find((l: string) => activeLabels.includes(l)) || chunk.labels[0])
+            : chunk.labels[0]
+
+          elements.push(
+            <span
+              key={chunk._id}
+              style={{
+                backgroundColor: labelBgColor(labelToShow),
+                color: labelTextColor(labelToShow),
+                padding: '1px 3px',
+                margin: '0 1px',
+                borderRadius: 'var(--rounded-sm)',
+                borderBottom: `2px solid ${labelTextColor(labelToShow)}40`,
+                fontWeight: 600,
+                lineHeight: 1.65,
+                boxDecorationBreak: 'clone',
+                WebkitBoxDecorationBreak: 'clone',
+              }}
+            >
+              {chunk.chunk_text}
+            </span>
+          )
+        } else {
+          elements.push(
+            <span key={chunk._id}>
+              {chunk.chunk_text}
+            </span>
+          )
+        }
+
+        currentIndex = relativeIndex + chunk.chunk_text.length
+      }
+
+      if (currentIndex < textSegment.length) {
+        elements.push(
+          <span key="text-end">
+            {textSegment.substring(currentIndex)}
+          </span>
+        )
+      }
+
+      return elements
+    }
 
     // ─── MODO COLAPSADO CON FILTRO ACTIVO ───
     if (hasFilter && !isExpanded) {
@@ -96,143 +232,92 @@ export function HighlightedText({
       return filteredElements
     }
 
-    // ─── MODO EXPANDIDO O SIN FILTRO ───
-    const elements: React.ReactNode[] = []
-    let currentIndex = 0
+    // ─── MODO COLAPSADO STANDARD (SIN FILTRO ACTIVO) ───
+    if (!isExpanded) {
+      const elements: React.ReactNode[] = []
 
-    // Determinar qué chunks se consideran "activos" (mensajes nuevos clasificados o el último del hilo)
-    const activeLabelNames = ['Bug', 'Balance', 'Criticism', 'Suggestion', 'Appreciation', 'Performance']
-    
-    // Buscamos de atrás hacia adelante para situarnos en el ÚLTIMO chunk activo (el nuevo que se acaba de ingresar)
-    let lastActiveIndex = sortedChunks.length - 1
-    for (let i = sortedChunks.length - 1; i >= 0; i--) {
-      const hasActiveLabel = sortedChunks[i].labels.some(l => activeLabelNames.includes(l))
-      if (hasActiveLabel) {
-        lastActiveIndex = i
-        break
+      // Si hay historial, agregamos una colita en gris para dar contexto
+      if (splitIndex > 0 && historyText.length > 0) {
+        const truncatedContext = historyText.length > 60 
+          ? '... ' + historyText.substring(historyText.length - 60) 
+          : historyText
+
+        elements.push(
+          <span key="context-tail" style={{ color: 'var(--color-muted)', marginRight: '4px' }}>
+            {truncatedContext}
+          </span>
+        )
       }
+
+      // Renderizar la lista de chunks que pertenecen al mensaje nuevo completo
+      elements.push(...renderChunkList(currentText, currentChunks, splitIndex))
+      return elements
     }
 
-    // Si está colapsado y hay contexto anterior pesado, mostramos solo la cola final del contexto y luego el mensaje activo
-    if (!isExpanded && lastActiveIndex > 0) {
-      const lastContextChunk = sortedChunks[lastActiveIndex - 1]
-      const text = lastContextChunk.chunk_text
-      const truncatedText = text.length > 60 ? '... ' + text.substring(text.length - 60) : text
-      
-      elements.push(
-        <span key={`context-tail`} style={{ color: 'var(--color-muted)', marginRight: '4px' }}>
-          {truncatedText}
-        </span>
-      )
-      
-      // Avanzar el currentIndex al inicio de la parte activa en el cleanFullText
-      const firstActiveChunk = sortedChunks[lastActiveIndex]
-      const activePos = cleanFullText.indexOf(firstActiveChunk.chunk_text)
-      if (activePos !== -1) {
-        currentIndex = activePos
-      }
-    }
+    // ─── MODO EXPANDIDO (MOSTRAR HISTORIAL Y MENSAJE SEPARADOS PREMIUM) ───
+    if (splitIndex > 0 && historyText.length > 0) {
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+          {/* Bloque superior: Historial de mensajes anteriores */}
+          <div style={{
+            backgroundColor: 'var(--color-surface-soft)',
+            borderLeft: '3px solid var(--color-muted-soft)',
+            borderRadius: 'var(--rounded-md)',
+            padding: 'var(--space-sm) var(--space-md)',
+            fontSize: '0.9em',
+            color: 'var(--color-muted)',
+            boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.02)',
+          }}>
+            <div style={{
+              fontWeight: 700,
+              fontSize: '0.78em',
+              textTransform: 'uppercase',
+              letterSpacing: '0.5px',
+              marginBottom: 'var(--space-xs)',
+              color: 'var(--color-muted-soft)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}>
+              <span>💬 HISTORIAL DE CONTEXTO ANTERIOR</span>
+            </div>
+            <div style={{ opacity: 0.85, whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
+              {renderChunkList(cleanFullText.substring(0, splitIndex), historyChunks, 0)}
+            </div>
+          </div>
 
-    // Filtrar los chunks que se renderizan si estamos colapsados con contexto anterior
-    const chunksToRender = (!isExpanded && lastActiveIndex > 0)
-      ? sortedChunks.slice(lastActiveIndex)
-      : sortedChunks
-
-    for (const chunk of chunksToRender) {
-      const index = cleanFullText.indexOf(chunk.chunk_text, currentIndex)
-
-      if (index === -1) {
-        // Fallback si el texto está normalizado: pintarlo sin resaltar
-        elements.push(<span key={`fallback-${chunk._id}`}>{chunk.chunk_text}</span>)
-        continue
-      }
-
-      if (index > currentIndex) {
-        elements.push(
-          <span key={`text-${currentIndex}`}>
-            {cleanFullText.substring(currentIndex, index)}
-          </span>
-        )
-      }
-
-      const isMatch = matchingChunkIds.has(chunk._id)
-      const isLowConf = isLowConfidence(chunk.confidence_scores)
-      
-      // Si estamos en revisión, queremos resaltar especialmente lo que tiene baja confianza
-      const shouldHighlightLowConf = highlightLowConfidence && isLowConf
-      const shouldHighlightLabel = hasFilter ? isMatch : chunk.labels.length > 0
-
-      if (shouldHighlightLowConf) {
-        elements.push(
-          <span
-            key={chunk._id}
-            style={{
-              backgroundColor: 'rgba(212, 160, 23, 0.25)', // Color ámbar de advertencia
-              color: '#b8880f',
-              padding: '1px 3px',
-              margin: '0 1px',
-              borderRadius: 'var(--rounded-sm)',
-              borderBottom: '2px solid #d4a017',
-              fontWeight: 600,
-              lineHeight: 1.65,
-              boxDecorationBreak: 'clone',
-              WebkitBoxDecorationBreak: 'clone',
-            }}
-          >
-            {chunk.chunk_text}
-          </span>
-        )
-      } else if (shouldHighlightLabel) {
-        const labelToShow = hasFilter 
-          ? (chunk.labels.find((l: string) => activeLabels.includes(l)) || chunk.labels[0])
-          : chunk.labels[0]
-
-        elements.push(
-          <span
-            key={chunk._id}
-            style={{
-              backgroundColor: labelBgColor(labelToShow),
-              color: labelTextColor(labelToShow),
-              padding: '1px 3px',
-              margin: '0 1px',
-              borderRadius: 'var(--rounded-sm)',
-              borderBottom: `2px solid ${labelTextColor(labelToShow)}40`,
-              fontWeight: 600,
-              lineHeight: 1.65,
-              boxDecorationBreak: 'clone',
-              WebkitBoxDecorationBreak: 'clone',
-            }}
-          >
-            {chunk.chunk_text}
-          </span>
-        )
-      } else {
-        elements.push(
-          <span key={chunk._id}>
-            {chunk.chunk_text}
-          </span>
-        )
-      }
-
-      currentIndex = index + chunk.chunk_text.length
-    }
-
-    // Añadir el resto del texto si queda
-    if (currentIndex < cleanFullText.length) {
-      elements.push(
-        <span key="text-end">
-          {cleanFullText.substring(currentIndex)}
-        </span>
+          {/* Bloque inferior: Mensaje actual analizado */}
+          <div>
+            <div style={{
+              fontWeight: 700,
+              fontSize: '0.85em',
+              textTransform: 'uppercase',
+              letterSpacing: '0.5px',
+              marginBottom: 'var(--space-xs)',
+              color: 'var(--color-primary)',
+            }}>
+              🎯 MENSAJE ACTUAL ANALIZADO
+            </div>
+            <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.65 }}>
+              {renderChunkList(currentText, currentChunks, splitIndex)}
+            </div>
+          </div>
+        </div>
       )
     }
 
-    return elements
+    // Si no hay historial, renderizar directamente de forma limpia
+    return (
+      <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.65 }}>
+        {renderChunkList(cleanFullText, currentChunks, 0)}
+      </div>
+    )
+
   }, [chunks, fullText, isExpanded, activeLabels, highlightLowConfidence, language])
 
   return (
     <div style={{ 
       lineHeight: 1.65,
-      whiteSpace: 'pre-wrap',
       wordBreak: 'break-word'
     }}>
       {content}
