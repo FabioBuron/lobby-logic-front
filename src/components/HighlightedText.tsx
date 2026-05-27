@@ -95,7 +95,7 @@ export function HighlightedText({
     const pivotPos = pivotChunk.startPos
 
     // ─── PARSEO DE MENSAJES Y CONTEXTOS CON EL NUEVO DELIMITADOR INMUNE ───
-    const DELIMITER = "---LOBBY_PULSE_MSG_SEP---"
+    const DELIMITER = "---MSG_SEP---"
     
     let parsedMessages: string[] = []
     let splitIndices: number[] = [] // Posiciones exactas de inicio de cada mensaje
