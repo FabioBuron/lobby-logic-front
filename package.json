@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@11.0.1",
+  "engines": {
+    "node": ">=22.13.0 <23",
+    "pnpm": ">=11.0.1 <12"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "pnpm convex codegen && next build",
