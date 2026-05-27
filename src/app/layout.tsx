@@ -18,6 +18,10 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: 'Lobby Logic',
   description: 'Análisis de feedback de videojuegos en tiempo real',
+  icons: {
+    icon: '/icon.svg',
+    shortcut: '/favicon.ico',
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

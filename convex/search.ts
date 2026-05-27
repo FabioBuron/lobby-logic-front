@@ -21,7 +21,8 @@ export const semanticSearch = action({
     const identity = await ctx.auth.getUserIdentity()
     if (!identity) throw new Error('No autenticado')
     const game = await ctx.runQuery(internal.games.getByNumericIdInternal, { numeric_id: game_id })
-    if (!game || game.owner_id !== identity.subject) throw new Error('Sin permisos')
+    const ownerIds = new Set([identity.tokenIdentifier, identity.subject])
+    if (!game || !ownerIds.has(game.owner_id)) throw new Error('Sin permisos')
 
     // 1. Búsqueda vectorial sobre chunk_vectors (no chunks)
     const results = await ctx.vectorSearch('chunk_vectors', 'by_embedding', {

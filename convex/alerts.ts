@@ -17,20 +17,36 @@ type Alert = {
 };
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-async function requireAuth(ctx: any): Promise<string> {
+type AuthUserIds = {
+  primary: string
+  all: string[]
+}
+
+async function requireAuth(ctx: any): Promise<AuthUserIds> {
   const identity = await ctx.auth.getUserIdentity()
   if (!identity) {
     throw new Error('No autenticado')
   }
-  return identity.subject
+  return {
+    primary: identity.tokenIdentifier,
+    all: Array.from(new Set([identity.tokenIdentifier, identity.subject])),
+  }
+}
+
+function ownsGame(game: { owner_id: string } | null, userIds: AuthUserIds) {
+  return !!game && userIds.all.includes(game.owner_id)
+}
+
+function ownsRecord(record: { owner_id: string } | null, userIds: AuthUserIds) {
+  return !!record && userIds.all.includes(record.owner_id)
 }
 
 async function requireGameAccess(ctx: any, game_id: number) {
-  const userId = await requireAuth(ctx)
+  const userIds = await requireAuth(ctx)
   const game = await ctx.db.query('games')
     .withIndex('by_numeric_id', (q: any) => q.eq('numeric_id', game_id))
     .first()
-  if (!game || game.owner_id !== userId) throw new Error('Sin permisos')
+  if (!ownsGame(game, userIds)) throw new Error('Sin permisos')
   return game
 }
 
@@ -64,13 +80,16 @@ export const unreadCount = query({
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity()
     if (!identity) return 0
+    const ownerIds = Array.from(new Set([identity.tokenIdentifier, identity.subject]))
     
     // Audit M4: Badge "99+"
-    const unread = await ctx.db.query('notifications')
-      .withIndex('by_owner_read', q => q.eq('owner_id', identity.subject).eq('read', false))
-      .take(100)
+    const unreadBatches = await Promise.all(ownerIds.map((ownerId) =>
+      ctx.db.query('notifications')
+        .withIndex('by_owner_read', q => q.eq('owner_id', ownerId).eq('read', false))
+        .take(100),
+    ))
     
-    return unread.length
+    return new Set(unreadBatches.flat().map((n) => n._id)).size
   },
 })
 
@@ -93,16 +112,24 @@ export const listNotifications = query({
   },
   returns: v.array(v.any()), // v.any() por simplicidad en este bloque de fixes, pero podrías ser más estricto
   handler: async (ctx, { game_id, limit }) => {
-    const userId = await requireAuth(ctx)
+    const userIds = await requireAuth(ctx)
 
     const q = game_id !== undefined
-      ? ctx.db.query('notifications').withIndex('by_owner_game', (q: any) => q.eq('owner_id', userId).eq('game_id', game_id))
-      : ctx.db.query('notifications').withIndex('by_owner', (q: any) => q.eq('owner_id', userId))
+      ? ctx.db.query('notifications').withIndex('by_owner_game', (q: any) => q.eq('owner_id', userIds.primary).eq('game_id', game_id))
+      : ctx.db.query('notifications').withIndex('by_owner', (q: any) => q.eq('owner_id', userIds.primary))
 
     const safeLimit = Math.min(Math.max(limit ?? 20, 1), 100)
-    return await q
+    const results = await q
       .order('desc')
       .take(safeLimit)
+
+    if (results.length > 0 || userIds.all.length === 1) return results
+
+    const legacyQ = game_id !== undefined
+      ? ctx.db.query('notifications').withIndex('by_owner_game', (q: any) => q.eq('owner_id', userIds.all[1]).eq('game_id', game_id))
+      : ctx.db.query('notifications').withIndex('by_owner', (q: any) => q.eq('owner_id', userIds.all[1]))
+
+    return await legacyQ.order('desc').take(safeLimit)
   },
 })
 
@@ -120,7 +147,7 @@ export const createAlert = mutation({
     volume_threshold: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const owner_id = await requireAuth(ctx)
+    const { primary: owner_id } = await requireAuth(ctx)
     await requireGameAccess(ctx, args.game_id)
 
     return await ctx.db.insert('alerts', {
@@ -135,9 +162,9 @@ export const createAlert = mutation({
 export const setAlertActive = mutation({
   args: { alertId: v.id('alerts'), active: v.boolean() },
   handler: async (ctx, { alertId, active }) => {
-    const userId = await requireAuth(ctx)
+    const userIds = await requireAuth(ctx)
     const alert = await ctx.db.get(alertId)
-    if (!alert || alert.owner_id !== userId) throw new Error('Sin permisos')
+    if (!ownsRecord(alert, userIds)) throw new Error('Sin permisos')
     
     await ctx.db.patch(alertId, { active })
   },
@@ -146,9 +173,9 @@ export const setAlertActive = mutation({
 export const deleteAlert = mutation({
   args: { alertId: v.id('alerts') },
   handler: async (ctx, { alertId }) => {
-    const userId = await requireAuth(ctx)
+    const userIds = await requireAuth(ctx)
     const alert = await ctx.db.get(alertId)
-    if (!alert || alert.owner_id !== userId) throw new Error('Sin permisos')
+    if (!ownsRecord(alert, userIds)) throw new Error('Sin permisos')
 
     await ctx.db.delete(alertId)
   },
@@ -157,11 +184,11 @@ export const deleteAlert = mutation({
 export const markAsRead = mutation({
   args: { notificationIds: v.array(v.id('notifications')) },
   handler: async (ctx, { notificationIds }) => {
-    const userId = await requireAuth(ctx)
+    const userIds = await requireAuth(ctx)
     
     for (const id of notificationIds) {
       const n = await ctx.db.get(id)
-      if (n && n.owner_id === userId) {
+      if (ownsRecord(n, userIds)) {
         await ctx.db.patch(id, { read: true })
       }
     }
@@ -171,7 +198,7 @@ export const markAsRead = mutation({
 export const markAllAsRead = mutation({
   args: { game_id: v.optional(v.number()) },
   handler: async (ctx, { game_id }) => {
-    const userId = await requireAuth(ctx)
+    const { primary: userId } = await requireAuth(ctx)
 
     if (game_id !== undefined) {
       const all = await ctx.db

@@ -17,8 +17,8 @@ export default function SSOCallbackPage() {
 
   useEffect(() => {
     handleRedirectCallback({
-      afterSignInUrl: '/',
-      afterSignUpUrl: '/',
+      signInFallbackRedirectUrl: '/',
+      signUpFallbackRedirectUrl: '/',
     }).catch(() => push('/login'))
   }, [handleRedirectCallback, push])
 

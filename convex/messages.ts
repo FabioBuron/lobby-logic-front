@@ -62,20 +62,32 @@ const ingestItem = v.object({
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-async function requireAuth(ctx: any): Promise<string> {
+type AuthUserIds = {
+  primary: string
+  all: string[]
+}
+
+async function requireAuth(ctx: any): Promise<AuthUserIds> {
   const identity = await ctx.auth.getUserIdentity()
   if (!identity) {
     throw new Error('No autenticado')
   }
-  return identity.subject
+  return {
+    primary: identity.tokenIdentifier,
+    all: Array.from(new Set([identity.tokenIdentifier, identity.subject])),
+  }
+}
+
+function ownsGame(game: { owner_id: string } | null, userIds: AuthUserIds) {
+  return !!game && userIds.all.includes(game.owner_id)
 }
 
 async function requireGameAccess(ctx: any, game_id: number) {
-  const userId = await requireAuth(ctx)
+  const userIds = await requireAuth(ctx)
   const game = await ctx.db.query('games')
     .withIndex('by_numeric_id', (q: any) => q.eq('numeric_id', game_id))
     .first()
-  if (!game || game.owner_id !== userId) throw new Error('Sin permisos')
+  if (!ownsGame(game, userIds)) throw new Error('Sin permisos')
   return game
 }
 
@@ -416,7 +428,7 @@ export const labelMessage = mutation({
     human_labels: v.array(v.string()),
   },
   handler: async (ctx, { messageId, human_labels }) => {
-    const userId = await requireAuth(ctx)
+    const { primary: userId } = await requireAuth(ctx)
     const oldDoc = await ctx.db.get(messageId)
     if (!oldDoc) throw new Error('Mensaje no encontrado')
     await requireGameAccess(ctx, oldDoc.game_id)
@@ -458,7 +470,7 @@ export const discardMessage = mutation({
 export const markAsJunk = mutation({
   args: { messageId: v.id('messages') },
   handler: async (ctx, { messageId }) => {
-    const userId = await requireAuth(ctx)
+    const { primary: userId } = await requireAuth(ctx)
     const oldDoc = await ctx.db.get(messageId)
     if (!oldDoc) throw new Error('Mensaje no encontrado')
     await requireGameAccess(ctx, oldDoc.game_id)
