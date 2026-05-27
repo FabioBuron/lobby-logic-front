@@ -10,8 +10,7 @@ import { formatDistanceToNow } from 'date-fns'
 import { es, enUS } from 'date-fns/locale'
 import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
-import { translateLabel, isLowConfidence, ANALYTIC_LABELS, type Label, LABEL_COLORS, labelColor } from '@/lib/labels'
-
+import { translateLabel, isLowConfidence, ANALYTIC_LABELS, type Label, labelColor, labelTextColor, labelBgColor } from '@/lib/labels'
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
 const SOURCE_COLORS: Record<string, string> = {
@@ -143,9 +142,9 @@ function ChunkDetail({ messageId, preloadedChunks }: { messageId: string; preloa
                   .slice(0, 3)
                   .map(([label, score]) => (
                     <span key={label} className="text-eyebrow" style={{
-                      fontSize: 9, color: LABEL_COLORS[translateLabel(label)] ?? 'var(--color-muted)',
+                      fontSize: 9, color: labelTextColor(label),
                       padding: '1px 4px',
-                      backgroundColor: `${LABEL_COLORS[translateLabel(label)] ?? '#888'}15`,
+                      backgroundColor: labelBgColor(label),
                       borderRadius: 'var(--rounded-sm)',
                     }}>
                       {translateLabel(label)} {Math.round((score as number) * 100)}%
