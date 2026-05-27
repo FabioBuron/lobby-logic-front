@@ -94,7 +94,9 @@ export function HighlightedText({
     let currentIndex = 0
 
     for (const chunk of sortedChunks) {
-      const index = fullText.indexOf(chunk.chunk_text, currentIndex)
+      // Limpiar prefijo [#canal] si existe para buscar coincidencia en el texto completo
+      const cleanChunkText = chunk.chunk_text.replace(/^\[#[^\]]+\]\s*/, '')
+      const index = fullText.indexOf(cleanChunkText, currentIndex)
 
       if (index === -1) {
         // Fallback si el texto está normalizado: pintarlo sin resaltar
@@ -169,7 +171,7 @@ export function HighlightedText({
         )
       }
 
-      currentIndex = index + chunk.chunk_text.length
+      currentIndex = index + cleanChunkText.length
     }
 
     // Añadir el resto del texto si queda
