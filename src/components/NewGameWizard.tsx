@@ -576,7 +576,7 @@ export default function NewGameWizard({ hideHeader }: { hideHeader?: boolean }) 
                       style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', padding: 'var(--space-sm) var(--space-md)', backgroundColor: ch.enabled ? 'var(--color-canvas)' : 'var(--color-surface-soft)', cursor: 'pointer' }} 
                       onClick={() => toggleChannel(ch.channel_id, 'enabled', !ch.enabled)}
                     >
-                      <span className="text-label-sm" style={{ flex: 1 }}>#{ch.channel_name}</span>
+                      <span className="text-label-sm" style={{ flex: 1 }}>{ch.channel_name?.replace(/^#/, '')}</span>
                       <Toggle checked={ch.enabled} onChange={() => {}} />
                     </div>
                   </motion.div>

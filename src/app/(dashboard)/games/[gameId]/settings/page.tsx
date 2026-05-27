@@ -257,7 +257,7 @@ function DiscordChannelRow({
             color: channel.active ? 'var(--color-body-strong)' : 'var(--color-muted)',
             fontFamily: 'var(--font-mono)',
           }}>
-            #{channel.channel_name ?? 'undefined'}
+            {(channel.channel_name ?? 'undefined').replace(/^#/, '')}
           </span>
           {!channel.active && (
             <span className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted-soft)' }}>
@@ -992,7 +992,7 @@ async function handleSave() {
                             }}
                           >
                             <span className="text-label-sm" style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-body-strong)' }}>
-                              #{ch.channel_name}
+                              {ch.channel_name?.replace(/^#/, '')}
                             </span>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', flexShrink: 0 }}>
                               <span className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted)', whiteSpace: 'nowrap' }}>

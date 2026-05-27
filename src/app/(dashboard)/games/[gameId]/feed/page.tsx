@@ -314,7 +314,7 @@ function MessageCard({ msg, gameId, activeLabels, autoExpand = false, lastViewed
             {/* Metadatos Discord — muestra channel_name si existe, fallback a channel_id */}
             {msg.source_type === 'discord' && (msg.channel_name || msg.channel_id) && (
               <span className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted)' }}>
-                #{msg.channel_name || msg.channel_id}
+                {(msg.channel_name || msg.channel_id)?.replace(/^#/, '')}
               </span>
             )}
 
