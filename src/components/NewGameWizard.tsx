@@ -509,18 +509,29 @@ export default function NewGameWizard({ hideHeader }: { hideHeader?: boolean }) 
                 <p className="text-title-sm">Vincular servidor de Discord</p>
                 <p className="text-body-sm" style={{ color: 'var(--color-muted)', maxWidth: 360 }}>Para monitorizar canales, primero debes invitar al bot de LobbyPulse a tu servidor.</p>
               </div>
-              <motion.a 
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                href={`/api/games/${createdGameId}/discord/invite`} 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className="btn btn-primary" 
-                style={{ minWidth: 200 }} 
-                onClick={() => setTimeout(() => createdGameId && loadDiscordServers(createdGameId), 3000)}
-              >
-                Invitar bot al servidor ↗
-              </motion.a>
+              <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap', justifyContent: 'center', width: '100%', maxWidth: 420 }}>
+                <motion.a 
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  href={`/api/games/${createdGameId}/discord/invite`} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="btn btn-primary" 
+                  style={{ flex: 1, minWidth: 180 }} 
+                  onClick={() => setTimeout(() => createdGameId && loadDiscordServers(createdGameId), 5000)}
+                >
+                  Invitar bot al servidor ↗
+                </motion.a>
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => createdGameId && loadDiscordServers(createdGameId)}
+                  className="btn btn-secondary"
+                  style={{ flex: 1, minWidth: 180 }}
+                >
+                  Comprobar servidores ↻
+                </motion.button>
+              </div>
             </div>
 
             {discordServers.length > 0 && (
