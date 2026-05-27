@@ -279,7 +279,7 @@ export function HighlightedText({
               alignItems: 'center',
               gap: '6px',
             }}>
-              <span>💬 HISTORIAL DE CONTEXTO ANTERIOR</span>
+              <span>HISTORIAL DE CONTEXTO ANTERIOR</span>
             </div>
             <div style={{ opacity: 0.85, whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
               {renderChunkList(cleanFullText.substring(0, splitIndex), historyChunks, 0)}
@@ -296,7 +296,7 @@ export function HighlightedText({
               marginBottom: 'var(--space-xs)',
               color: 'var(--color-primary)',
             }}>
-              🎯 MENSAJE ACTUAL ANALIZADO
+              MENSAJE ACTUAL ANALIZADO
             </div>
             <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.65 }}>
               {renderChunkList(currentText, currentChunks, splitIndex)}
