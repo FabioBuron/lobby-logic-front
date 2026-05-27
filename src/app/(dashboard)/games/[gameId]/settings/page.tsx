@@ -19,6 +19,19 @@ type DiscordChannel = {
   use_name_as_context: boolean
 }
 
+type DiscordServer = {
+  guild_id: string
+  name: string
+  member_count?: number
+}
+
+type DiscordServerChannel = {
+  channel_id: string
+  channel_name: string
+  enabled: boolean
+  useNameAsContext: boolean
+}
+
 // ─── Icons ────────────────────────────────────────────────────────────────────
 
 function IconPlus({ size = 12 }: { size?: number }) {
@@ -181,10 +194,12 @@ function DiscordChannelRow({
   channel,
   gameId,
   onUpdated,
+  onActiveChange,
 }: {
   channel: DiscordChannel
   gameId: string
   onUpdated: () => void
+  onActiveChange: (channel: DiscordChannel, active: boolean) => void
 }) {
   const [saving, setSaving]   = useState(false)
   const [savedOk, setSavedOk] = useState(false)
@@ -267,6 +282,14 @@ function DiscordChannelRow({
       {/* Toggle "Usar nombre como contexto" */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', flexShrink: 0 }}>
         <span className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted)', whiteSpace: 'nowrap' }}>
+          Activo
+        </span>
+        <Toggle
+          checked={channel.active}
+          onChange={active => onActiveChange(channel, active)}
+          disabled={saving}
+        />
+        <span className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted)', whiteSpace: 'nowrap' }}>
           Usar como contexto
         </span>
         <Toggle
@@ -315,7 +338,12 @@ export default function SettingsPage() {
   const [subreddits,   setSubreddits]   = useState<string[]>([])
   const [discordEnabled, setDiscordEnabled] = useState(false)
   const [discordChannels, setDiscordChannels] = useState<DiscordChannel[]>([])
+  const [discordServers, setDiscordServers] = useState<DiscordServer[]>([])
+  const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null)
+  const [serverChannels, setServerChannels] = useState<DiscordServerChannel[]>([])
   const [loadingChannels, setLoadingChannels] = useState(false)
+  const [loadingServers, setLoadingServers] = useState(false)
+  const [savingChannelId, setSavingChannelId] = useState<string | null>(null)
   const [scraperStartHour, setScraperStartHour] = useState(9)
   const [initialized,  setInitialized]  = useState(false)
   const [saving,       setSaving]       = useState(false)
@@ -376,15 +404,133 @@ export default function SettingsPage() {
     }
   }, [gameId])
 
+  const loadDiscordServers = useCallback(async () => {
+    if (!gameId) return
+    setLoadingServers(true)
+    try {
+      const res = await fetch(`/api/games/${gameId}/discord/servers`)
+      if (!res.ok) return
+      const data = await res.json()
+      setDiscordServers(data.servers ?? [])
+    } catch {
+      // silencioso — el usuario puede reintentar con el botón
+    } finally {
+      setLoadingServers(false)
+    }
+  }, [gameId])
+
+  async function loadChannelsForServer(guildId: string) {
+    setSelectedGuildId(guildId)
+    setLoadingChannels(true)
+    try {
+      const res = await fetch(`/api/games/${gameId}/discord/servers/${guildId}/channels`)
+      if (!res.ok) return
+      const data = await res.json()
+      const configured = new Map(discordChannels.map(ch => [ch.channel_id, ch]))
+      setServerChannels((data.channels ?? []).map((ch: any) => {
+        const channelName = ch.channel_name ?? ch.name ?? 'sin-nombre'
+        const existing = configured.get(ch.channel_id)
+        return {
+          channel_id: ch.channel_id,
+          channel_name: channelName,
+          enabled: existing?.active ?? false,
+          useNameAsContext: existing?.use_name_as_context ?? getChannelHint(channelName).length > 0,
+        }
+      }))
+    } catch {
+      setServerChannels([])
+    } finally {
+      setLoadingChannels(false)
+    }
+  }
+
+  async function refreshDiscordServers() {
+    await loadDiscordServers()
+    await fetchDiscordChannels()
+  }
+
+  async function toggleServerChannel(channel: DiscordServerChannel, enabled: boolean) {
+    setServerChannels(prev => prev.map(ch =>
+      ch.channel_id === channel.channel_id ? { ...ch, enabled } : ch
+    ))
+    setSavingChannelId(channel.channel_id)
+
+    try {
+      const res = await fetch(`/api/games/${gameId}/discord/channels`, {
+        method: enabled ? 'POST' : 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          channel_id: channel.channel_id,
+          use_name_as_context: channel.useNameAsContext,
+        }),
+      })
+
+      if (!res.ok) {
+        setServerChannels(prev => prev.map(ch =>
+          ch.channel_id === channel.channel_id ? { ...ch, enabled: !enabled } : ch
+        ))
+        setErrors([`No se pudo ${enabled ? 'activar' : 'desactivar'} #${channel.channel_name}`])
+        return
+      }
+
+      await fetchDiscordChannels()
+    } catch {
+      setServerChannels(prev => prev.map(ch =>
+        ch.channel_id === channel.channel_id ? { ...ch, enabled: !enabled } : ch
+      ))
+      setErrors([`Error de red al actualizar #${channel.channel_name}`])
+    } finally {
+      setSavingChannelId(null)
+    }
+  }
+
+  async function toggleConfiguredChannel(channel: DiscordChannel, active: boolean) {
+    setSavingChannelId(channel.channel_id)
+    try {
+      const res = await fetch(`/api/games/${gameId}/discord/channels`, {
+        method: active ? 'POST' : 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          channel_id: channel.channel_id,
+          use_name_as_context: channel.use_name_as_context,
+        }),
+      })
+
+      if (!res.ok) {
+        setErrors([`No se pudo ${active ? 'activar' : 'desactivar'} #${channel.channel_name}`])
+        return
+      }
+
+      await fetchDiscordChannels()
+      setServerChannels(prev => prev.map(ch =>
+        ch.channel_id === channel.channel_id ? { ...ch, enabled: active } : ch
+      ))
+    } catch {
+      setErrors([`Error de red al actualizar #${channel.channel_name}`])
+    } finally {
+      setSavingChannelId(null)
+    }
+  }
+
   useEffect(() => {
-    if (game?.discord_enabled) fetchDiscordChannels()
-  }, [game?.discord_enabled, fetchDiscordChannels])
+    if (game?.discord_enabled) {
+      fetchDiscordChannels()
+      loadDiscordServers()
+    }
+  }, [game?.discord_enabled, fetchDiscordChannels, loadDiscordServers])
 
   useEffect(() => {
     if (!initialized) return
-    if (discordEnabled) fetchDiscordChannels()
-    else setDiscordChannels([])
-  }, [discordEnabled, initialized, fetchDiscordChannels])
+    if (discordEnabled) {
+      fetchDiscordChannels()
+      loadDiscordServers()
+    } else {
+      setDiscordChannels([])
+      setDiscordServers([])
+      setServerChannels([])
+      setSelectedGuildId(null)
+    }
+  }, [discordEnabled, initialized, fetchDiscordChannels, loadDiscordServers])
 
  // ✅ DESPUES — en handleSave, construir body diferencial
 async function handleSave() {
@@ -765,61 +911,147 @@ async function handleSave() {
               </div>
 
               {discordEnabled && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)', animation: 'fadeIn var(--transition-fast)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
-                    <p className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted)' }}>Canales configurados</p>
-                    </div>
-
-                    {loadingChannels ? (                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {[1, 2].map(i => <div key={'skel-' + i} className="skeleton" style={{ height: 44, borderRadius: 'var(--rounded-md)' }} />)}
-                    </div>
-                  ) : discordChannels.length === 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)', animation: 'fadeIn var(--transition-fast)' }}>
                   <div style={{
-                    padding: 'var(--space-lg)',
-                    backgroundColor: 'var(--color-surface-soft)',
+                    padding: 'var(--space-md)',
+                    backgroundColor: 'var(--color-canvas)',
                     border: '1px dashed var(--color-hairline)',
                     borderRadius: 'var(--rounded-md)',
                     display: 'flex',
                     flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 'var(--space-md)',
-                    textAlign: 'center'
+                    gap: 'var(--space-sm)',
                   }}>
-                    <div style={{ color: 'var(--color-muted)', marginBottom: 4 }}>
-                      <IconDiscord size={32} />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
+                      <div>
+                        <p className="text-label-sm" style={{ color: 'var(--color-body-strong)' }}>Vincular servidor</p>
+                        <p className="text-body-sm" style={{ color: 'var(--color-muted)', fontSize: 12 }}>
+                          Invita el bot y comprueba servidores para seleccionar canales nuevos.
+                        </p>
+                      </div>
+                      <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
+                        <a
+                          href={`/api/games/${gameId}/discord/invite`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-primary btn-sm"
+                        >
+                          Invitar bot ↗
+                        </a>
+                        <button
+                          onClick={refreshDiscordServers}
+                          className="btn btn-secondary btn-sm"
+                          disabled={loadingServers}
+                        >
+                          {loadingServers ? 'Comprobando…' : 'Comprobar servidores ↻'}
+                        </button>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-body-sm" style={{ color: 'var(--color-ink)', fontWeight: 600 }}>No hay canales configurados</p>
-                      <p className="text-body-sm" style={{ color: 'var(--color-muted)', fontSize: 12 }}>Para monitorizar Discord, primero debes invitar al bot y seleccionar un servidor.</p>
+
+                    {discordServers.length > 0 && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xs)' }}>
+                        <p className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted)' }}>Servidores disponibles</p>
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          {discordServers.map(server => (
+                            <button
+                              key={server.guild_id}
+                              className={`btn ${selectedGuildId === server.guild_id ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+                              onClick={() => loadChannelsForServer(server.guild_id)}
+                            >
+                              {server.name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {selectedGuildId && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
+                      <p className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted)' }}>Canales del servidor seleccionado</p>
+                      {loadingChannels ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          {[1, 2, 3].map(i => <div key={'server-skel-' + i} className="skeleton" style={{ height: 44, borderRadius: 'var(--rounded-md)' }} />)}
+                        </div>
+                      ) : serverChannels.length === 0 ? (
+                        <div style={{ padding: 'var(--space-md)', border: '1px dashed var(--color-hairline)', borderRadius: 'var(--rounded-md)' }}>
+                          <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>No se encontraron canales de texto en este servidor.</p>
+                        </div>
+                      ) : (
+                        serverChannels.map(ch => (
+                          <div
+                            key={ch.channel_id}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 'var(--space-md)',
+                              padding: 'var(--space-sm) var(--space-md)',
+                              backgroundColor: ch.enabled ? 'var(--color-canvas)' : 'var(--color-surface-soft)',
+                              border: '1px solid var(--color-hairline-soft)',
+                              borderRadius: 'var(--rounded-md)',
+                            }}
+                          >
+                            <span className="text-label-sm" style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-body-strong)' }}>
+                              #{ch.channel_name}
+                            </span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', flexShrink: 0 }}>
+                              <span className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted)', whiteSpace: 'nowrap' }}>
+                                Monitorizar
+                              </span>
+                              <Toggle
+                                checked={ch.enabled}
+                                onChange={enabled => toggleServerChannel(ch, enabled)}
+                                disabled={savingChannelId === ch.channel_id}
+                              />
+                            </div>
+                          </div>
+                        ))
+                      )}
                     </div>
-                    <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap', justifyContent: 'center' }}>
-                      <a 
-                        href={`/api/games/${gameId}/discord/invite`} 
-                        target="_blank" 
-                        rel="noopener noreferrer" 
-                        className="btn btn-primary btn-sm"
-                      >
-                        Invitar bot ↗
-                      </a>
-                      <button 
-                        onClick={fetchDiscordChannels}
-                        className="btn btn-secondary btn-sm"
-                      >
+                  )}
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
+                      <p className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted)' }}>Canales configurados</p>
+                      <button onClick={fetchDiscordChannels} className="btn btn-ghost btn-sm" style={{ color: 'var(--color-muted)' }}>
                         Actualizar lista
                       </button>
                     </div>
-                  </div>
-                  ) : (
 
-                    discordChannels.map(ch => (
-                      <DiscordChannelRow
-                        key={ch.channel_id}
-                        channel={ch}
-                        gameId={gameId}
-                        onUpdated={fetchDiscordChannels}
-                      />
-                    ))
-                  )}
+                    {loadingChannels && !selectedGuildId ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {[1, 2].map(i => <div key={'skel-' + i} className="skeleton" style={{ height: 44, borderRadius: 'var(--rounded-md)' }} />)}
+                      </div>
+                    ) : discordChannels.length === 0 ? (
+                      <div style={{
+                        padding: 'var(--space-lg)',
+                        backgroundColor: 'var(--color-surface-soft)',
+                        border: '1px dashed var(--color-hairline)',
+                        borderRadius: 'var(--rounded-md)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 'var(--space-sm)',
+                        textAlign: 'center'
+                      }}>
+                        <div style={{ color: 'var(--color-muted)', marginBottom: 4 }}>
+                          <IconDiscord size={32} />
+                        </div>
+                        <p className="text-body-sm" style={{ color: 'var(--color-ink)', fontWeight: 600 }}>No hay canales configurados</p>
+                        <p className="text-body-sm" style={{ color: 'var(--color-muted)', fontSize: 12 }}>Selecciona un servidor y activa los canales que quieras monitorizar.</p>
+                      </div>
+                    ) : (
+                      discordChannels.map(ch => (
+                        <DiscordChannelRow
+                          key={ch.channel_id}
+                          channel={ch}
+                          gameId={gameId}
+                          onUpdated={fetchDiscordChannels}
+                          onActiveChange={toggleConfiguredChannel}
+                        />
+                      ))
+                    )}
+                  </div>
                 </div>
               )}
             </div>
