@@ -108,10 +108,14 @@ function AlertCard({ alert, onToggle, onDelete }: {
   onToggle: (id: string, active: boolean) => void
   onDelete: (id: string) => void
 }) {
+  const { t, language } = useTranslation()
   const [deleting, setDeleting] = useState(false)
 
   async function handleDelete() {
-    if (!confirm(`¿Eliminar la alerta "${alert.name}"?`)) return
+    const message = language === 'en'
+      ? `Delete alert "${alert.name}"?`
+      : `¿Eliminar la alerta "${alert.name}"?`
+    if (!confirm(message)) return
     setDeleting(true)
     await onDelete(alert._id)
     setDeleting(false)
@@ -148,7 +152,7 @@ function AlertCard({ alert, onToggle, onDelete }: {
                 ? 'rgba(93,184,166,0.25)' : 'rgba(232,165,90,0.25)'}`,
             }}>
               {alert.type === 'semantic' ? <IconSemantic /> : <IconVolume />}
-              {alert.type === 'semantic' ? 'Semántica' : 'Volumen'}
+              {alert.type === 'semantic' ? t('semantic') : t('volume')}
             </span>
           </div>
 
@@ -172,7 +176,7 @@ function AlertCard({ alert, onToggle, onDelete }: {
             }}
             onMouseEnter={e => e.currentTarget.style.color = 'var(--color-error)'}
             onMouseLeave={e => e.currentTarget.style.color = 'var(--color-muted-soft)'}
-            aria-label="Eliminar alerta"
+            aria-label={language === 'en' ? 'Delete alert' : 'Eliminar alerta'}
           >
             <IconTrash />
           </button>
@@ -191,7 +195,7 @@ function AlertCard({ alert, onToggle, onDelete }: {
           <>
             <div>
               <p className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)', marginBottom: 3 }}>
-                Frase vigilada
+                {language === 'en' ? 'Monitored phrase' : 'Frase vigilada'}
               </p>
               <p className="text-body-sm" style={{ color: 'var(--color-body-strong)', fontStyle: 'italic' }}>
                 "{alert.phrase}"
@@ -199,7 +203,7 @@ function AlertCard({ alert, onToggle, onDelete }: {
             </div>
             <div>
               <p className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)', marginBottom: 3 }}>
-                Umbral similitud
+                {language === 'en' ? 'Similarity threshold' : 'Umbral similitud'}
               </p>
               <p style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--color-accent-teal)' }}>
                 {Math.round((alert.similarity_threshold ?? 0.82) * 100)}%
@@ -211,7 +215,7 @@ function AlertCard({ alert, onToggle, onDelete }: {
           <>
             <div>
               <p className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)', marginBottom: 3 }}>
-                Etiqueta
+                {t('label')}
               </p>
               <span className={`badge badge-${(alert.label ?? '').toLowerCase()}`}>
                 {alert.label}
@@ -219,7 +223,7 @@ function AlertCard({ alert, onToggle, onDelete }: {
             </div>
             <div>
               <p className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)', marginBottom: 3 }}>
-                Umbral mensajes/hora
+                {language === 'en' ? 'Messages/hour threshold' : 'Umbral mensajes/hora'}
               </p>
               <p style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--color-accent-amber)' }}>
                 &gt; {alert.volume_threshold ?? 10}
@@ -239,6 +243,7 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
   numericGameId: number
   onCreated: () => void
 }) {
+  const { t, language } = useTranslation()
   const [type, setType] = useState<'semantic' | 'volume'>('semantic')
   const [name, setName] = useState('')
   const [phrase, setPhrase] = useState('')
@@ -279,9 +284,11 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
         if (res.status === 503) {
-          setError('El motor de búsqueda no está disponible. Las alertas semánticas requieren el motor activo para calcular el vector.')
+          setError(language === 'en'
+            ? 'The search engine is unavailable. Semantic alerts require the active engine to calculate the vector.'
+            : 'El motor de búsqueda no está disponible. Las alertas semánticas requieren el motor activo para calcular el vector.')
         } else {
-          setError(data.error ?? 'Error al crear la alerta')
+          setError(data.error ?? (language === 'en' ? 'Error creating alert' : 'Error al crear la alerta'))
         }
         return
       }
@@ -293,7 +300,7 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
       setVolThreshold(10)
       onCreated()
     } catch {
-      setError('Error de red al crear la alerta')
+      setError(language === 'en' ? 'Network error creating alert' : 'Error de red al crear la alerta')
     } finally {
       setLoading(false)
     }
@@ -326,7 +333,7 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
         borderBottom: '1px solid rgba(255,255,255,0.06)',
       }}>
         <p className="text-eyebrow" style={{ color: 'var(--color-on-dark-soft)' }}>
-          Nueva alerta
+          {language === 'en' ? 'New alert' : 'Nueva alerta'}
         </p>
       </div>
 
@@ -337,13 +344,13 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
         {/* Nombre */}
         <div>
           <label className="label" style={{ color: 'var(--color-on-dark-soft)', fontSize: 11, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 6 }}>
-            Nombre de la alerta
+            {language === 'en' ? 'Alert name' : 'Nombre de la alerta'}
           </label>
           <input
             style={inputDarkStyle}
             value={name}
             onChange={e => setName(e.target.value)}
-            placeholder="Ej: Crashes al inicio"
+            placeholder={language === 'en' ? "E.g., Start crashes" : "Ej: Crashes al inicio"}
             required
             onFocus={e => e.target.style.borderColor = 'var(--color-primary)'}
             onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
@@ -353,7 +360,7 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
         {/* Tipo */}
         <div>
           <label className="label" style={{ color: 'var(--color-on-dark-soft)', fontSize: 11, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 6 }}>
-            Tipo
+            {language === 'en' ? 'Type' : 'Tipo'}
           </label>
           <div style={{
             display: 'grid', gridTemplateColumns: '1fr 1fr',
@@ -361,22 +368,22 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
             borderRadius: 'var(--rounded-md)',
             overflow: 'hidden',
           }}>
-            {(['semantic', 'volume'] as const).map(t => (
+            {(['semantic', 'volume'] as const).map(typeOption => (
               <button
-                key={t} type="button" onClick={() => setType(t)}
+                key={typeOption} type="button" onClick={() => setType(typeOption)}
                 style={{
                   padding: '8px 12px',
                   fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700,
                   textTransform: 'uppercase', letterSpacing: '0.8px',
                   border: 'none', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                  backgroundColor: type === t ? 'var(--color-primary)' : 'transparent',
-                  color: type === t ? 'var(--color-on-primary)' : 'var(--color-on-dark-soft)',
+                  backgroundColor: type === typeOption ? 'var(--color-primary)' : 'transparent',
+                  color: type === typeOption ? 'var(--color-on-primary)' : 'var(--color-on-dark-soft)',
                   transition: 'all var(--transition-fast)',
                 }}
               >
-                {t === 'semantic' ? <IconSemantic /> : <IconVolume />}
-                {t === 'semantic' ? 'Semántica' : 'Volumen'}
+                {typeOption === 'semantic' ? <IconSemantic /> : <IconVolume />}
+                {typeOption === 'semantic' ? t('semantic') : t('volume')}
               </button>
             ))}
           </div>
@@ -387,13 +394,13 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
           <>
             <div>
               <label className="label" style={{ color: 'var(--color-on-dark-soft)', fontSize: 11, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 6 }}>
-                Frase a vigilar
+                {language === 'en' ? 'Phrase to monitor' : 'Frase a vigilar'}
               </label>
               <textarea
                 style={{ ...inputDarkStyle, minHeight: 80, resize: 'vertical', lineHeight: 1.5 }}
                 value={phrase}
                 onChange={e => setPhrase(e.target.value)}
-                placeholder="Ej: el juego se cierra solo"
+                placeholder={language === 'en' ? "E.g., game closes by itself" : "Ej: el juego se cierra solo"}
                 required
                 onFocus={e => e.target.style.borderColor = 'var(--color-primary)'}
                 onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
@@ -401,7 +408,7 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
             </div>
             <div>
               <label className="label" style={{ color: 'var(--color-on-dark-soft)', fontSize: 11, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 6 }}>
-                Umbral similitud: <span style={{ color: 'var(--color-primary)', fontFamily: 'var(--font-mono)' }}>{Math.round(threshold * 100)}%</span>
+                {language === 'en' ? 'Similarity threshold:' : 'Umbral similitud:'} <span style={{ color: 'var(--color-primary)', fontFamily: 'var(--font-mono)' }}>{Math.round(threshold * 100)}%</span>
               </label>
               <input
                 type="range" min={50} max={99} value={Math.round(threshold * 100)}
@@ -409,7 +416,7 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
                 style={{ width: '100%', accentColor: 'var(--color-primary)' }}
               />
               <p className="text-eyebrow" style={{ color: 'var(--color-on-dark-soft)', fontSize: 9, marginTop: 4 }}>
-                Valores altos = solo coincidencias muy precisas
+                {language === 'en' ? 'High values = only very precise matches' : 'Valores altos = solo coincidencias muy precisas'}
               </p>
             </div>
           </>
@@ -417,7 +424,7 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
           <>
             <div>
               <label className="label" style={{ color: 'var(--color-on-dark-soft)', fontSize: 11, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 6 }}>
-                Etiqueta
+                {t('label')}
               </label>
               <select
                 style={{ ...inputDarkStyle, cursor: 'pointer' }}
@@ -431,7 +438,7 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
             </div>
             <div>
               <label className="label" style={{ color: 'var(--color-on-dark-soft)', fontSize: 11, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 6 }}>
-                Umbral mensajes / hora
+                {language === 'en' ? 'Messages / hour threshold' : 'Umbral mensajes / hora'}
               </label>
               <input
                 style={inputDarkStyle}
@@ -470,14 +477,16 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
           {loading ? <IconSpinner size={14} /> : (
             <>
               <IconPlus size={12} />
-              {type === 'semantic' ? 'Crear alerta semántica' : 'Crear alerta de volumen'}
+              {type === 'semantic' 
+                ? (language === 'en' ? 'Create semantic alert' : 'Crear alerta semántica') 
+                : (language === 'en' ? 'Create volume alert' : 'Crear alerta de volumen')}
             </>
           )}
         </button>
 
         {type === 'semantic' && (
           <p className="text-eyebrow" style={{ color: 'var(--color-on-dark-soft)', fontSize: 9, textAlign: 'center' }}>
-            Requiere motor de búsqueda activo · ~1s de procesado
+            {language === 'en' ? 'Requires active search engine · ~1s processing' : 'Requiere motor de búsqueda activo · ~1s de procesado'}
           </p>
         )}
       </form>
@@ -515,7 +524,7 @@ function NotificationHistory({ gameNumericId }: { gameNumericId: number }) {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
           <p className="text-eyebrow" style={{ color: 'var(--color-muted)' }}>
-            Historial de notificaciones
+            {language === 'en' ? 'Notification history' : 'Historial de notificaciones'}
           </p>
           {unread > 0 && (
             <span style={{
@@ -523,7 +532,7 @@ function NotificationHistory({ gameNumericId }: { gameNumericId: number }) {
               fontFamily: 'var(--font-mono)', fontSize: 9, fontWeight: 700,
               padding: '1px 5px', borderRadius: 'var(--rounded-full)',
             }}>
-              {unread} sin leer
+              {unread} {language === 'en' ? 'unread' : 'sin leer'}
             </span>
           )}
         </div>
@@ -533,19 +542,19 @@ function NotificationHistory({ gameNumericId }: { gameNumericId: number }) {
             className="btn btn-ghost btn-sm"
             style={{ fontSize: 11, color: 'var(--color-muted)' }}
           >
-            Marcar todas como leídas
+            {language === 'en' ? 'Mark all as read' : 'Marcar todas como leídas'}
           </button>
         )}
       </div>
 
       {!notifications ? (
         <div style={{ padding: 'var(--space-xl)', textAlign: 'center' }}>
-          <span className="text-body-sm" style={{ color: 'var(--color-muted)' }}>Cargando…</span>
+          <span className="text-body-sm" style={{ color: 'var(--color-muted)' }}>{t('loading')}</span>
         </div>
       ) : notifications.length === 0 ? (
         <div style={{ padding: 'var(--space-xl)', textAlign: 'center' }}>
           <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>
-            Sin notificaciones generadas aún
+            {language === 'en' ? 'No notifications generated yet' : 'Sin notificaciones generadas aún'}
           </p>
         </div>
       ) : (
@@ -617,11 +626,23 @@ function NotificationHistory({ gameNumericId }: { gameNumericId: number }) {
 
                   {n.alert_type === 'volume' && (
                     <p className="text-body-sm" style={{ color: 'var(--color-muted)', fontSize: 12 }}>
-                      <strong style={{ color: 'var(--color-body-strong)' }}>{n.volume_count}</strong> mensajes de{' '}
-                      <span className={`badge badge-${(n.volume_label ?? '').toLowerCase()}`} style={{ fontSize: 9 }}>
-                        {n.volume_label}
-                      </span>{' '}
-                      en la última hora
+                      {language === 'en' ? (
+                        <>
+                          <strong style={{ color: 'var(--color-body-strong)' }}>{n.volume_count}</strong> messages of{' '}
+                          <span className={`badge badge-${(n.volume_label ?? '').toLowerCase()}`} style={{ fontSize: 9 }}>
+                            {n.volume_label}
+                          </span>{' '}
+                          in the last hour
+                        </>
+                      ) : (
+                        <>
+                          <strong style={{ color: 'var(--color-body-strong)' }}>{n.volume_count}</strong> mensajes de{' '}
+                          <span className={`badge badge-${(n.volume_label ?? '').toLowerCase()}`} style={{ fontSize: 9 }}>
+                            {n.volume_label}
+                          </span>{' '}
+                          en la última hora
+                        </>
+                      )}
                     </p>
                   )}
                 </div>
@@ -641,6 +662,7 @@ export default function AlertsPage() {
   const gameId = params.gameId as string
 
   const { isLoaded, isSignedIn } = useAuth()
+  const { t, language } = useTranslation()
   const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
   const game = games?.find((g: any) => g._id === gameId)
 
@@ -694,22 +716,26 @@ export default function AlertsPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 'var(--space-md)' }}>
         <div>
           <p className="text-eyebrow" style={{ color: 'var(--color-primary)', marginBottom: 'var(--space-xs)' }}>
-            Configuración de alertas
+            {language === 'en' ? 'Alert configuration' : 'Configuración de alertas'}
           </p>
           <h2 className="text-display-sm" style={{ color: 'var(--color-ink)' }}>
-            Alertas
+            {t('alerts')}
           </h2>
         </div>
         {alertsRaw !== undefined && (
           <div style={{ display: 'flex', gap: 'var(--space-lg)' }}>
             <div>
-              <p className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)', marginBottom: 3 }}>Total</p>
+              <p className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)', marginBottom: 3 }}>
+                {language === 'en' ? 'Total' : 'Total'}
+              </p>
               <p style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 700, color: 'var(--color-ink)' }}>
                 {optimisticAlerts.length}
               </p>
             </div>
             <div>
-              <p className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)', marginBottom: 3 }}>Activas</p>
+              <p className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)', marginBottom: 3 }}>
+                {language === 'en' ? 'Active' : 'Activas'}
+              </p>
               <p style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 700, color: 'var(--color-primary)' }}>
                 {activeCount}
               </p>
@@ -750,10 +776,12 @@ export default function AlertsPage() {
               textAlign: 'center',
             }}>
               <p className="text-title-sm" style={{ color: 'var(--color-ink)', marginBottom: 'var(--space-xs)' }}>
-                Sin alertas configuradas
+                {t('no_alerts_config')}
               </p>
               <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>
-                Crea tu primera alerta para recibir notificaciones en tiempo real.
+                {language === 'en'
+                  ? 'Create your first alert to receive real-time notifications.'
+                  : 'Crea tu primera alerta para recibir notificaciones en tiempo real.'}
               </p>
             </div>
           ) : (

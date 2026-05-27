@@ -178,6 +178,7 @@ function ResultCard({ chunk, index, gameId, onNavigate }: {
   gameId: string
   onNavigate: (messageId: string) => void
 }) {
+  const { language } = useTranslation()
   const isLowSimilarity = chunk.score < 0.85
   const msg = chunk.message
   const sourceColor = SOURCE_COLORS[msg?.source_type ?? ''] ?? 'var(--color-muted)'
@@ -203,7 +204,7 @@ function ResultCard({ chunk, index, gameId, onNavigate }: {
         }}>
           <span style={{ color: 'var(--color-warning)' }}><IconWarning size={11} /></span>
           <span className="text-eyebrow" style={{ color: 'var(--color-warning)', fontSize: 9 }}>
-            Similitud baja — resultado aproximado
+            {language === 'en' ? 'Low similarity — approximate result' : 'Similitud baja — resultado aproximado'}
           </span>
         </div>
       )}
@@ -263,8 +264,8 @@ function ResultCard({ chunk, index, gameId, onNavigate }: {
                 }}>
                   {msg.source_type}
                 </span>
-                <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 9 }}>
-                  Mensaje origen
+                 <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 9 }}>
+                  {language === 'en' ? 'Original message' : 'Mensaje origen'}
                 </span>
                 {msg.url && (
                   <a
@@ -275,7 +276,7 @@ function ResultCard({ chunk, index, gameId, onNavigate }: {
                     style={{ color: 'var(--color-primary)', fontSize: 9, textDecoration: 'none', marginLeft: 'auto' }}
                     onClick={e => e.stopPropagation()}
                   >
-                    ↗ fuente
+                    {language === 'en' ? '↗ source' : '↗ fuente'}
                   </a>
                 )}
               </div>
@@ -308,7 +309,7 @@ function ResultCard({ chunk, index, gameId, onNavigate }: {
             onMouseEnter={e => e.currentTarget.style.opacity = '1'}
             onMouseLeave={e => e.currentTarget.style.opacity = '0.8'}
           >
-            Ver →
+            {language === 'en' ? 'View →' : 'Ver →'}
           </button>
         </div>
       </div>
@@ -522,7 +523,7 @@ export default function SearchPage() {
   }
 
   const { isLoaded, isSignedIn } = useAuth()
-  const { t } = useTranslation()
+  const { t, language } = useTranslation()
   // Juego activo
   const games = useQuery(api.games.listGames, isLoaded && isSignedIn ? {} : 'skip')
   const game  = games?.find((g: any) => g._id === gameId)
@@ -588,14 +589,14 @@ export default function SearchPage() {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        setError(data.error ?? 'Error en la búsqueda')
+        setError(data.error ?? (language === 'en' ? 'Search error' : 'Error en la búsqueda'))
         return
       }
 
       const data: SearchResponse = await res.json()
       setResults(data)
     } catch {
-      setError('Error de red al conectar con el buscador')
+      setError(language === 'en' ? 'Network error connecting to search engine' : 'Error de red al conectar con el buscador')
     } finally {
       setLoading(false)
     }
@@ -634,11 +635,11 @@ export default function SearchPage() {
       {/* ── Header (Spans both columns) ── */}
       <div style={{ gridColumn: '1 / -1', marginBottom: 'var(--space-md)' }}>
         <p className="text-eyebrow" style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-xs)' }}>
-          Búsqueda semántica
+          {language === 'en' ? 'Semantic Search' : 'Búsqueda semántica'}
         </p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
           <h2 className="text-display-sm" style={{ color: 'var(--color-ink)' }}>
-            Busca por significado
+            {language === 'en' ? 'Search by meaning' : 'Busca por significado'}
           </h2>
           
           {/* ── Estado del motor (Ultra-compacto) ── */}
@@ -659,7 +660,7 @@ export default function SearchPage() {
               animation: engineStatus === 'ok' ? 'pulse 2s infinite' : 'none'
             }} />
             <span className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-muted)', letterSpacing: '0.5px' }}>
-              MOTOR DE BÚSQUEDA
+              {language === 'en' ? 'SEARCH ENGINE' : 'MOTOR DE BÚSQUEDA'}
             </span>
             {engineIsDown && (
               <button 
@@ -742,7 +743,7 @@ export default function SearchPage() {
                 onChange={e => { setQuery(e.target.value); if (!showHistory && e.target.value) setShowHistory(true) }}
                 onKeyDown={handleKeyDown}
                 onFocus={() => { if (history.length > 0) setShowHistory(true) }}
-                placeholder="Ej: el juego se congela al entrar en partida…"
+                placeholder={language === 'en' ? "E.g., game crashes upon joining match…" : "Ej: el juego se congela al entrar en partida…"}
                 disabled={engineIsDown}
                 style={{ paddingLeft: 40, fontSize: 15 }}
               />
@@ -759,7 +760,7 @@ export default function SearchPage() {
                 }}>
                   <div style={{ padding: '6px var(--space-sm)' }}>
                     <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 9, marginBottom: 4 }}>
-                      Búsquedas recientes
+                      {language === 'en' ? 'Recent searches' : 'Búsquedas recientes'}
                     </p>
                     {history.map(h => (
                       <button
@@ -814,10 +815,10 @@ export default function SearchPage() {
               }} />
               <div style={{ textAlign: 'center' }}>
                 <p className="text-label-sm" style={{ color: 'var(--color-body-strong)', marginBottom: 4 }}>
-                  Procesando búsqueda semántica
+                  {language === 'en' ? 'Processing semantic search' : 'Procesando búsqueda semántica'}
                 </p>
                 <p className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
-                  Buscando en vectores…
+                  {language === 'en' ? 'Searching vector space…' : 'Buscando en vectores…'}
                 </p>
               </div>
             </div>
@@ -842,10 +843,10 @@ export default function SearchPage() {
               borderRadius: 'var(--rounded-lg)',
             }}>
               <p className="text-title-sm" style={{ color: 'var(--color-ink)', marginBottom: 'var(--space-xs)' }}>
-                Sin resultados
+                {language === 'en' ? 'No results' : 'Sin resultados'}
               </p>
               <p className="text-body-sm" style={{ color: 'var(--color-muted)' }}>
-                Intenta con otros términos o reduce la similitud mínima.
+                {language === 'en' ? 'Try other terms or decrease the minimum similarity.' : 'Intenta con otros términos o reduce la similitud mínima.'}
               </p>
             </div>
           )}
@@ -864,7 +865,9 @@ export default function SearchPage() {
               style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}
             >
               <p className="text-eyebrow" style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-xs)' }}>
-                {results.chunks.length} resultado{results.chunks.length !== 1 ? 's' : ''}
+                {language === 'en' 
+                  ? `${results.chunks.length} result${results.chunks.length !== 1 ? 's' : ''}` 
+                  : `${results.chunks.length} resultado${results.chunks.length !== 1 ? 's' : ''}`}
               </p>
               {results.chunks.map((chunk, i) => (
                 <motion.div 
@@ -1000,7 +1003,7 @@ function SearchFiltersContent({ minScore, setMinScore, limit, setLimit, showInfo
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
         <div>
           <label className="label" style={{ fontSize: 11, marginBottom: 8, display: 'block' }}>
-            Similitud mínima: <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-primary)', fontWeight: 700 }}>{Math.round(minScore * 100)}%</span>
+            {t('min_similarity')}: <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-primary)', fontWeight: 700 }}>{Math.round(minScore * 100)}%</span>
           </label>
           <input
             type="range" min={50} max={99} value={Math.round(minScore * 100)}
@@ -1015,7 +1018,7 @@ function SearchFiltersContent({ minScore, setMinScore, limit, setLimit, showInfo
 
         <div style={{ borderTop: '1px solid var(--color-hairline-soft)', paddingTop: 'var(--space-md)' }}>
           <label className="label" style={{ fontSize: 11, marginBottom: 8, display: 'block' }}>
-            Máximo resultados: <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-primary)', fontWeight: 700 }}>{limit}</span>
+            {t('max_results')}: <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-primary)', fontWeight: 700 }}>{limit}</span>
           </label>
           <input
             type="range" min={5} max={50} step={5} value={limit}
