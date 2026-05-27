@@ -80,7 +80,7 @@ export function HighlightedText({
       }
     })
 
-    // Encontrar el pivot chunk (el primer chunk con etiquetas de activeLabelNames)
+    // Encontrar el pivot chunk (el primer chunk con etiquetas de activeLabelNames) para fallbacks
     const activeLabelNames = ['Bug', 'Balance', 'Criticism', 'Suggestion', 'Appreciation', 'Performance']
     let pivotChunkIndex = sortedChunks.length - 1
     for (let i = 0; i < sortedChunks.length; i++) {
@@ -94,11 +94,42 @@ export function HighlightedText({
     const pivotChunk = chunksWithPositions[pivotChunkIndex]
     const pivotPos = pivotChunk.startPos
 
-    // Buscar la última comilla antes del pivotPos para delimitar el historial del mensaje actual
-    const lastQuoteBeforePivot = pivotPos !== -1 ? cleanFullText.lastIndexOf('"', pivotPos) : -1
-    const splitIndex = lastQuoteBeforePivot !== -1 ? lastQuoteBeforePivot + 1 : 0
+    // ─── PARSEO DE MENSAJES Y CONTEXTOS CON EL NUEVO DELIMITADOR INMUNE ───
+    const DELIMITER = "---LOBBY_PULSE_MSG_SEP---"
+    
+    let parsedMessages: string[] = []
+    let splitIndices: number[] = [] // Posiciones exactas de inicio de cada mensaje
 
-    // Dividir los chunks en historial y mensaje actual según el splitIndex
+    if (cleanFullText.includes(DELIMITER)) {
+      const rawParts = cleanFullText.split(DELIMITER)
+      let currentOffset = 0
+      
+      rawParts.forEach((part, index) => {
+        const cleanPart = part.trim()
+        if (cleanPart.length > 0 || index === rawParts.length - 1) {
+          const startIdx = cleanFullText.indexOf(part, currentOffset)
+          parsedMessages.push(cleanPart)
+          splitIndices.push(startIdx !== -1 ? startIdx : currentOffset)
+          currentOffset = startIdx !== -1 ? startIdx + part.length : currentOffset
+        }
+      })
+    } else {
+      // FALLBACK RETROCOMPATIBLE: delimitar usando la última comilla antes del pivot chunk
+      const lastQuoteBeforePivot = pivotPos !== -1 ? cleanFullText.lastIndexOf('"', pivotPos) : -1
+      
+      if (lastQuoteBeforePivot !== -1) {
+        parsedMessages = [
+          cleanFullText.substring(0, lastQuoteBeforePivot + 1).trim(),
+          cleanFullText.substring(lastQuoteBeforePivot + 1).trim()
+        ]
+        splitIndices = [0, lastQuoteBeforePivot + 1]
+      } else {
+        parsedMessages = [cleanFullText]
+        splitIndices = [0]
+      }
+    }
+
+    const splitIndex = splitIndices[splitIndices.length - 1] ?? 0
     const historyChunks = chunksWithPositions.filter(c => c.startPos < splitIndex)
     const currentChunks = chunksWithPositions.filter(c => c.startPos >= splitIndex)
 
@@ -255,10 +286,14 @@ export function HighlightedText({
     }
 
     // ─── MODO EXPANDIDO (MOSTRAR HISTORIAL Y MENSAJE SEPARADOS PREMIUM) ───
-    if (splitIndex > 0 && historyText.length > 0) {
+    if (splitIndex > 0 && parsedMessages.length > 1) {
+      const historyParts = parsedMessages.slice(0, parsedMessages.length - 1)
+      const currentPartText = parsedMessages[parsedMessages.length - 1]
+      const currentPartOffset = splitIndices[parsedMessages.length - 1]
+
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-          {/* Bloque superior: Historial de mensajes anteriores */}
+          {/* Bloque superior: Historial de mensajes anteriores en el canal */}
           <div style={{
             backgroundColor: 'var(--color-surface-soft)',
             borderLeft: '3px solid var(--color-muted-soft)',
@@ -267,23 +302,39 @@ export function HighlightedText({
             fontSize: '0.9em',
             color: 'var(--color-muted)',
             boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.02)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--space-sm)',
           }}>
             <div style={{
               fontWeight: 700,
               fontSize: '0.78em',
               textTransform: 'uppercase',
               letterSpacing: '0.5px',
-              marginBottom: 'var(--space-xs)',
               color: 'var(--color-muted-soft)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
+              marginBottom: '2px',
             }}>
-              <span>HISTORIAL DE CONTEXTO ANTERIOR</span>
+              HISTORIAL DE CONTEXTO ANTERIOR
             </div>
-            <div style={{ opacity: 0.85, whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
-              {renderChunkList(cleanFullText.substring(0, splitIndex), historyChunks, 0)}
-            </div>
+            {historyParts.map((histText, idx) => {
+              const startOffset = splitIndices[idx]
+              const endOffset = splitIndices[idx + 1] ?? splitIndex
+              const histChunks = chunksWithPositions.filter(c => c.startPos >= startOffset && c.startPos < endOffset)
+              
+              return (
+                <div 
+                  key={`hist-${idx}`} 
+                  style={{ 
+                    paddingBottom: idx < historyParts.length - 1 ? 'var(--space-xs)' : 0,
+                    borderBottom: idx < historyParts.length - 1 ? '1px dashed var(--color-hairline)' : 'none',
+                    whiteSpace: 'pre-wrap',
+                    lineHeight: 1.6
+                  }}
+                >
+                  {renderChunkList(histText, histChunks, startOffset)}
+                </div>
+              )
+            })}
           </div>
 
           {/* Bloque inferior: Mensaje actual analizado */}
@@ -299,7 +350,7 @@ export function HighlightedText({
               MENSAJE ACTUAL ANALIZADO
             </div>
             <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.65 }}>
-              {renderChunkList(currentText, currentChunks, splitIndex)}
+              {renderChunkList(currentPartText, currentChunks, currentPartOffset)}
             </div>
           </div>
         </div>
