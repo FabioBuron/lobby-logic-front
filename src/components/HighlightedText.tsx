@@ -43,16 +43,24 @@ export function HighlightedText({
   const chunks = preloadedChunks ?? fetchedChunks
 
   const content = useMemo(() => {
-    if (!chunks || chunks.length === 0) return <span>{fullText}</span>
+    // 1. Limpiar defensivamente cualquier prefijo del canal [#nombre-canal] en el texto completo
+    const cleanFullText = fullText.replace(/^\[#[^\]]+\]\s*/, '')
 
-    // Ordenar chunks por índice del pipeline
-    const sortedChunks = [...chunks].sort((a, b) => a.chunk_index - b.chunk_index)
+    if (!chunks || chunks.length === 0) return <span>{cleanFullText}</span>
+
+    // 2. Ordenar chunks por índice y limpiarles también el prefijo [#nombre-canal]
+    const sortedChunks = [...chunks]
+      .sort((a, b) => a.chunk_index - b.chunk_index)
+      .map(c => ({
+        ...c,
+        chunk_text: c.chunk_text.replace(/^\[#[^\]]+\]\s*/, '')
+      }))
 
     const hasFilter = activeLabels.length > 0
 
     // Identificar chunks que coinciden con el filtro
     const matchingChunkIds = new Set(
-      chunks
+      sortedChunks
         .filter(c => !hasFilter || c.labels.some((l: string) => activeLabels.includes(l)))
         .map(c => c._id)
     )
@@ -62,13 +70,12 @@ export function HighlightedText({
       const filteredElements: React.ReactNode[] = []
       const matchingChunks = sortedChunks.filter(c => matchingChunkIds.has(c._id))
 
-      if (matchingChunks.length === 0) return <span>{fullText}</span>
+      if (matchingChunks.length === 0) return <span>{cleanFullText}</span>
 
       matchingChunks.forEach((chunk, i) => {
         if (i > 0) filteredElements.push(<span key={`sep-${i}`} style={{ color: 'var(--color-muted)', margin: '0 8px' }}>...</span>)
 
         const primaryLabel = chunk.labels.find((l: string) => activeLabels.includes(l)) || chunk.labels[0]
-
 
         filteredElements.push(
           <span
@@ -93,10 +100,46 @@ export function HighlightedText({
     const elements: React.ReactNode[] = []
     let currentIndex = 0
 
-    for (const chunk of sortedChunks) {
-      // Limpiar prefijo [#canal] si existe para buscar coincidencia en el texto completo
-      const cleanChunkText = chunk.chunk_text.replace(/^\[#[^\]]+\]\s*/, '')
-      const index = fullText.indexOf(cleanChunkText, currentIndex)
+    // Determinar qué chunks se consideran "activos" (mensajes nuevos clasificados o el último del hilo)
+    const activeLabelNames = ['Bug', 'Balance', 'Criticism', 'Suggestion', 'Appreciation', 'Performance']
+    
+    // Buscamos de atrás hacia adelante para situarnos en el ÚLTIMO chunk activo (el nuevo que se acaba de ingresar)
+    let lastActiveIndex = sortedChunks.length - 1
+    for (let i = sortedChunks.length - 1; i >= 0; i--) {
+      const hasActiveLabel = sortedChunks[i].labels.some(l => activeLabelNames.includes(l))
+      if (hasActiveLabel) {
+        lastActiveIndex = i
+        break
+      }
+    }
+
+    // Si está colapsado y hay contexto anterior pesado, mostramos solo la cola final del contexto y luego el mensaje activo
+    if (!isExpanded && lastActiveIndex > 0) {
+      const lastContextChunk = sortedChunks[lastActiveIndex - 1]
+      const text = lastContextChunk.chunk_text
+      const truncatedText = text.length > 60 ? '... ' + text.substring(text.length - 60) : text
+      
+      elements.push(
+        <span key={`context-tail`} style={{ color: 'var(--color-muted)', marginRight: '4px' }}>
+          {truncatedText}
+        </span>
+      )
+      
+      // Avanzar el currentIndex al inicio de la parte activa en el cleanFullText
+      const firstActiveChunk = sortedChunks[lastActiveIndex]
+      const activePos = cleanFullText.indexOf(firstActiveChunk.chunk_text)
+      if (activePos !== -1) {
+        currentIndex = activePos
+      }
+    }
+
+    // Filtrar los chunks que se renderizan si estamos colapsados con contexto anterior
+    const chunksToRender = (!isExpanded && lastActiveIndex > 0)
+      ? sortedChunks.slice(lastActiveIndex)
+      : sortedChunks
+
+    for (const chunk of chunksToRender) {
+      const index = cleanFullText.indexOf(chunk.chunk_text, currentIndex)
 
       if (index === -1) {
         // Fallback si el texto está normalizado: pintarlo sin resaltar
@@ -107,7 +150,7 @@ export function HighlightedText({
       if (index > currentIndex) {
         elements.push(
           <span key={`text-${currentIndex}`}>
-            {fullText.substring(currentIndex, index)}
+            {cleanFullText.substring(currentIndex, index)}
           </span>
         )
       }
@@ -171,14 +214,14 @@ export function HighlightedText({
         )
       }
 
-      currentIndex = index + cleanChunkText.length
+      currentIndex = index + chunk.chunk_text.length
     }
 
     // Añadir el resto del texto si queda
-    if (currentIndex < fullText.length) {
+    if (currentIndex < cleanFullText.length) {
       elements.push(
         <span key="text-end">
-          {fullText.substring(currentIndex)}
+          {cleanFullText.substring(currentIndex)}
         </span>
       )
     }
