@@ -27,10 +27,12 @@ export async function POST(req: NextRequest) {
     steam_enabled,
     steam_app_ids,
     reddit_enabled,
-    reddit_subreddits,
+    reddit_subreddits: rawRedditSubreddits,
     discord_enabled,
     scraper_start_hour,
   } = validation.data
+
+  const reddit_subreddits = rawRedditSubreddits?.map(s => s.replace(/^r\//, '').trim())
 
   // Token de Clerk para que fetchMutation pueda llamar a Convex autenticado
   const token = await getToken({ template: 'convex' })

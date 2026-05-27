@@ -741,7 +741,7 @@ async function handleSave() {
                   <label className="label" style={{ fontSize: 11, color: 'var(--color-muted)', marginBottom: 6 }}>Subreddits monitorizados</label>
                   <TagInput
                     values={subreddits}
-                    onChange={setSubreddits}
+                    onChange={vals => setSubreddits(vals.map(s => s.replace(/^r\//, '').trim()))}
                     placeholder={t('add_subreddit')}
                   />
                 </div>

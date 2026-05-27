@@ -32,10 +32,12 @@ export async function PATCH(
     steam_enabled,
     steam_app_ids,
     reddit_enabled,
-    reddit_subreddits,
+    reddit_subreddits: rawRedditSubreddits,
     discord_enabled,
     scraper_start_hour,
   } = validation.data
+
+  const reddit_subreddits = rawRedditSubreddits?.map(s => s.replace(/^r\//, '').trim())
 
   // 1. Obtener estado actual
   const game = await fetchQuery(api.games.getGame, { gameId: convexId }, { token })
