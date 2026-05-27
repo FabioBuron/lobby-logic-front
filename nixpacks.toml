@@ -1,0 +1,10 @@
+[variables]
+NIXPACKS_NODE_VERSION = "22.13.0"
+
+[phases.install]
+cmds = [
+  "corepack enable",
+  "corepack prepare pnpm@11.0.1 --activate",
+  "pnpm --version",
+  "pnpm i --frozen-lockfile"
+]
