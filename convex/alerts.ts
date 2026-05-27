@@ -191,6 +191,21 @@ export const markAllAsRead = mutation({
   },
 })
 
+export const evaluateAlertsJob = internalMutation({
+  args: {
+    items: v.array(v.object({
+      game_id:    v.number(),
+      labels:     v.array(v.string()),
+      embedding:  v.optional(v.array(v.float64())),
+      text:       v.string(),
+      message_id: v.string(),
+    })),
+  },
+  handler: async (ctx, { items }) => {
+    await evaluateAlerts(ctx, items)
+  },
+})
+
 // ─── Lógica de Procesamiento de Alertas ──────────────────────────────────────
 
 export async function evaluateAlerts(ctx: any, items: any[]) {

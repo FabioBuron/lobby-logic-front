@@ -35,15 +35,23 @@ function normalizeItems(items: any[]): any[] {
   return items.map(item => ({
     ...item,
     chunks: Array.isArray(item.chunks)
-      ? item.chunks.map((chunk: any) => ({
-          ...chunk,
-          labels: Array.isArray(chunk.labels)
-            ? chunk.labels.map((l: string) => SCORE_KEYS[l] ?? l)
-            : chunk.labels,
-          confidence_scores: chunk.confidence_scores
-            ? normalizeConfidenceScores(chunk.confidence_scores)
-            : chunk.confidence_scores,
-        }))
+      ? item.chunks.map((chunk: any) => {
+          // Solo reconstruir los campos que normalizamos; embedding y el resto son referencias
+          const normalized: any = {
+            chunk_text:       chunk.chunk_text,
+            chunk_index:      chunk.chunk_index,
+            cache_hit:        chunk.cache_hit,
+            embedding_method: chunk.embedding_method,
+            embedding:        chunk.embedding,
+            labels: Array.isArray(chunk.labels)
+              ? chunk.labels.map((l: string) => SCORE_KEYS[l] ?? l)
+              : chunk.labels,
+            confidence_scores: chunk.confidence_scores
+              ? normalizeConfidenceScores(chunk.confidence_scores)
+              : chunk.confidence_scores,
+          }
+          return normalized
+        })
       : item.chunks,
   }))
 }

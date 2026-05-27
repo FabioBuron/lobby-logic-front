@@ -1,7 +1,7 @@
 import { mutation, query, internalMutation, internalQuery } from './_generated/server'
 import { v } from 'convex/values'
 import { paginationOptsValidator } from 'convex/server'
-import { evaluateAlerts } from './alerts'
+import { internal } from './_generated/api'
 import { onMessageInserted, onMessageUpdated, onMessageRemoved } from './aggregateSync'
 import {
   aggMsgsTotal,
@@ -52,6 +52,7 @@ const ingestItem = v.object({
       Appreciation: v.optional(v.float64()),
       Performance: v.optional(v.float64()),
       Junk: v.optional(v.float64()),
+      Generic: v.optional(v.float64()),
     }),
     cache_hit: v.boolean(),
     embedding: v.array(v.float64()),
@@ -535,10 +536,12 @@ async function insertBatchLogic(ctx: any, items: any[]) {
       })
 
       newChunks.push({
-        ...chunk,  // mantenemos embedding aquí porque evaluateAlerts lo usa en memoria
-        _id: chunkId,
+        _id:        chunkId,
         message_id: messageId,
-        game_id: item.game_id,
+        game_id:    item.game_id,
+        labels:     chunk.labels,
+        chunk_text: chunk.chunk_text,
+        embedding:  chunk.embedding,  // referencia, no copia — ya no hay spread del objeto entero
       })
     }
     count++
@@ -564,13 +567,13 @@ export const ingestAndCheckAlertsInternal = internalMutation({
     
     if (count > 0) {
       const alertItems = newChunks.map((c: any) => ({
-        game_id: c.game_id,
-        labels: c.labels,
-        embedding: c.embedding,
-        text: c.chunk_text,
-        message_id: c.message_id,
+        game_id:    c.game_id,
+        labels:     c.labels,
+        embedding:  c.embedding,
+        text:       c.chunk_text,
+        message_id: String(c.message_id),
       }))
-      await evaluateAlerts(ctx, alertItems)
+      await ctx.scheduler.runAfter(0, internal.alerts.evaluateAlertsJob, { items: alertItems })
     }
     
     return { count }
