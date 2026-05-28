@@ -269,9 +269,15 @@ export function HighlightedText({
 
       // Si hay historial, agregamos una colita en gris para dar contexto
       if (splitIndex > 0 && historyText.length > 0) {
-        const truncatedContext = historyText.length > 60 
-          ? '... ' + historyText.substring(historyText.length - 60) 
-          : historyText
+        // Limpiamos cualquier rastro del delimitador de mensajes para evitar que se pinte literal
+        const cleanHistoryText = historyText
+          .replace(new RegExp(DELIMITER, 'g'), ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+
+        const truncatedContext = cleanHistoryText.length > 60 
+          ? '... ' + cleanHistoryText.substring(cleanHistoryText.length - 60) 
+          : cleanHistoryText
 
         elements.push(
           <span key="context-tail" style={{ color: 'var(--color-muted)', marginRight: '4px' }}>

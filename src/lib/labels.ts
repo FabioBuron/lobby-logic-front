@@ -109,17 +109,20 @@ export const LABEL_TEXT_COLORS: Record<string, string> = {
 
 /** Color sólido de la label (para badges/bordes). Nunca devuelve undefined. */
 export function labelColor(label: string): string {
-  return LABEL_COLORS[label] ?? 'var(--color-muted)'
+  const canonical = HUMAN_LABEL_NORMALIZE[label] ?? label
+  return LABEL_COLORS[canonical] ?? LABEL_COLORS[label] ?? 'var(--color-muted)'
 }
 
 /** Color de fondo semitransparente (para highlights de texto). Nunca devuelve undefined. */
 export function labelBgColor(label: string): string {
-  return LABEL_BG_COLORS[label] ?? 'transparent'
+  const canonical = HUMAN_LABEL_NORMALIZE[label] ?? label
+  return LABEL_BG_COLORS[canonical] ?? LABEL_BG_COLORS[label] ?? 'transparent'
 }
 
 /** Color de texto sobre fondo highlight. Nunca devuelve undefined. */
 export function labelTextColor(label: string): string {
-  return LABEL_TEXT_COLORS[label] ?? 'inherit'
+  const canonical = HUMAN_LABEL_NORMALIZE[label] ?? label
+  return LABEL_TEXT_COLORS[canonical] ?? LABEL_TEXT_COLORS[label] ?? 'inherit'
 }
 
 export function translateLabel(label: string, lang: 'es' | 'en' = 'es'): string {
