@@ -7,12 +7,13 @@
  * de la hora elegida. Muestra las tres ejecuciones diarias resultantes.
  *
  * El usuario interactúa en su HORA LOCAL, pero el componente persiste y recibe
- * un valor basado en la HORA DE MADRID (Europe/Madrid), que es la zona horaria del VPS.
+ * El usuario interactúa en su HORA LOCAL, pero el componente persiste y recibe
+ * un valor basado en la HORA UTC (UTC), que es la zona horaria del VPS.
  */
 
 // ─── Helpers de conversión ───────────────────────────────────────────────────
 
-const referenciaMadrid = 'Europe/Madrid'
+const referenciaUtc = 'UTC'
 
 /** 
  * Convierte un objeto Date a una hora específica en una zona horaria 
@@ -27,35 +28,36 @@ function getHourInTimezone(date: Date, tz: string): number {
 }
 
 /** 
- * Encuentra qué hora UTC corresponde a una hora específica en Madrid
- * Iteramos sobre las 24 horas para encontrar el match perfecto.
+ * Encuentra qué hora UTC corresponde a una hora específica en UTC.
+ * Al usar UTC puro, esto es equivalente a la hora recibida, pero mantenemos la lógica 
+ * genérica de mapeo para robustez y coherencia arquitectónica.
  */
-function findUtcHourForMadridHour(madridHour: number): number {
+function findUtcHourForReferenceHour(utcHour: number): number {
   const date = new Date()
   date.setMinutes(0, 0, 0)
   for (let h = 0; h < 24; h++) {
     date.setUTCHours(h)
-    if (getHourInTimezone(date, referenciaMadrid) === madridHour) {
+    if (getHourInTimezone(date, referenciaUtc) === utcHour) {
       return h
     }
   }
-  return madridHour // Fallback
+  return utcHour // Fallback
 }
 
-/** Convierte una hora LOCAL (0-23) a su equivalente en MADRID (VPS) */
-function localToMadrid(localHour: number): number {
+/** Convierte una hora LOCAL (0-23) a su equivalente en UTC (VPS) */
+function localToUtc(localHour: number): number {
   if (isNaN(localHour)) return 0
   const date = new Date()
   date.setHours(localHour, 0, 0, 0)
-  return getHourInTimezone(date, referenciaMadrid)
+  return getHourInTimezone(date, referenciaUtc)
 }
 
-/** Convierte una hora de MADRID (0-23) a su equivalente LOCAL del usuario */
-function madridToLocal(madridHour: number): number {
-  if (isNaN(madridHour)) return 0
-  const utcHour = findUtcHourForMadridHour(madridHour)
+/** Convierte una hora UTC (0-23) a su equivalente LOCAL del usuario */
+function utcToLocal(utcHour: number): number {
+  if (isNaN(utcHour)) return 0
+  const referenceUtcHour = findUtcHourForReferenceHour(utcHour)
   const date = new Date()
-  date.setUTCHours(utcHour, 0, 0, 0)
+  date.setUTCHours(referenceUtcHour, 0, 0, 0)
   return date.getHours()
 }
 
@@ -71,24 +73,24 @@ function getRunTimes(startHour: number): string[] {
   return [0, 8, 16].map(offset => fmtHour((validStart + offset) % 24))
 }
 
-/** Devuelve los minutos que faltan para la próxima ejecución basándose en Madrid */
-function minutesUntilNextMadrid(startMadridHour: number): number {
-  if (isNaN(startMadridHour)) return 0
+/** Devuelve los minutos que faltan para la próxima ejecución basándose en UTC */
+function minutesUntilNextUtc(startUtcHour: number): number {
+  if (isNaN(startUtcHour)) return 0
   const now = new Date()
-  const currentMadridHour = getHourInTimezone(now, referenciaMadrid)
-  const currentMadridMinutes = currentMadridHour * 60 + now.getMinutes()
+  const currentUtcHour = getHourInTimezone(now, referenciaUtc)
+  const currentUtcMinutes = currentUtcHour * 60 + now.getMinutes()
   
   const runs = [0, 8, 16]
-    .map(offset => ((startMadridHour + offset) % 24) * 60)
+    .map(offset => ((startUtcHour + offset) % 24) * 60)
     .sort((a, b) => a - b)
 
-  const next = runs.find(r => r > currentMadridMinutes)
+  const next = runs.find(r => r > currentUtcMinutes)
   
   if (next !== undefined) {
-    return next - currentMadridMinutes
+    return next - currentUtcMinutes
   }
   
-  return (runs[0] + 24 * 60) - currentMadridMinutes
+  return (runs[0] + 24 * 60) - currentUtcMinutes
 }
 
 // ─── Opciones de hora ─────────────────────────────────────────────────────────
@@ -99,7 +101,7 @@ const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => i)
 
 interface Props {
   value?: number // Puede venir undefined del backend
-  onChange: (h: number) => void // Envía Hora de Madrid (0-23)
+  onChange: (h: number) => void // Envía Hora UTC (0-23)
   disabled?: boolean
   running?: boolean // Nuevo
 }
@@ -108,19 +110,19 @@ export function ScraperSchedulePicker({ value = 0, onChange, disabled, running }
   // Aseguramos que trabajamos con un número
   const safeValue = typeof value === 'number' ? value : 0
   
-  // Convertimos el valor de Madrid que viene de la DB a la hora local del usuario
-  const localValue = madridToLocal(safeValue)
+  // Convertimos el valor UTC que viene de la DB a la hora local del usuario
+  const localValue = utcToLocal(safeValue)
   
   const localRunTimes = getRunTimes(localValue)
-  const madridRunTimes = getRunTimes(safeValue)
+  const utcRunTimes = getRunTimes(safeValue)
   
-  const minsUntil = minutesUntilNextMadrid(safeValue)
+  const minsUntil = minutesUntilNextUtc(safeValue)
   const hoursUntil = Math.floor(minsUntil / 60)
   const minsRem = minsUntil % 60
 
   const handleLocalChange = (newLocalHour: number) => {
-    // Cuando el usuario elige una hora local, la guardamos como hora de Madrid
-    onChange(localToMadrid(newLocalHour))
+    // Cuando el usuario elige una hora local, la guardamos como hora UTC
+    onChange(localToUtc(newLocalHour))
   }
 
   return (
