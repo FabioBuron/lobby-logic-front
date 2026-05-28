@@ -490,6 +490,7 @@ export default function FeedPage() {
   const periodParam = searchParams.get('period')
   const recParam = searchParams.get('rec')
   const lcParam = searchParams.get('lc')
+  const hjParam = searchParams.get('hj')
   const highlightedMessageId = searchParams.get('messageId')
 
   const [activeSources, setActiveSources] = useState<Set<Source>>(
@@ -505,15 +506,17 @@ export default function FeedPage() {
     (recParam as any) || 'all'
   )
   const [onlyLowConf, setOnlyLowConf] = useState(lcParam === '1')
+  const [hideJunkGeneric, setHideJunkGeneric] = useState(hjParam === '1')
 
   // Persistir filtros en URL
-  function syncUrl(sources: Set<Source>, labels: Set<Label>, period: number, rec: string, lc: boolean) {
+  function syncUrl(sources: Set<Source>, labels: Set<Label>, period: number, rec: string, lc: boolean, hj: boolean) {
     const p = new URLSearchParams()
     if (sources.size) p.set('sources', [...sources].join(','))
     if (labels.size) p.set('labels', [...labels].join(','))
     p.set('period', String(period))
     if (rec !== 'all') p.set('rec', rec)
     if (lc) p.set('lc', '1')
+    if (hj) p.set('hj', '1')
     replace(`${pathname}?${p.toString()}`, { scroll: false })
   }
 
@@ -521,30 +524,41 @@ export default function FeedPage() {
     const next = new Set(activeSources)
     next.has(s) ? next.delete(s) : next.add(s)
     setActiveSources(next)
-    syncUrl(next, activeLabels, periodMs, activeRec, onlyLowConf)
+    syncUrl(next, activeLabels, periodMs, activeRec, onlyLowConf, hideJunkGeneric)
   }
 
   function toggleLabel(l: Label) {
     const next = new Set(activeLabels)
     next.has(l) ? next.delete(l) : next.add(l)
     setActiveLabels(next)
-    syncUrl(activeSources, next, periodMs, activeRec, onlyLowConf)
+    syncUrl(activeSources, next, periodMs, activeRec, onlyLowConf, hideJunkGeneric)
   }
 
   function changePeriod(ms: number) {
     setPeriodMs(ms)
-    syncUrl(activeSources, activeLabels, ms, activeRec, onlyLowConf)
+    syncUrl(activeSources, activeLabels, ms, activeRec, onlyLowConf, hideJunkGeneric)
+  }
+
+  // Deseleccionar todas las etiquetas activas si se activa Ocultar Genéricos/Basura para evitar conflictos
+  function toggleHideJunkGeneric() {
+    const next = !hideJunkGeneric
+    setHideJunkGeneric(next)
+    const nextLabels = next ? new Set<Label>() : activeLabels
+    if (next) {
+      setActiveLabels(new Set())
+    }
+    syncUrl(activeSources, nextLabels, periodMs, activeRec, onlyLowConf, next)
   }
 
   function changeRec(val: 'all' | 'recommended' | 'not_recommended') {
     setActiveRec(val)
-    syncUrl(activeSources, activeLabels, periodMs, val, onlyLowConf)
+    syncUrl(activeSources, activeLabels, periodMs, val, onlyLowConf, hideJunkGeneric)
   }
 
   function toggleLowConf() {
     const next = !onlyLowConf
     setOnlyLowConf(next)
-    syncUrl(activeSources, activeLabels, periodMs, activeRec, next)
+    syncUrl(activeSources, activeLabels, periodMs, activeRec, next, hideJunkGeneric)
   }
 
   function clearFilters() {
@@ -553,6 +567,7 @@ export default function FeedPage() {
     setPeriodMs(7 * 24 * 60 * 60 * 1000)
     setActiveRec('all')
     setOnlyLowConf(false)
+    setHideJunkGeneric(false)
     replace(pathname, { scroll: false })
   }
 
@@ -588,6 +603,18 @@ export default function FeedPage() {
   // Enviamos todas las fuentes activas a la query
   const querySources = activeSources.size > 0 ? Array.from(activeSources) : undefined
 
+  // Resolvemos qué etiquetas mandar a la query de Convex
+  const queryLabels = useMemo(() => {
+    if (activeLabels.size > 0) {
+      return Array.from(activeLabels)
+    }
+    if (hideJunkGeneric) {
+      // Retornamos todas las labels analíticas útiles (excluyendo Junk y Generic de Convex)
+      return ['Bug', 'Balance', 'Criticism', 'Suggestion', 'Appreciation', 'Performance']
+    }
+    return undefined
+  }, [activeLabels, hideJunkGeneric])
+
   const { results, status, loadMore } = usePaginatedQuery(
     api.messages.listMessages,
     game
@@ -596,7 +623,7 @@ export default function FeedPage() {
         source_types: querySources,
         since_ms: sinceMs,
         low_confidence: onlyLowConf ? true : undefined,
-        labels: activeLabels.size > 0 ? Array.from(activeLabels) : undefined,
+        labels: queryLabels,
       }
       : 'skip',
     { initialNumItems: 50 }
@@ -619,7 +646,8 @@ export default function FeedPage() {
     activeLabels.size +
     (periodMs !== 7 * 24 * 60 * 60 * 1000 ? 1 : 0) +
     (activeRec !== 'all' ? 1 : 0) +
-    (onlyLowConf ? 1 : 0)
+    (onlyLowConf ? 1 : 0) +
+    (hideJunkGeneric ? 1 : 0)
 
   const filterControls = (
     <div 
@@ -738,6 +766,17 @@ export default function FeedPage() {
             onClick={() => toggleLabel(l)}
           />
         ))}
+
+        {/* Interruptor premium para Ocultar Genéricos/Basura */}
+        <FilterPill
+          label={language === 'es' ? 'Ocultar Genéricos/Basura' : 'Hide Junk/Generic'}
+          active={hideJunkGeneric}
+          color="#d32f2f"
+          onClick={toggleHideJunkGeneric}
+          icon={
+            <span style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', filter: hideJunkGeneric ? 'none' : 'grayscale(100%)', opacity: hideJunkGeneric ? 1 : 0.6 }}>⚡</span>
+          }
+        />
 
         {activeFilterCount > 0 && (
           <button 

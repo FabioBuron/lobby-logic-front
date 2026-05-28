@@ -46,8 +46,16 @@ export function HighlightedText({
     // 1. Limpiar defensivamente cualquier prefijo del canal [#nombre-canal] en el texto completo
     const cleanFullText = fullText.replace(/^\[#[^\]]+\]\s*/, '')
 
+    const DELIMITER = "---MSG_SEP---"
+    const cleanText = (txt: string) => {
+      return txt
+        .replace(new RegExp(DELIMITER, 'g'), ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+    }
+
     if (!chunks || chunks.length === 0) {
-      return <span>{cleanFullText}</span>
+      return <span>{cleanText(cleanFullText)}</span>
     }
 
     // 2. Ordenar chunks por índice y limpiarles también el prefijo [#nombre-canal]
@@ -95,8 +103,6 @@ export function HighlightedText({
     const pivotPos = pivotChunk.startPos
 
     // ─── PARSEO DE MENSAJES Y CONTEXTOS CON EL NUEVO DELIMITADOR INMUNE ───
-    const DELIMITER = "---MSG_SEP---"
-    
     let parsedMessages: string[] = []
     let splitIndices: number[] = [] // Posiciones exactas de inicio de cada mensaje
 
@@ -149,14 +155,14 @@ export function HighlightedText({
         const relativeIndex = chunk.startPos - baseOffset
 
         if (relativeIndex < 0 || relativeIndex > textSegment.length) {
-          elements.push(<span key={`fallback-${chunk._id}`}>{chunk.chunk_text}</span>)
+          elements.push(<span key={`fallback-${chunk._id}`}>{cleanText(chunk.chunk_text)}</span>)
           continue
         }
 
         if (relativeIndex > currentIndex) {
           elements.push(
             <span key={`text-${currentIndex}`}>
-              {textSegment.substring(currentIndex, relativeIndex)}
+              {cleanText(textSegment.substring(currentIndex, relativeIndex))}
             </span>
           )
         }
@@ -183,7 +189,7 @@ export function HighlightedText({
                 WebkitBoxDecorationBreak: 'clone',
               }}
             >
-              {chunk.chunk_text}
+              {cleanText(chunk.chunk_text)}
             </span>
           )
         } else if (shouldHighlightLabel) {
@@ -207,13 +213,13 @@ export function HighlightedText({
                 WebkitBoxDecorationBreak: 'clone',
               }}
             >
-              {chunk.chunk_text}
+              {cleanText(chunk.chunk_text)}
             </span>
           )
         } else {
           elements.push(
             <span key={chunk._id}>
-              {chunk.chunk_text}
+              {cleanText(chunk.chunk_text)}
             </span>
           )
         }
@@ -224,7 +230,7 @@ export function HighlightedText({
       if (currentIndex < textSegment.length) {
         elements.push(
           <span key="text-end">
-            {textSegment.substring(currentIndex)}
+            {cleanText(textSegment.substring(currentIndex))}
           </span>
         )
       }
@@ -237,7 +243,7 @@ export function HighlightedText({
       const filteredElements: React.ReactNode[] = []
       const matchingChunks = sortedChunks.filter(c => matchingChunkIds.has(c._id))
 
-      if (matchingChunks.length === 0) return <span>{cleanFullText}</span>
+      if (matchingChunks.length === 0) return <span>{cleanText(cleanFullText)}</span>
 
       matchingChunks.forEach((chunk, i) => {
         if (i > 0) filteredElements.push(<span key={`sep-${i}`} style={{ color: 'var(--color-muted)', margin: '0 8px' }}>...</span>)
@@ -256,7 +262,7 @@ export function HighlightedText({
               fontWeight: 600,
             }}
           >
-            {chunk.chunk_text}
+            {cleanText(chunk.chunk_text)}
           </span>
         )
       })
@@ -270,10 +276,7 @@ export function HighlightedText({
       // Si hay historial, agregamos una colita en gris para dar contexto
       if (splitIndex > 0 && historyText.length > 0) {
         // Limpiamos cualquier rastro del delimitador de mensajes para evitar que se pinte literal
-        const cleanHistoryText = historyText
-          .replace(new RegExp(DELIMITER, 'g'), ' ')
-          .replace(/\s+/g, ' ')
-          .trim()
+        const cleanHistoryText = cleanText(historyText)
 
         const truncatedContext = cleanHistoryText.length > 60 
           ? '... ' + cleanHistoryText.substring(cleanHistoryText.length - 60) 
