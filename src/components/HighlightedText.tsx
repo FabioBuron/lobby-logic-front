@@ -58,13 +58,35 @@ export function HighlightedText({
       return <span>{cleanText(cleanFullText)}</span>
     }
 
-    // 2. Ordenar chunks por índice y limpiarles también el prefijo [#nombre-canal]
-    const sortedChunks = [...chunks]
-      .sort((a, b) => a.chunk_index - b.chunk_index)
-      .map(c => ({
-        ...c,
-        chunk_text: c.chunk_text.replace(/^\[#[^\]]+\]\s*/, '')
-      }))
+    // 2. Ordenar chunks por índice y desdoblar los que contengan el delimitador literal para evitar duplicaciones
+    const expandedChunks: typeof chunks = []
+    let virtualIdCounter = 0
+
+    const sortedRawChunks = [...chunks].sort((a, b) => a.chunk_index - b.chunk_index)
+
+    sortedRawChunks.forEach(c => {
+      const cleanChunkText = c.chunk_text.replace(/^\[#[^\]]+\]\s*/, '')
+      
+      if (cleanChunkText.includes(DELIMITER)) {
+        const parts = cleanChunkText.split(DELIMITER)
+        parts.forEach((part) => {
+          if (part.trim().length > 0) {
+            expandedChunks.push({
+              ...c,
+              _id: `${c._id}-v-${virtualIdCounter++}`,
+              chunk_text: part,
+            })
+          }
+        })
+      } else {
+        expandedChunks.push({
+          ...c,
+          chunk_text: cleanChunkText
+        })
+      }
+    })
+
+    const sortedChunks = expandedChunks
 
     const hasFilter = activeLabels.length > 0
 
