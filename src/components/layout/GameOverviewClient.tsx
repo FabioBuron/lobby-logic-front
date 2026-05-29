@@ -37,8 +37,6 @@ function IconArrow({ size = 12 }: { size?: number }) {
   )
 }
 
-
-
 // ─── Sub-componentes ──────────────────────────────────────────────────────────
 
 function PeriodSelector({
@@ -55,6 +53,7 @@ function PeriodSelector({
         <button
           key={opt.label}
           onClick={() => onChange(opt.ms)}
+          className="period-btn"
           style={{
             padding: '5px 12px',
             fontFamily: 'var(--font-mono)',
@@ -196,9 +195,9 @@ export default function GameOverviewClient() {
   )
 
   const { results: recentMessageResults, status: recentStatus } = usePaginatedQuery(
-  api.messages.listMessages,
-  game ? { game_id: game.numeric_id, since_ms: sinceMs } : 'skip',
-  { initialNumItems: 10 }
+    api.messages.listMessages,
+    game ? { game_id: game.numeric_id, since_ms: sinceMs } : 'skip',
+    { initialNumItems: 10 }
   )
   const recentMessages = recentStatus === 'LoadingFirstPage'
   ? undefined
@@ -255,7 +254,7 @@ export default function GameOverviewClient() {
         gap: 'var(--space-md)',
       }}>
         {isLoading ? (
-          Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={'skel-' + i} />)
+          Array.from({ length: 5 }).map((_, i) => <SkeletonKpi key={'skel-' + i} />)
         ) : (
           <>
             <KpiCard
