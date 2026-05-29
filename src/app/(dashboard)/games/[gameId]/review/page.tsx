@@ -10,7 +10,7 @@ import { formatDistanceToNow } from 'date-fns'
 import { es, enUS } from 'date-fns/locale'
 import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
-import { translateLabel, isLowConfidence, ANALYTIC_LABELS, type Label, labelColor, labelTextColor, labelBgColor } from '@/lib/labels'
+import { translateLabel, isLowConfidence, ALL_LABELS, ANALYTIC_LABELS, type Label, labelColor, labelTextColor, labelBgColor } from '@/lib/labels'
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
 const SOURCE_COLORS: Record<string, string> = {
@@ -162,14 +162,29 @@ function ChunkDetail({ messageId, preloadedChunks }: { messageId: string; preloa
 
 // ─── Label checkbox ───────────────────────────────────────────────────────────
 
-function LabelCheckbox({ label, checked, onChange }: {
+function LabelCheckbox({ label, checked, onChange, description }: {
   label: Label
   checked: boolean
   onChange: (v: boolean) => void
+  description?: string
 }) {
   const color = labelColor(label)
   return (
-    <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', cursor: 'pointer' }}>
+    <label 
+      title={description}
+      style={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        gap: 'var(--space-sm)', 
+        cursor: 'help',
+        padding: '8px 12px',
+        borderRadius: 'var(--rounded-md)',
+        backgroundColor: checked ? `${color}0d` : 'transparent',
+        border: '1px solid',
+        borderColor: checked ? `${color}25` : 'var(--color-hairline)',
+        transition: 'all var(--transition-fast)'
+      }}
+    >
       <div
         onClick={() => onChange(!checked)}
         style={{
@@ -183,7 +198,7 @@ function LabelCheckbox({ label, checked, onChange }: {
       >
         {checked && <span style={{ color }}><IconCheck size={11} /></span>}
       </div>
-      <span className="text-body-sm" style={{ color: checked ? 'var(--color-body-strong)' : 'var(--color-muted)' }}>
+      <span className="text-body-sm" style={{ color: checked ? 'var(--color-body-strong)' : 'var(--color-muted)', fontWeight: 500 }}>
         {translateLabel(label)}
       </span>
     </label>
@@ -570,13 +585,36 @@ export default function ReviewPage() {
                   gap: 'var(--space-sm)',
                   marginBottom: 'var(--space-lg)',
                 }}>
-                  {ANALYTIC_LABELS.map(l => (
-                    <LabelCheckbox
-                      key={l} label={l}
-                      checked={humanLabels.has(l)}
-                      onChange={() => toggleLabel(l)}
-                    />
-                  ))}
+                  {(() => {
+                    const descriptions: Record<string, string> = language === 'es' ? {
+                      Bug: 'Errores del juego, fallos técnicos, cuelgues o glitches visuales/sonoros.',
+                      Balance: 'Ajustes de dificultad, balance de armas, economía del juego o progresión.',
+                      Criticism: 'Opiniones negativas estructuradas, quejas sobre mecánicas o decisiones de diseño.',
+                      Suggestion: 'Propuestas de los jugadores, ideas de nuevas funciones o mejoras futuras.',
+                      Appreciation: 'Elogios, comentarios positivos, felicitaciones o muestras de cariño al equipo.',
+                      Performance: 'Rendimiento, optimización, FPS, tirones, lag de red o carga de CPU/GPU.',
+                      Junk: 'Mensajes irrelevantes, spam, spam de emojis, saludos simples o ruido sin valor analítico.',
+                      Generic: 'Comentarios que hablan del juego de forma muy general sin una opinión concreta sobre aspectos analíticos.',
+                    } : {
+                      Bug: 'Game errors, technical bugs, crashes or visual/audio glitches.',
+                      Balance: 'Difficulty adjustments, weapon balance, game economy or progression.',
+                      Criticism: 'Structured negative opinions, complaints about mechanics or design decisions.',
+                      Suggestion: 'Player proposals, ideas for new features or future improvements.',
+                      Appreciation: 'Praises, positive comments, congratulations or signs of affection.',
+                      Performance: 'Performance, optimization, FPS, stuttering, network lag or hardware load.',
+                      Junk: 'Irrelevant messages, spam, emoji spam, simple greetings or noise without analytical value.',
+                      Generic: 'Comments that talk about the game in a very general way without a specific analytical opinion.',
+                    }
+
+                    return ALL_LABELS.map(l => (
+                      <LabelCheckbox
+                        key={l} label={l}
+                        checked={humanLabels.has(l)}
+                        onChange={() => toggleLabel(l)}
+                        description={descriptions[l]}
+                      />
+                    ))
+                  })()}
                 </div>
 
                 {/* Acción */}
