@@ -767,16 +767,41 @@ export default function FeedPage() {
           />
         ))}
 
-        {/* Interruptor premium para Ocultar Genéricos/Basura */}
-        <FilterPill
-          label={language === 'es' ? 'Ocultar Genéricos/Basura' : 'Hide Junk/Generic'}
-          active={hideJunkGeneric}
-          color="#d32f2f"
+        {/* Barra divisoria vertical premium para aislar el control de utilidad de las etiquetas */}
+        <div style={{
+          width: 1,
+          height: 18,
+          backgroundColor: 'var(--color-hairline)',
+          margin: '0 6px',
+          alignSelf: 'center',
+          flexShrink: 0
+        }} />
+
+        {/* Interruptor premium de utilidad para Ocultar Genéricos/Basura */}
+        <button
           onClick={toggleHideJunkGeneric}
-          icon={
-            <span style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', filter: hideJunkGeneric ? 'none' : 'grayscale(100%)', opacity: hideJunkGeneric ? 1 : 0.6 }}>⚡</span>
-          }
-        />
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '5px 12px',
+            fontFamily: 'var(--font-mono)',
+            fontSize: 12,
+            fontWeight: 700,
+            letterSpacing: '0.8px',
+            textTransform: 'uppercase',
+            border: '1px solid',
+            borderColor: hideJunkGeneric ? '#d32f2f' : 'var(--color-hairline)',
+            borderRadius: 'var(--rounded-sm)',
+            backgroundColor: hideJunkGeneric ? 'rgba(211, 47, 47, 0.08)' : 'var(--color-surface-soft)',
+            color: hideJunkGeneric ? '#d32f2f' : 'var(--color-muted)',
+            cursor: 'pointer',
+            transition: 'all var(--transition-fast)',
+            boxShadow: 'var(--shadow-sm)',
+          }}
+        >
+          {language === 'es' ? 'Ocultar Genéricos/Basura' : 'Hide Junk/Generic'}
+        </button>
 
         {activeFilterCount > 0 && (
           <button 

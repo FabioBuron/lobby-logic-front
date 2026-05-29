@@ -1090,10 +1090,21 @@ body {
    FEED FILTERS (Móvil)
 ───────────────────────────────────────────── */
 @media (max-width: 768px) {
+  .feed-filters {
+    padding: var(--space-sm) var(--space-md) !important;
+    gap: var(--space-sm) !important;
+  }
   .feed-filters > div {
-    flex-direction: column;
-    align-items: flex-start !important;
-    gap: var(--space-md) !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: var(--space-xs) !important;
+  }
+  .feed-filters .text-eyebrow {
+    width: 100% !important;
+    margin-bottom: 2px !important;
+    font-size: 9px !important;
+    letter-spacing: 0.5px !important;
   }
   .feed-filters .divider {
     display: none;
