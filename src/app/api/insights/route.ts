@@ -20,7 +20,10 @@ export async function POST(req: NextRequest) {
     if (!game) return Response.json({ error: 'Juego no encontrado' }, { status: 404 })
 
     // 2. Pedir embeddings a Convex vía HTTP action
-    const convexSiteUrl = process.env.NEXT_PUBLIC_CONVEX_SITE_URL ?? process.env.CONVEX_SITE_URL
+    let convexSiteUrl = process.env.NEXT_PUBLIC_CONVEX_SITE_URL ?? process.env.CONVEX_SITE_URL
+    if (!convexSiteUrl && process.env.NEXT_PUBLIC_CONVEX_URL) {
+      convexSiteUrl = process.env.NEXT_PUBLIC_CONVEX_URL.replace('.convex.cloud', '.convex.site')
+    }
     if (!convexSiteUrl) {
       return Response.json({ error: 'CONVEX_SITE_URL no configurado' }, { status: 500 })
     }
