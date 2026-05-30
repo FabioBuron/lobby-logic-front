@@ -538,7 +538,8 @@ export default function SettingsPage() {
       fetchDiscordChannels()
       loadDiscordServers()
     }
-  }, [game?.discord_enabled, fetchDiscordChannels, loadDiscordServers])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game?.discord_enabled])
 
   useEffect(() => {
     if (!initialized) return
@@ -551,7 +552,8 @@ export default function SettingsPage() {
       setServerChannels([])
       setSelectedGuildId(null)
     }
-  }, [discordEnabled, initialized, fetchDiscordChannels, loadDiscordServers])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [discordEnabled, initialized])
 
  // ✅ DESPUES — en handleSave, construir body diferencial
 async function handleSave() {
