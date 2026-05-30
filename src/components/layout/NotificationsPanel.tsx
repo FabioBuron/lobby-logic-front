@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery, useMutation } from 'convex/react'
 import { useAuth } from '@clerk/nextjs'
@@ -43,15 +43,6 @@ export default function NotificationsPanel({ onClose, games }: NotificationsPane
   const markAllAsRead = useMutation(api.alerts.markAllAsRead)
   const { push } = useRouter()
   const { t, language } = useTranslation()
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose()
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [onClose])
 
   async function handleNotificationClick(n: Notification) {
     await markAsRead({ notificationIds: [n._id as any] })
@@ -76,7 +67,6 @@ export default function NotificationsPanel({ onClose, games }: NotificationsPane
 
   return (
     <div 
-      ref={ref} 
       className="notifications-panel"
       style={{
         position: 'absolute',
