@@ -630,7 +630,6 @@ export default function FeedPage() {
   )
 
   // ── Carga y destacado del mensaje directo (Deep-Linking) ───────────────────
-  const highlightedMessageId = searchParams.get('messageId')
   const highlightedMsg = useQuery(
     api.messages.getMessage,
     highlightedMessageId ? { messageId: highlightedMessageId as any } : 'skip'
