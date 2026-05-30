@@ -123,9 +123,13 @@ export async function GET(
     if (!token) return Response.json({ error: 'Unauthorized' }, { status: 401 })
     const convexId = gameId as Id<'games'>
     const { channel_id } = await req.json()
-    console.log(`[Discord API] Removing channel ${channel_id} from game ${game.numeric_id}`)
 
     try {
+    const game = await fetchQuery(api.games.getGame, { gameId: convexId }, { token })
+    if (!game) return Response.json({ error: 'Not found' }, { status: 404 })
+
+    console.log(`[Discord API] Removing channel ${channel_id} from game ${game.numeric_id}`)
+
     const res = await fetch(`${process.env.DISCORD_API_URL}/channels/${channel_id}`, {
       method: 'DELETE',
       headers: {
