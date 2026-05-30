@@ -129,7 +129,14 @@ export const getMessage = query({
     }
 
     if (!doc) return null
-    await requireGameAccess(ctx, doc.game_id)
+    
+    // Validar acceso de forma no destructiva para evitar crasheos fatales (Server Error)
+    // durante el proceso de inicialización y sincronización de la sesión de Clerk con Convex.
+    try {
+      await requireGameAccess(ctx, doc.game_id)
+    } catch {
+      return null
+    }
     
     const chunks = await ctx.db
       .query('chunks')
