@@ -22,6 +22,7 @@ export async function GET(
     // list[ChannelResponse] (array plano)
     const res = await fetch(`${process.env.DISCORD_API_URL}/channels?game_id=${game.numeric_id}`, {
       headers: { 'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)! },
+      cache: 'no-store'
     })
 
     if (!res.ok) {
