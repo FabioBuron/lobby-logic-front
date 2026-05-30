@@ -62,20 +62,56 @@ export async function POST(req: Request) {
       const norm = normalize(base)
       const tokens = norm.split(/\s+/).filter(t => t.length > 3)
       const variants = new Set<string>([base, norm])
-      // subqueries por token significativo
+
       tokens.forEach(t => variants.add(t))
-      // bigrams
       for (let i = 0; i < tokens.length - 1; i++) {
-        variants.add(`${tokens[i]} ${tokens[i+1]}`)
+        variants.add(`${tokens[i]} ${tokens[i + 1]}`)
       }
-      return Array.from(variants).slice(0, 5) // max 5 variantes
+
+      return Array.from(variants).slice(0, 5)  // max 5 variantes genéricas
+    }
+
+    // HyDE: Generar comentarios hipotéticos si se dispone de Groq API Key
+    async function hyde(q: string): Promise<string[]> {
+      if (!process.env.GROQ_API_KEY) return []
+      try {
+        const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+          },
+          body: JSON.stringify({
+            model: 'llama-3.1-8b-instant',
+            temperature: 0.7,
+            messages: [{
+              role: 'user',
+              content: `Eres un jugador enfadado. Escribe 3 comentarios cortos, en jerga y con tacos, que un jugador real dejaría sobre: "${q}". Uno por línea, sin numerar.`,
+            }],
+          }),
+        })
+        if (!r.ok) return []
+        const data = await r.json()
+        return (data.choices?.[0]?.message?.content ?? '')
+          .split('\n')
+          .map((s: string) => s.trim())
+          .filter(Boolean)
+          .slice(0, 3)
+      } catch {
+        return []
+      }
     }
 
     const variants = expandQuery(query)
+    let allVariants = [...variants]
+    if (process.env.GROQ_API_KEY) {
+      const hypotheticals = await hyde(query)
+      allVariants = [...variants, ...hypotheticals].slice(0, 10)
+    }
 
     // 4. Embeddings en paralelo
     const vectorResults = await Promise.allSettled(
-      variants.map(v =>
+      allVariants.map(v =>
         fetch(`${process.env.SEARCH_API_URL}/embed`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-API-Key': apiSecret },
@@ -90,18 +126,22 @@ export async function POST(req: Request) {
 
     if (vectors.length === 0) throw new Error('Error al generar embeddings')
 
+    // Para aumentar el recall y permitir que los boosts rescaten elementos que se quedan cortos,
+    // consultamos a Convex con un umbral ligeramente inferior al definitivo.
+    const permissiveMinScore = Math.max(min_score - 0.15, 0.1)
+
     // 5. Búsquedas en Convex en paralelo
     const searchResults = await Promise.allSettled(
       vectors.map(vector =>
         fetchAction(
           api.search.semanticSearch,
-          { query_vector: vector, game_id: game.numeric_id, limit, min_score },
+          { query_vector: vector, game_id: game.numeric_id, limit: limit * 2, min_score: permissiveMinScore },
           { token }
         )
       )
     )
 
-    // 6. RRF fusion + keyword boost
+    // 6. RRF fusion + boosts (keyword & labels)
     const RRF_K = 60
     const scores = new Map<string, number>()
     const chunkMap = new Map<string, any>()
@@ -116,29 +156,34 @@ export async function POST(req: Request) {
       })
     })
 
-    // Keyword boost — si el chunk contiene el término literal
+    // Aplicar boosts sobre el score de RRF (para ordenar) y sobre el score coseno (para superar el filtro min_score)
     const queryLower = normalize(query)
     for (const [id, chunk] of chunkMap) {
       const text = normalize(chunk.chunk_text ?? '')
+      
+      // A) Keyword boost (exact match de la query entera)
       if (text.includes(queryLower)) {
         scores.set(id, (scores.get(id) ?? 0) + 0.3)
+        chunk.score = (chunk.score ?? 0) + 0.15
       }
-      // boost por token individual
+
+      // B) Keyword boost por token individual
       queryLower.split(/\s+/).forEach(token => {
         if (token.length > 2 && text.includes(token)) {
           scores.set(id, (scores.get(id) ?? 0) + 0.1)
+          chunk.score = (chunk.score ?? 0) + 0.05
         }
       })
     }
 
-    // Ordenar y reconstruir respuesta
+    // Ordenar y reconstruir respuesta aplicando el filtro min_score final sobre el score boosteado
     const sortedIds = Array.from(scores.entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, limit)
       .map(([id]) => id)
 
     const finalChunks = sortedIds
-      .map(id => ({ ...chunkMap.get(id), score: chunkMap.get(id).score ?? 0 }))
+      .map(id => ({ ...chunkMap.get(id), score: Math.min(chunkMap.get(id).score ?? 0, 1.0) }))
       .filter(c => c.score >= min_score)
 
     const messageIds = new Set(finalChunks.map((c: any) => c.message?._id).filter(Boolean))

@@ -179,7 +179,7 @@ function ResultCard({ chunk, index, gameId, onNavigate }: {
   onNavigate: (messageId: string) => void
 }) {
   const { language } = useTranslation()
-  const isLowSimilarity = chunk.score < 0.85
+  const isLowSimilarity = chunk.score < 0.65
   const msg = chunk.message
   const sourceColor = SOURCE_COLORS[msg?.source_type ?? ''] ?? 'var(--color-muted)'
 
@@ -478,7 +478,7 @@ export default function SearchPage() {
   const gameId  = params.gameId as string
 
   const [query, setQuery]         = useState('')
-  const [minScore, setMinScore]   = useState(0.75)
+  const [minScore, setMinScore]   = useState(0.55)
   const [limit, setLimit]         = useState(20)
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [showMobileFilters, setShowMobileFilters] = useState(false)
@@ -1006,12 +1006,12 @@ function SearchFiltersContent({ minScore, setMinScore, limit, setLimit, showInfo
             {t('min_similarity')}: <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-primary)', fontWeight: 700 }}>{Math.round(minScore * 100)}%</span>
           </label>
           <input
-            type="range" min={50} max={99} value={Math.round(minScore * 100)}
+            type="range" min={35} max={99} value={Math.round(minScore * 100)}
             onChange={e => setMinScore(Number(e.target.value) / 100)}
             style={{ width: '100%', accentColor: 'var(--color-primary)' }}
           />
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
-            <span className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted-soft)' }}>50%</span>
+            <span className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted-soft)' }}>35%</span>
             <span className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted-soft)' }}>99%</span>
           </div>
         </div>
