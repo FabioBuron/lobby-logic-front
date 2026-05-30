@@ -101,7 +101,7 @@ export const fetchById = internalQuery({
 export const getMessage = query({
   args: { messageId: v.string() },
   handler: async (ctx, { messageId }) => {
-    let doc = null
+    let doc: any = null
 
     // 1. Intentar obtener por ID interno de Convex de forma segura
     try {
