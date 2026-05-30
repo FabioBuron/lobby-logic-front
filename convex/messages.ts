@@ -99,15 +99,42 @@ export const fetchById = internalQuery({
 })
 
 export const getMessage = query({
-  args: { messageId: v.id('messages') },
+  args: { messageId: v.string() },
   handler: async (ctx, { messageId }) => {
-    const doc = await ctx.db.get(messageId)
+    let doc = null
+
+    // 1. Intentar obtener por ID interno de Convex de forma segura
+    try {
+      doc = await ctx.db.get(messageId as any)
+    } catch {
+      doc = null
+    }
+
+    // 2. Si no se encontró (o si era una string con el source_id), buscar por índice de origen
+    if (!doc) {
+      doc = await ctx.db
+        .query('messages')
+        .withIndex('by_source', (q: any) => q.eq('source_type', 'discord').eq('source_id', messageId))
+        .first()
+        
+      if (!doc) {
+        // Reintentar para steam/reddit si hiciera falta (búsqueda genérica por source_id)
+        for (const type of ['steam', 'reddit'] as const) {
+          doc = await ctx.db
+            .query('messages')
+            .withIndex('by_source', (q: any) => q.eq('source_type', type).eq('source_id', messageId))
+            .first()
+          if (doc) break
+        }
+      }
+    }
+
     if (!doc) return null
     await requireGameAccess(ctx, doc.game_id)
     
     const chunks = await ctx.db
       .query('chunks')
-      .withIndex('by_message', (q: any) => q.eq('message_id', messageId))
+      .withIndex('by_message', (q: any) => q.eq('message_id', doc._id))
       .collect()
       
     return {
