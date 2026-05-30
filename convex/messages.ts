@@ -104,10 +104,9 @@ export const getMessage = query({
     let doc: any = null
 
     // 1. Intentar obtener por ID interno de Convex de forma segura
-    try {
-      doc = await ctx.db.get(messageId as any)
-    } catch {
-      doc = null
+    const normalizedId = ctx.db.normalizeId("messages", messageId)
+    if (normalizedId) {
+      doc = await ctx.db.get(normalizedId)
     }
 
     // 2. Si no se encontró (o si era una string con el source_id), buscar por índice de origen
