@@ -22,6 +22,7 @@ export async function GET(
     if (!game) return Response.json({ error: 'Not found' }, { status: 404 })
 
     // list[ChannelResponse] (array plano)
+    console.log(`[Discord API] Fetching channels for game numeric_id: ${game.numeric_id}`)
     const res = await fetch(`${process.env.DISCORD_API_URL}/channels?game_id=${game.numeric_id}`, {
       headers: { 'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)! },
       cache: 'no-store'
@@ -29,11 +30,12 @@ export async function GET(
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))
-      console.error('Bot Discord error:', res.status, err)
+      console.error(`[Discord API] Error fetching channels (Status: ${res.status}):`, err)
       return Response.json({ channels: [] }, { status: 502 })
     }
 
     const channels = await res.json()
+    console.log(`[Discord API] Found ${channels?.length ?? 0} channels for game ${game.numeric_id}`)
     if (!Array.isArray(channels)) return Response.json({ channels: [] }, { status: 502 })
 
     return Response.json({ channels })
@@ -59,6 +61,8 @@ export async function GET(
     const game = await fetchQuery(api.games.getGame, { gameId: convexId }, { token })
     if (!game) return Response.json({ error: 'Not found' }, { status: 404 })
 
+    console.log(`[Discord API] Adding channel ${channel_id} to game ${game.numeric_id}`)
+
     const res = await fetch(`${process.env.DISCORD_API_URL}/channels`, {
       method: 'POST',
       headers: {
@@ -71,6 +75,7 @@ export async function GET(
         use_name_as_context
       }),
     })
+    console.log(`[Discord API] POST channel ${channel_id} result status: ${res.status}`)
     return new Response(null, { status: res.status })
     } catch {
     return Response.json({ error: 'Error de red' }, { status: 502 })
