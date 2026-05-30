@@ -21,7 +21,7 @@ export default function InsightsPage({ params: paramsPromise }: { params: Promis
   const [loading, setLoading] = useState(false)
   const [hasAnalyzed, setHasAnalyzed] = useState(false)
   const [labelFilter, setLabelFilter] = useState('')
-  const [similarity, setSimilarity] = useState(82) // 82% por defecto
+  const [similarity, setSimilarity] = useState(55) // 55% por defecto para el espacio calibrado
   const [minSamples, setMinSamples] = useState(3)
   const [error, setError] = useState<string | null>(null)
 
@@ -142,7 +142,7 @@ export default function InsightsPage({ params: paramsPromise }: { params: Promis
             </div>
             <input
               type="range"
-              min={70}
+              min={35}
               max={99}
               step={1}
               value={similarity}
