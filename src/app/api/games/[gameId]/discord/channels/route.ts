@@ -23,7 +23,7 @@ export async function GET(
 
     // list[ChannelResponse] (array plano)
     console.log(`[Discord API] Fetching channels for game numeric_id: ${game.numeric_id}`)
-    const res = await fetch(`${process.env.DISCORD_API_URL}/channels?game_id=${game.numeric_id}`, {
+    const res = await fetch(`${process.env.DISCORD_API_URL}/channels?game_id=${game.numeric_id}&t=${Date.now()}`, {
       headers: { 'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)! },
       cache: 'no-store'
     })
@@ -38,7 +38,10 @@ export async function GET(
     console.log(`[Discord API] Found ${channels?.length ?? 0} channels for game ${game.numeric_id}`)
     if (!Array.isArray(channels)) return Response.json({ channels: [] }, { status: 502 })
 
-    return Response.json({ channels })
+    return Response.json(
+      { channels },
+      { headers: { 'Cache-Control': 'no-store, max-age=0, must-revalidate' } }
+    )
     } catch (err) {
     console.error('Error en API list channels:', err)
     return Response.json({ channels: [] })
