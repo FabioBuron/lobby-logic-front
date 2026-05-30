@@ -28,6 +28,8 @@ export async function GET(
         cache: 'no-store'
       }
     )
+      }
+    )
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))
