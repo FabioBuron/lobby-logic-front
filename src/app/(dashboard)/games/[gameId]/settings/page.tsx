@@ -419,14 +419,18 @@ export default function SettingsPage() {
     }
   }, [gameId])
 
-  async function loadChannelsForServer(guildId: string) {
+  async function loadChannelsForServer(guildId: string, configuredChannels?: DiscordChannel[]) {
     setSelectedGuildId(guildId)
     setLoadingChannels(true)
     try {
       const res = await fetch(`/api/games/${gameId}/discord/servers/${guildId}/channels`)
       if (!res.ok) return
       const data = await res.json()
-      const configured = new Map(discordChannels.map(ch => [ch.channel_id, ch]))
+      
+      // Usar el parámetro si viene (datos frescos), si no, tirar del estado
+      const source = configuredChannels || discordChannels
+      const configured = new Map(source.map(ch => [ch.channel_id, ch]))
+      
       setServerChannels((data.channels ?? []).map((ch: any) => {
         const channelName = ch.channel_name ?? ch.name ?? 'sin-nombre'
         const existing = configured.get(ch.channel_id)
@@ -445,8 +449,25 @@ export default function SettingsPage() {
   }
 
   async function refreshDiscordServers() {
-    await loadDiscordServers()
-    await fetchDiscordChannels()
+    setLoadingServers(true)
+    try {
+      await loadDiscordServers()
+      
+      // Traemos los canales configurados manualmente para tener el dato más fresco
+      const res = await fetch(`/api/games/${gameId}/discord/channels`)
+      if (res.ok) {
+        const data = await res.json()
+        const fresh = data.channels ?? []
+        setDiscordChannels(fresh)
+        
+        // Si hay un servidor seleccionado, forzamos su recarga con los datos nuevos
+        if (selectedGuildId) {
+          await loadChannelsForServer(selectedGuildId, fresh)
+        }
+      }
+    } finally {
+      setLoadingServers(false)
+    }
   }
 
   async function toggleServerChannel(channel: DiscordServerChannel, enabled: boolean) {
@@ -456,13 +477,13 @@ export default function SettingsPage() {
     setSavingChannelId(channel.channel_id)
 
     try {
-      const res = await fetch(`/api/games/${gameId}/discord/channels`, {
+      const res = await fetch(`/api/games/${gameId}/discord/channels${enabled ? '' : `/${channel.channel_id}`}`, {
         method: enabled ? 'POST' : 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: enabled ? JSON.stringify({
           channel_id: channel.channel_id,
           use_name_as_context: channel.useNameAsContext,
-        }),
+        }) : undefined,
       })
 
       if (!res.ok) {
@@ -487,13 +508,13 @@ export default function SettingsPage() {
   async function toggleConfiguredChannel(channel: DiscordChannel, active: boolean) {
     setSavingChannelId(channel.channel_id)
     try {
-      const res = await fetch(`/api/games/${gameId}/discord/channels`, {
+      const res = await fetch(`/api/games/${gameId}/discord/channels${active ? '' : `/${channel.channel_id}`}`, {
         method: active ? 'POST' : 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: active ? JSON.stringify({
           channel_id: channel.channel_id,
           use_name_as_context: channel.use_name_as_context,
-        }),
+        }) : undefined,
       })
 
       if (!res.ok) {

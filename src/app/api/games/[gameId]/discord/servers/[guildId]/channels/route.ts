@@ -23,7 +23,7 @@ export async function GET(
 
     console.log(`[Discord API] Fetching guild channels for guild ${guildId}, game ${game.numeric_id}`)
     const res = await fetch(
-      `${process.env.DISCORD_API_URL}/servers/${guildId}/channels?t=${Date.now()}`,
+      `${process.env.DISCORD_API_URL}/servers/${guildId}/channels?game_id=${game.numeric_id}&t=${Date.now()}`,
       {
         headers: { 'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)! },
         cache: 'no-store'
