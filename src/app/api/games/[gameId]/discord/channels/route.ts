@@ -49,15 +49,22 @@ export async function GET(
     req: NextRequest,
     { params }: { params: Promise<{ gameId: string }> }
     ) {
+    console.log(`[Discord API] POST request started`)
     const [{ userId, getToken }, { gameId }] = await Promise.all([auth(), params])
     if (!userId) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
     const token = await getToken({ template: 'convex' })
     if (!token) return Response.json({ error: 'Unauthorized' }, { status: 401 })
     const convexId = gameId as Id<'games'>
-    const { channel_id, use_name_as_context } = await req.json()
 
     try {
+    const body = await req.json().catch(e => {
+      console.error("[Discord API] Error parsing POST body:", e)
+      return null
+    })
+    if (!body) return Response.json({ error: 'Invalid JSON' }, { status: 400 })
+    const { channel_id, use_name_as_context } = body
+
     const game = await fetchQuery(api.games.getGame, { gameId: convexId }, { token })
     if (!game) return Response.json({ error: 'Not found' }, { status: 404 })
 
@@ -75,10 +82,11 @@ export async function GET(
         use_name_as_context
       }),
     })
-    console.log(`[Discord API] POST channel ${channel_id} result status: ${res.status}`)
+    console.log(`[Discord API] POST channel result status: ${res.status}`)
     return new Response(null, { status: res.status })
-    } catch {
-    return Response.json({ error: 'Error de red' }, { status: 502 })
+    } catch (err) {
+    console.error(`[Discord API] POST handler crashed:`, err)
+    return Response.json({ error: 'Error interno' }, { status: 500 })
     }
     }
 
@@ -116,15 +124,22 @@ export async function GET(
     req: NextRequest,
     { params }: { params: Promise<{ gameId: string }> }
     ) {
+    console.log(`[Discord API] DELETE request started`)
     const [{ userId, getToken }, { gameId }] = await Promise.all([auth(), params])
     if (!userId) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
     const token = await getToken({ template: 'convex' })
     if (!token) return Response.json({ error: 'Unauthorized' }, { status: 401 })
     const convexId = gameId as Id<'games'>
-    const { channel_id } = await req.json()
 
     try {
+    const body = await req.json().catch(e => {
+      console.error("[Discord API] Error parsing DELETE body:", e)
+      return null
+    })
+    if (!body) return Response.json({ error: 'Invalid JSON' }, { status: 400 })
+    const { channel_id } = body
+
     const game = await fetchQuery(api.games.getGame, { gameId: convexId }, { token })
     if (!game) return Response.json({ error: 'Not found' }, { status: 404 })
 
@@ -136,9 +151,10 @@ export async function GET(
         'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)!
       },
     })
-    console.log(`[Discord API] DELETE channel ${channel_id} result status: ${res.status}`)
+    console.log(`[Discord API] DELETE channel result status: ${res.status}`)
     return new Response(null, { status: res.status })
-    } catch {
-    return Response.json({ error: 'Error de red' }, { status: 502 })
+    } catch (err) {
+    console.error(`[Discord API] DELETE handler crashed:`, err)
+    return Response.json({ error: 'Error interno' }, { status: 500 })
     }
     }
