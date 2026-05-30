@@ -66,7 +66,9 @@ export async function DELETE(
     })
     
     console.log(`[Discord API] DELETE result: ${res.status}`)
-    return new Response(null, { status: res.status })
+    // 204 = desactivado OK, 404 = ya no existía en el monitor (mismo resultado)
+    const status = res.status === 404 ? 204 : res.status
+    return new Response(null, { status })
   } catch (err) {
     console.error(`[Discord API] DELETE handler crashed:`, err)
     return Response.json({ error: 'Error interno' }, { status: 500 })
