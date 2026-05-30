@@ -612,3 +612,25 @@ export const lowConfidenceBadge = query({
     return await aggMsgsLowConf.count(ctx, { namespace: game_id })
   },
 })
+
+export const fetchMetadataByIds = query({
+  args: { ids: v.array(v.id('messages')) },
+  handler: async (ctx, { ids }) => {
+    const identity = await ctx.auth.getUserIdentity()
+    if (!identity) throw new Error('No autenticado')
+
+    const results = []
+    for (const id of ids) {
+      const doc = await ctx.db.get(id)
+      if (doc) {
+        results.push({
+          _id: doc._id,
+          source_type: doc.source_type,
+          channel_id: doc.channel_id,
+          timestamp: doc.timestamp,
+        })
+      }
+    }
+    return results
+  },
+})
