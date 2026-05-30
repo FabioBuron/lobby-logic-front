@@ -235,11 +235,12 @@ export default function SettingsPage() {
     steam: 'checking', reddit: 'checking', discord: 'checking',
   })
 
-  // ✅ Calcular canales configurados que fueron eliminados de Discord (huérfanos)
+  // ✅ Calcular canales configurados que fueron eliminados de Discord (huérfanos y activos)
   const missingChannels = useMemo(() => {
     if (!selectedGuildId || loadingChannels) return []
     const realChannelIds = new Set(serverChannels.map(ch => ch.channel_id))
     return discordChannels.filter(ch => {
+      if (!ch.active) return false // Si ya no está activo, no debe aparecer como huérfano/pendiente
       const belongsToGuild = (ch as any).guild_id === selectedGuildId
       return belongsToGuild && !realChannelIds.has(ch.channel_id)
     })

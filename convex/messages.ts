@@ -98,6 +98,25 @@ export const fetchById = internalQuery({
   },
 })
 
+export const getMessage = query({
+  args: { messageId: v.id('messages') },
+  handler: async (ctx, { messageId }) => {
+    const doc = await ctx.db.get(messageId)
+    if (!doc) return null
+    await requireGameAccess(ctx, doc.game_id)
+    
+    const chunks = await ctx.db
+      .query('chunks')
+      .withIndex('by_message', (q: any) => q.eq('message_id', messageId))
+      .collect()
+      
+    return {
+      ...projectMessage(doc),
+      chunks,
+    }
+  },
+})
+
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
 // Campos que el feed/review necesitan ver. context_json y otros campos pesados

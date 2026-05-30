@@ -629,17 +629,31 @@ export default function FeedPage() {
     { initialNumItems: 50 }
   )
 
+  // ── Carga y destacado del mensaje directo (Deep-Linking) ───────────────────
+  const highlightedMessageId = searchParams.get('messageId')
+  const highlightedMsg = useQuery(
+    api.messages.getMessage,
+    highlightedMessageId ? { messageId: highlightedMessageId as any } : 'skip'
+  )
+
   // Filtrado final en cliente (solo si fuera necesario para campos no soportados en query)
   const filtered = useMemo(() => {
     if (!results) return []
-    return results.filter(msg => {
+    const list = results.filter(msg => {
       if (activeRec === 'all') return true
       // Si hay un filtro activo, solo mostramos mensajes de Steam con esa valoración
       if (msg.source_type !== 'steam') return false 
       const isRec = msg.recommended === true
       return activeRec === 'recommended' ? isRec : !isRec
     })
-  }, [results, activeRec])
+
+    // Si hay un mensaje destacado por URL y no está en los resultados paginados, lo inyectamos al principio
+    if (highlightedMsg && !list.some(msg => msg._id === highlightedMsg._id)) {
+      return [highlightedMsg, ...list]
+    }
+
+    return list
+  }, [results, activeRec, highlightedMsg])
 
   const activeFilterCount =
     activeSources.size +
