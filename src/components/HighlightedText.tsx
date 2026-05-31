@@ -135,10 +135,14 @@ export function HighlightedText({
       rawParts.forEach((part, index) => {
         const cleanPart = part.trim()
         if (cleanPart.length > 0 || index === rawParts.length - 1) {
-          const startIdx = cleanFullText.indexOf(part, currentOffset)
+          const startIdx = cleanPart.length > 0 
+            ? cleanFullText.indexOf(cleanPart, currentOffset)
+            : cleanFullText.indexOf(part, currentOffset)
           parsedMessages.push(cleanPart)
           splitIndices.push(startIdx !== -1 ? startIdx : currentOffset)
-          currentOffset = startIdx !== -1 ? startIdx + part.length : currentOffset
+          currentOffset = startIdx !== -1 
+            ? startIdx + (cleanPart.length > 0 ? cleanPart.length : part.length) 
+            : currentOffset
         }
       })
     } else {
