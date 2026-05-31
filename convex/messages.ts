@@ -162,6 +162,9 @@ function projectMessage(msg: any) {
     source_id: msg.source_id,
     game_id: msg.game_id,
     text: msg.text,
+    context_json: msg.context_json,
+    is_reply: msg.is_reply,
+    reply_to_id: msg.reply_to_id,
     language: msg.language,
     channel_id: msg.channel_id,
     channel_name: msg.channel_name,
@@ -178,8 +181,7 @@ function projectMessage(msg: any) {
     reviewed_by: msg.reviewed_by,
     reviewed_at: msg.reviewed_at,
     discarded: msg.discarded,
-    // OMITIDO: context_json, fetched_at, pipeline_phase, is_reply,
-    //          reply_to_id, has_attachments, early_access,
+    // OMITIDO: fetched_at, pipeline_phase, has_attachments, early_access,
     //          parent_id, reddit_type
   }
 }

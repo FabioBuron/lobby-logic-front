@@ -386,7 +386,19 @@ function MessageCard({ msg, gameId, activeLabels, autoExpand = false, lastViewed
         }}>
           <HighlightedText 
             messageId={msg._id} 
-            fullText={msg.text} 
+            fullText={(() => {
+              if (msg.context_json) {
+                try {
+                  const parts = JSON.parse(msg.context_json)
+                  if (Array.isArray(parts) && parts.length > 0) {
+                    return [...parts, msg.text].join('\n---MSG_SEP---\n')
+                  }
+                } catch (e) {
+                  console.error('Error parsing context_json', e)
+                }
+              }
+              return msg.text
+            })()}
             isExpanded={expanded}
             activeLabels={activeLabels}
             preloadedChunks={(msg as any).chunks}

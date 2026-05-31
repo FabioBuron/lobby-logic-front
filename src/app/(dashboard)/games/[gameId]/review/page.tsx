@@ -510,7 +510,19 @@ export default function ReviewPage() {
                   <div className="text-body-sm" style={{ color: 'var(--color-body-strong)' }}>
                     <HighlightedText 
                       messageId={current._id} 
-                      fullText={current.text} 
+                      fullText={(() => {
+                        if (current.context_json) {
+                          try {
+                            const parts = JSON.parse(current.context_json)
+                            if (Array.isArray(parts) && parts.length > 0) {
+                              return [...parts, current.text].join('\n---MSG_SEP---\n')
+                            }
+                          } catch (e) {
+                            console.error('Error parsing context_json', e)
+                          }
+                        }
+                        return current.text
+                      })()}
                       isExpanded={true}
                       highlightLowConfidence={true}
                       preloadedChunks={(current as any).chunks}
