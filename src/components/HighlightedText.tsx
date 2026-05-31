@@ -47,15 +47,15 @@ export function HighlightedText({
     const cleanFullText = fullText.replace(/^\[#[^\]]+\]\s*/, '')
 
     const DELIMITER = "---MSG_SEP---"
-    const cleanText = (txt: string) => {
-      return txt
+    const cleanText = (txt: string, shouldTrim = false) => {
+      const cleaned = txt
         .replace(new RegExp(DELIMITER, 'g'), ' ')
         .replace(/\s+/g, ' ')
-        .trim()
+      return shouldTrim ? cleaned.trim() : cleaned
     }
 
     if (!chunks || chunks.length === 0) {
-      return <span>{cleanText(cleanFullText)}</span>
+      return <span>{cleanText(cleanFullText, true)}</span>
     }
 
     // 2. Ordenar chunks por índice y desdoblar los que contengan el delimitador literal para evitar duplicaciones
