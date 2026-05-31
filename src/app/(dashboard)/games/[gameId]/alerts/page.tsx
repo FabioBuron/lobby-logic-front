@@ -247,7 +247,7 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
   const [type, setType] = useState<'semantic' | 'volume'>('semantic')
   const [name, setName] = useState('')
   const [phrase, setPhrase] = useState('')
-  const [threshold, setThreshold] = useState(0.82)
+  const [threshold, setThreshold] = useState(0.35)
   const [label, setLabel] = useState<VolumeLabel>('Bug')
   const [volThreshold, setVolThreshold] = useState(10)
   const [loading, setLoading] = useState(false)
@@ -411,7 +411,7 @@ function CreateAlertForm({ gameId, numericGameId, onCreated }: {
                 {language === 'en' ? 'Similarity threshold:' : 'Umbral similitud:'} <span style={{ color: 'var(--color-primary)', fontFamily: 'var(--font-mono)' }}>{Math.round(threshold * 100)}%</span>
               </label>
               <input
-                type="range" min={50} max={99} value={Math.round(threshold * 100)}
+                type="range" min={10} max={80} value={Math.round(threshold * 100)}
                 onChange={e => setThreshold(Number(e.target.value) / 100)}
                 style={{ width: '100%', accentColor: 'var(--color-primary)' }}
               />

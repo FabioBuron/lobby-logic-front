@@ -249,6 +249,13 @@ export async function evaluateAlerts(ctx: any, items: any[]) {
 
     const gameItems = items.filter((i: any) => i.game_id === gameId)
 
+    // Fetch mean vector for this game for anisotropy mitigation (mean centering)
+    const meanVectorDoc = await ctx.db
+      .query('embedding_stats')
+      .withIndex('by_game', (q: any) => q.eq('game_id', gameId))
+      .first()
+    const meanVector = meanVectorDoc?.mean_vector ?? null
+
     // 1. Alertas de Volumen (Audit R4: una sola query por juego)
     const NOW = Date.now()
     // Filtrar alertas que NO han disparado en la última hora (cooldown de 1h)
@@ -294,8 +301,8 @@ export async function evaluateAlerts(ctx: any, items: any[]) {
       const bestByMsg = new Map<string, { sim: number; item: any }>()
       for (const item of gameItems) {
         if (!item.embedding) continue
-        const sim = cosineSimilarity(alert.embedding!, item.embedding)
-        if (sim >= (alert.similarity_threshold ?? 0.85)) {
+        const sim = centeredCosineSimilarity(alert.embedding!, item.embedding, meanVector)
+        if (sim >= (alert.similarity_threshold ?? 0.35)) {
           const prev = bestByMsg.get(item.message_id)
           if (!prev || sim > prev.sim) bestByMsg.set(item.message_id, { sim, item })
         }
@@ -330,4 +337,11 @@ function cosineSimilarity(vecA: number[], vecB: number[]): number {
   }
   const denom = Math.sqrt(normA) * Math.sqrt(normB)
   return denom === 0 ? 0 : dotProduct / denom
+}
+
+function centeredCosineSimilarity(vecA: number[], vecB: number[], mean: number[] | null): number {
+  if (!mean) return cosineSimilarity(vecA, vecB)
+  const a = vecA.map((v, i) => v - mean[i])
+  const b = vecB.map((v, i) => v - mean[i])
+  return cosineSimilarity(a, b)
 }

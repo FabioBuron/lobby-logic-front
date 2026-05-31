@@ -25,13 +25,13 @@ export const fetchById = internalQuery({
 export const fetchByVectorIdsWithSource = internalQuery({
   args: { vectorIds: v.array(v.id('chunk_vectors')) },
   handler: async (ctx, { vectorIds }) => {
-    const out: { vectorId: any; chunk: any }[] = []
+    const out: { vectorId: any; chunk: any; embedding: number[] }[] = []
     for (const vid of vectorIds) {
       const vec = await ctx.db.get(vid)
       if (!vec) continue
       const chunk = await ctx.db.get(vec.chunk_id)
       if (!chunk) continue
-      out.push({ vectorId: vid, chunk })
+      out.push({ vectorId: vid, chunk, embedding: vec.embedding })
     }
     return out
   },

@@ -285,4 +285,15 @@ export default defineSchema({
     updated_at:     v.number(),
   }).index('by_game', ['game_id']),
 
+  // ─── EMBEDDING_STATS ──────────────────────────────────────────────────────────
+  // Running mean vector per game for anisotropy mitigation (mean centering).
+  // Updated incrementally after each ingestion batch.
+
+  embedding_stats: defineTable({
+    game_id: v.number(),
+    mean_vector: v.array(v.float64()),  // 768-dim running mean
+    count: v.number(),                   // total vectors used to compute mean
+    updated_at: v.number(),
+  }).index('by_game', ['game_id']),
+
 })

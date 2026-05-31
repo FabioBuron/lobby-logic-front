@@ -22,7 +22,7 @@ export const alertSchema = z.discriminatedUnion('type', [
     type: z.literal('semantic'),
     name: z.string().min(2, 'Nombre demasiado corto'),
     phrase: z.string().min(3, 'La frase debe tener al menos 3 caracteres'),
-    similarity_threshold: z.number().min(0.5).max(0.99).optional(),
+    similarity_threshold: z.number().min(0.05).max(0.99).optional(),
   }),
   z.object({
     type: z.literal('volume'),

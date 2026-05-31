@@ -478,7 +478,7 @@ export default function SearchPage() {
   const gameId  = params.gameId as string
 
   const [query, setQuery]         = useState('')
-  const [minScore, setMinScore]   = useState(0.55)
+  const [minScore, setMinScore]   = useState(0.35)
   const [limit, setLimit]         = useState(20)
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [showMobileFilters, setShowMobileFilters] = useState(false)
@@ -1006,13 +1006,13 @@ function SearchFiltersContent({ minScore, setMinScore, limit, setLimit, showInfo
             {t('min_similarity')}: <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-primary)', fontWeight: 700 }}>{Math.round(minScore * 100)}%</span>
           </label>
           <input
-            type="range" min={35} max={99} value={Math.round(minScore * 100)}
+            type="range" min={10} max={80} value={Math.round(minScore * 100)}
             onChange={e => setMinScore(Number(e.target.value) / 100)}
             style={{ width: '100%', accentColor: 'var(--color-primary)' }}
           />
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
-            <span className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted-soft)' }}>35%</span>
-            <span className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted-soft)' }}>99%</span>
+            <span className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted-soft)' }}>10%</span>
+            <span className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted-soft)' }}>80%</span>
           </div>
         </div>
 

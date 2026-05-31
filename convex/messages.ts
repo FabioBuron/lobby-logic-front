@@ -641,6 +641,25 @@ export const ingestAndCheckAlertsInternal = internalMutation({
       }))
       await ctx.scheduler.runAfter(0, internal.alerts.evaluateAlertsJob, { items: alertItems })
     }
+
+    // Update running mean for anisotropy mitigation
+    const batchEmbeddingsByGame = new Map<number, number[][]>()
+    for (const item of items) {
+      const gameId = item.game_id as number
+      if (!item.chunks) continue
+      for (const chunk of item.chunks as any[]) {
+        if (!chunk.embedding) continue
+        const existing = batchEmbeddingsByGame.get(gameId) ?? []
+        existing.push(chunk.embedding)
+        batchEmbeddingsByGame.set(gameId, existing)
+      }
+    }
+    for (const [gameId, vectors] of batchEmbeddingsByGame) {
+      await ctx.scheduler.runAfter(0, internal.embeddingStats.updateRunningMean, {
+        game_id: gameId,
+        batch_vectors: vectors,
+      })
+    }
     
     return { count }
   },
