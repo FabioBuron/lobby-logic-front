@@ -93,17 +93,31 @@ export async function POST(req: NextRequest) {
     }
 
     // Dividir mega-clusters (pozos de gravedad: cualquier grupo de más de 25 opiniones)
+    // Re-hidratamos los embeddings en los chunks ya que el microservicio /cluster suele quitarlos
+    // de su respuesta para ahorrar ancho de banda, lo que impediría calcular distancias en la recursión.
+    const chunkEmbeddingMap = new Map<string, number[]>()
+    chunks.forEach((ch: any) => {
+      if (ch.id) chunkEmbeddingMap.set(String(ch.id), ch.embedding)
+      if (ch.chunk_text) chunkEmbeddingMap.set(ch.chunk_text, ch.embedding)
+    })
+
     const rawClusters: any[] = []
 
     for (const c of initialClusters) {
       const cSize = c.chunks?.length ?? 0
       if (cSize > 25) {
+        // Re-hidratar embeddings de los chunks
+        const chunksWithEmbeddings = c.chunks.map((ch: any) => ({
+          ...ch,
+          embedding: chunkEmbeddingMap.get(String(ch.id)) ?? chunkEmbeddingMap.get(ch.chunk_text) ?? ch.embedding
+        }))
+
         // Ejecutar re-clustering con una tolerancia más estricta (20% menor)
-        let subClusters = await callClustering(c.chunks, eps * 0.8, minSamples)
+        let subClusters = await callClustering(chunksWithEmbeddings, eps * 0.8, minSamples)
         
         // Si fue demasiado estricto y no agrupó nada, intentamos con un 12% menor como fallback
         if (!subClusters || subClusters.length === 0) {
-          subClusters = await callClustering(c.chunks, eps * 0.88, minSamples)
+          subClusters = await callClustering(chunksWithEmbeddings, eps * 0.88, minSamples)
         }
 
         if (subClusters && subClusters.length > 0) {
