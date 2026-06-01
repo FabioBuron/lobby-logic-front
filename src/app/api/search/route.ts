@@ -181,15 +181,15 @@ export async function POST(req: Request) {
         }
       })
 
-      // C) Calibración lineal Min-Max basada en distribución real del modelo (768-dim)
-      // Datos observados en producción:
-      //   exact match ≈ 0.88, semantic match ≈ 0.60-0.73, noise floor ≈ 0.40
+      // C) Calibración Min-Max basada en distribución real del modelo (768-dim)
+      //    Aplicamos una raíz no lineal (potencia 0.35) para expandir los valores por encima del noise floor.
       const MIN_COSINE = 0.40
       const MAX_COSINE = 0.90
       const rawCosine = chunk.score ?? 0
       
       let calibrated = (rawCosine - MIN_COSINE) / (MAX_COSINE - MIN_COSINE)
       calibrated = Math.min(Math.max(calibrated, 0.0), 1.0)
+      calibrated = Math.pow(calibrated, 0.35) // Expansión no lineal más agresiva
 
       // D) Boost multiplicativo atenuado sobre el score calibrado (libre de stopwords)
       const originalScore = calibrated
@@ -199,9 +199,22 @@ export async function POST(req: Request) {
         multiplier += 0.15
       }
 
-      queryLower.split(/\s+/).forEach(token => {
-        if (token.length > 2 && !STOPWORDS.has(token) && text.includes(token)) {
+      const queryTokens = queryLower.split(/\s+/).filter(t => t.length > 2 && !STOPWORDS.has(t))
+      const textWords = text.split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, ''))
+
+      queryTokens.forEach(token => {
+        // Boost de coincidencia de keyword exacta
+        if (text.includes(token)) {
           multiplier += 0.05
+        }
+        
+        // E) Boost por coincidencia de prefijo (stem-like) para palabras similares multi-idioma (ej: dopamina/dopamine, ruso/Russian)
+        if (token.length >= 3) {
+          const prefix = token.substring(0, 3)
+          const hasPrefixMatch = textWords.some(w => w.length >= 3 && !STOPWORDS.has(w) && w.substring(0, 3) === prefix && w !== token)
+          if (hasPrefixMatch) {
+            multiplier += 0.15 // Boost del 15% para raíces idénticas cruzadas
+          }
         }
       })
 
