@@ -146,19 +146,8 @@ export function HighlightedText({
         }
       })
     } else {
-      // FALLBACK RETROCOMPATIBLE: delimitar usando la última comilla antes del pivot chunk
-      const lastQuoteBeforePivot = pivotPos !== -1 ? cleanFullText.lastIndexOf('"', pivotPos) : -1
-      
-      if (lastQuoteBeforePivot !== -1) {
-        parsedMessages = [
-          cleanFullText.substring(0, lastQuoteBeforePivot + 1).trim(),
-          cleanFullText.substring(lastQuoteBeforePivot + 1).trim()
-        ]
-        splitIndices = [0, lastQuoteBeforePivot + 1]
-      } else {
-        parsedMessages = [cleanFullText]
-        splitIndices = [0]
-      }
+      parsedMessages = [cleanFullText]
+      splitIndices = [0]
     }
 
     const splitIndex = splitIndices[splitIndices.length - 1] ?? 0
