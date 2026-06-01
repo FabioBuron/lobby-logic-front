@@ -71,7 +71,45 @@ export async function POST(req: NextRequest) {
     }
 
     const result = await clusterResp.json()
-    const rawClusters = result.clusters ?? []
+    const initialClusters = result.clusters ?? []
+
+    // Helper para re-agrupar de forma recursiva (DBSCAN jerárquico para mitigar pozos de gravedad)
+    async function callClustering(clusterChunks: any[], currentEps: number, minS: number): Promise<any[]> {
+      try {
+        const subResp = await fetch(`${searchApiUrl!.replace(/\/$/, '')}/cluster`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-API-Key': apiSecret,
+          },
+          body: JSON.stringify({ chunks: clusterChunks, eps: currentEps, min_samples: minS, max_clusters: 10 }),
+        })
+        if (!subResp.ok) return []
+        const subData = await subResp.json()
+        return subData.clusters ?? []
+      } catch {
+        return []
+      }
+    }
+
+    // Dividir mega-clusters (pozos de gravedad: > 25 comentarios y > 25% del total de opiniones)
+    const rawClusters: any[] = []
+    const totalChunksCount = chunks.length
+
+    for (const c of initialClusters) {
+      const cSize = c.chunks?.length ?? 0
+      if (cSize > 25 && cSize > totalChunksCount * 0.25) {
+        // Ejecutar re-clustering con una tolerancia más estricta (30% menor)
+        const subClusters = await callClustering(c.chunks, eps * 0.7, minSamples)
+        if (subClusters && subClusters.length > 0) {
+          rawClusters.push(...subClusters)
+        } else {
+          rawClusters.push(c)
+        }
+      } else {
+        rawClusters.push(c)
+      }
+    }
 
     // 4. Deduplicar mensajes consecutivos que "comparten historial" semántico en Discord/chat
     const messageIds = new Set<string>()
@@ -130,8 +168,23 @@ export async function POST(req: NextRequest) {
 
         // Si tras deduplicar quedan al menos 2 oraciones representativas, mantenemos el insight
         if (finalChunks.length >= 2) {
+          // Seleccionar un comentario representante corto y con alta similitud para el título (evita frases enormes)
+          let bestCentroidText = cluster.centroid_text
+          const validChunks = finalChunks.filter(ch => ch.chunk_text && ch.chunk_text.trim().length > 10)
+          if (validChunks.length > 0) {
+            const maxSimilarity = Math.max(...validChunks.map(ch => ch.similarity ?? 0.8))
+            const candidates = validChunks.filter(ch => (ch.similarity ?? 0.8) >= maxSimilarity * 0.85)
+            
+            // Ordenar por longitud ascendente y escoger la más corta de las candidatas fuertes
+            candidates.sort((a, b) => a.chunk_text.length - b.chunk_text.length)
+            if (candidates[0]) {
+              bestCentroidText = candidates[0].chunk_text
+            }
+          }
+
           clustersFiltered.push({
             ...cluster,
+            centroid_text: bestCentroidText,
             size: finalChunks.length,
             chunks: finalChunks
           })
