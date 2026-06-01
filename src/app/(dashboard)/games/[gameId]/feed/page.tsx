@@ -641,6 +641,19 @@ export default function FeedPage() {
     { initialNumItems: 50 }
   )
 
+  const [isVisualLoading, setIsVisualLoading] = useState(false)
+
+  useEffect(() => {
+    if (status === 'LoadingMore') {
+      setIsVisualLoading(true)
+    } else {
+      const timer = setTimeout(() => {
+        setIsVisualLoading(false)
+      }, 350)
+      return () => clearTimeout(timer)
+    }
+  }, [status])
+
   // ── Carga y destacado del mensaje directo (Deep-Linking) ───────────────────
   const highlightedMsg = useQuery(
     api.messages.getMessage,
@@ -1113,11 +1126,30 @@ export default function FeedPage() {
         </div>
       )}
 
-      {status === 'LoadingMore' && (
-        <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 'var(--space-md)' }}>
-          <span className="text-eyebrow" style={{ color: 'var(--color-muted)', fontSize: 10 }}>
-            Cargando más…
+      {(status === 'LoadingMore' || isVisualLoading) && (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, paddingTop: 'var(--space-md)', paddingBottom: 'var(--space-md)' }}>
+          <svg 
+            width="28" 
+            height="28" 
+            viewBox="0 0 24 24" 
+            fill="none" 
+            style={{ 
+              animation: 'spin 1s linear infinite',
+              color: 'var(--color-primary)' 
+            }}
+          >
+            <circle cx="12" cy="12" r="10" stroke="var(--color-hairline)" strokeWidth="3" style={{ opacity: 0.3 }} />
+            <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+          </svg>
+          <span className="text-eyebrow" style={{ color: 'var(--color-muted-soft)', fontSize: 10.5, letterSpacing: '0.5px' }}>
+            Cargando más mensajes…
           </span>
+          <style>{`
+            @keyframes spin {
+              from { transform: rotate(0deg); }
+              to { transform: rotate(360deg); }
+            }
+          `}</style>
         </div>
       )}
 
