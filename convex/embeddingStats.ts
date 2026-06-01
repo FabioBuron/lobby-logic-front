@@ -1,4 +1,4 @@
-import { internalMutation, internalQuery } from './_generated/server'
+import { mutation, internalMutation, internalQuery } from './_generated/server'
 import { v } from 'convex/values'
 
 /**
@@ -74,5 +74,61 @@ export const getMeanVector = internalQuery({
       .first()
 
     return stats?.mean_vector ?? null
+  },
+})
+
+/**
+ * Backfill the mean vectors for all existing games based on their historical chunk_vectors.
+ * This runs as a public mutation to initialize the database stats.
+ */
+export const backfillMeanVectors = mutation({
+  args: {},
+  handler: async (ctx) => {
+    // Tomar todos los vectores de chunk_vectors de forma segura
+    const allVectors = await ctx.db.query('chunk_vectors').take(10000)
+
+    // Agrupar por game_id
+    const groups = new Map<number, number[][]>()
+    for (const v of allVectors) {
+      if (!groups.has(v.game_id)) {
+        groups.set(v.game_id, [])
+      }
+      groups.get(v.game_id)!.push(v.embedding)
+    }
+
+    // Calcular y guardar la media para cada juego
+    for (const [gameId, vectors] of groups.entries()) {
+      if (vectors.length === 0) continue
+      const dims = vectors[0].length
+      const sum = new Float64Array(dims)
+
+      for (const vec of vectors) {
+        for (let i = 0; i < dims; i++) {
+          sum[i] += vec[i]
+        }
+      }
+
+      const meanVector = Array.from(sum, (s) => s / vectors.length)
+
+      const existing = await ctx.db
+        .query('embedding_stats')
+        .withIndex('by_game', (q: any) => q.eq('game_id', gameId))
+        .first()
+
+      if (existing) {
+        await ctx.db.patch(existing._id, {
+          mean_vector: meanVector,
+          count: vectors.length,
+          updated_at: Date.now(),
+        })
+      } else {
+        await ctx.db.insert('embedding_stats', {
+          game_id: gameId,
+          mean_vector: meanVector,
+          count: vectors.length,
+          updated_at: Date.now(),
+        })
+      }
+    }
   },
 })
