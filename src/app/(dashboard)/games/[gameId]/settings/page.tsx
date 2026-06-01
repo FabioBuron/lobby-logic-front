@@ -446,6 +446,33 @@ export default function SettingsPage() {
     }
   }
 
+  async function handleUnbindServer(guildId: string) {
+    const serverName = discordServers.find(s => s.guild_id === guildId)?.name || 'este servidor'
+    if (!window.confirm(`¿Estás seguro de que quieres desvincular el servidor "${serverName}" de este juego? Se desactivarán y borrarán todos sus canales monitorizados.`)) {
+      return
+    }
+    
+    setSavingChannelId(guildId)
+    try {
+      const res = await fetch(`/api/games/${gameId}/discord/servers/${guildId}`, {
+        method: 'DELETE',
+      })
+
+      if (!res.ok) {
+        setErrors([`No se pudo desvincular el servidor "${serverName}"`])
+        return
+      }
+
+      await syncDiscord()
+      setSaved(true)
+      setTimeout(() => setSaved(false), 3000)
+    } catch {
+      setErrors([`Error de red al desvincular el servidor "${serverName}"`])
+    } finally {
+      setSavingChannelId(null)
+    }
+  }
+
   useEffect(() => {
     if (game?.discord_enabled) {
       syncDiscord()
@@ -952,9 +979,30 @@ async function handleSave() {
                       {/* Canales del Servidor Seleccionado */}
                       {selectedGuildId && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
-                          <p className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                            Configurar canales del servidor
-                          </p>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-xs)' }}>
+                            <p className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', margin: 0 }}>
+                              Configurar canales del servidor
+                            </p>
+                            <button
+                              onClick={() => handleUnbindServer(selectedGuildId)}
+                              className="btn btn-ghost btn-sm"
+                              disabled={savingChannelId === selectedGuildId}
+                              style={{ 
+                                color: 'var(--color-error)', 
+                                padding: '2px 8px',
+                                fontSize: 10.5,
+                                border: '1px solid rgba(198,69,69,0.15)',
+                                backgroundColor: 'rgba(198,69,69,0.02)',
+                                borderRadius: 'var(--rounded-sm)',
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4
+                              }}
+                            >
+                              Desvincular servidor del juego
+                            </button>
+                          </div>
 
                           {loadingChannels ? (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
