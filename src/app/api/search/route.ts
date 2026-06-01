@@ -181,8 +181,16 @@ export async function POST(req: Request) {
         }
       })
 
-      // C) Boost multiplicativo atenuado sobre chunk.score (fidelidad semántica original, libre de stopwords)
-      const originalScore = chunk.score ?? 0
+      // C) Calibración lineal de escala contra anisotropía (Min-Max Scaling)
+      const MIN_COSINE = 0.84
+      const MAX_COSINE = 0.97
+      const rawCosine = chunk.score ?? 0
+      
+      let calibrated = (rawCosine - MIN_COSINE) / (MAX_COSINE - MIN_COSINE)
+      calibrated = Math.min(Math.max(calibrated, 0.0), 1.0)
+
+      // D) Boost multiplicativo atenuado sobre el score calibrado (libre de stopwords)
+      const originalScore = calibrated
       let multiplier = 1.0
 
       if (text.includes(queryLower)) {

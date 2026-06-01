@@ -301,7 +301,7 @@ export async function evaluateAlerts(ctx: any, items: any[]) {
       const bestByMsg = new Map<string, { sim: number; item: any }>()
       for (const item of gameItems) {
         if (!item.embedding) continue
-        const sim = centeredCosineSimilarity(alert.embedding!, item.embedding, meanVector)
+        const sim = cosineSimilarity(alert.embedding!, item.embedding)
         if (sim >= (alert.similarity_threshold ?? 0.35)) {
           const prev = bestByMsg.get(item.message_id)
           if (!prev || sim > prev.sim) bestByMsg.set(item.message_id, { sim, item })

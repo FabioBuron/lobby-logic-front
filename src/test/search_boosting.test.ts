@@ -59,7 +59,7 @@ function runSearchLegacy(query: string, rawChunks: any[], minScore: number) {
     .sort((a: any, b: any) => b.score - a.score)
 }
 
-// Simulación de la lógica de boosting nueva (multiplicativa atenuada y libre de stopwords para chunk.score)
+// Simulación de la lógica de boosting nueva (calibración lineal Min-Max + multiplicativa atenuada libre de stopwords)
 function runSearchOptimized(query: string, rawChunks: any[], minScore: number) {
   const RRF_K = 60
   const scores = new Map<string, number>()
@@ -86,8 +86,16 @@ function runSearchOptimized(query: string, rawChunks: any[], minScore: number) {
       }
     })
 
-    // 2. Nueva lógica de boosting multiplicativo y atenuado para chunk.score libre de stopwords
-    const originalScore = chunk.score ?? 0
+    // 2. Calibración lineal de escala contra anisotropía (Min-Max Scaling)
+    const MIN_COSINE = 0.84
+    const MAX_COSINE = 0.97
+    const rawCosine = chunk.score ?? 0
+    
+    let calibrated = (rawCosine - MIN_COSINE) / (MAX_COSINE - MIN_COSINE)
+    calibrated = Math.min(Math.max(calibrated, 0.0), 1.0)
+
+    // 3. Nueva lógica de boosting multiplicativo y atenuado para el score calibrado (libre de stopwords)
+    const originalScore = calibrated
     let multiplier = 1.0
 
     // Boost por exact match completo de la consulta
@@ -122,18 +130,22 @@ describe('Simulación de Boosting de Búsqueda Semántica', () => {
     {
       chunk_id: 'crash_real',
       chunk_text: 'el juego se me cierra solo y crashea al escritorio sin error al entrar en partida',
-      score: 0.65 // Coseno semántico alto
+      score: 0.93 // Coseno semántico crudo real alto
     },
     {
       chunk_id: 'falso_positivo',
       chunk_text: 'Un increíble juego muy divertido caótico, perfecto en su genero, lo único que no me gusta es el puto Steve, es un juego para un solo jugador, si quiero reiniciar mil veces mi partida...',
-      score: 0.18 // Coseno semántico muy bajo, pero contiene 'juego', 'solo', 'partida'
+      score: 0.85 // Coseno semántico crudo de anisotropía hipercomún, contiene 'juego', 'solo', 'partida'
     }
   ]
 
   const minScore = 0.30
 
   test('Lógica VIEJA (Aditiva): Infla el score del falso positivo y hace que pase incorrectamente el filtro min_score', () => {
+    // En la lógica vieja sin calibrar:
+    // "crash_real" (0.93) + boost aditivo => 1.0
+    // "falso_positivo" (0.85) + "juego" (0.05) + "solo" (0.05) + "partida" (0.05) => 1.0!
+    // Ambos se van a 1.0 de score!
     const results = runSearchLegacy(query, mockChunks, minScore)
 
     const realCrash = results.find(c => c.chunk_id === 'crash_real')
@@ -141,25 +153,21 @@ describe('Simulación de Boosting de Búsqueda Semántica', () => {
 
     expect(realCrash).toBeDefined()
     expect(falsePositive).toBeDefined()
-
-    // El falso positivo se infló por encima del umbral min_score debido a las stopwords aditivas
-    // "juego" (0.05) + "solo" (0.05) + "partida" (0.05) => +0.15 boost
-    // 0.18 + 0.15 = 0.33, lo cual supera el minScore de 0.30
-    expect(falsePositive!.score).toBeGreaterThanOrEqual(0.32)
+    expect(falsePositive!.score).toBeGreaterThanOrEqual(0.99) // Se fue al techo
     expect(results.length).toBe(2)
   })
 
-  test('Lógica NUEVA (Multiplicativa & Sin Stopwords): Filtra el falso positivo manteniéndolo bajo y preserva el acierto real', () => {
+  test('Lógica NUEVA (Multiplicativa & Sin Stopwords & Calibrada): Filtra el falso positivo manteniéndolo bajo y preserva el acierto real', () => {
     const results = runSearchOptimized(query, mockChunks, minScore)
 
     const realCrash = results.find(c => c.chunk_id === 'crash_real')
     const falsePositive = results.find(c => c.chunk_id === 'falso_positivo')
 
-    // El acierto real debe pasar perfectamente
+    // El acierto real debe pasar perfectamente (calibrado: (0.93 - 0.84) / 0.13 = 0.69 + boost multiplicativo)
     expect(realCrash).toBeDefined()
-    expect(realCrash!.score).toBeGreaterThan(0.60)
+    expect(realCrash!.score).toBeGreaterThan(0.65)
 
-    // El falso positivo debe haber quedado filtrado (su score no debió subir porque todos los tokens coincidentes eran stopwords)
+    // El falso positivo debe haber quedado filtrado (calibrado: (0.85 - 0.84) / 0.13 = 0.07. Al no tener tokens no-stopwords, se queda en 0.07, muy por debajo de 0.30)
     expect(falsePositive).toBeUndefined()
     expect(results.length).toBe(1)
     expect(results[0].chunk_id).toBe('crash_real')
