@@ -185,6 +185,7 @@ export async function POST(req: Request) {
     const finalChunks = sortedIds
       .map(id => ({ ...chunkMap.get(id), score: Math.min(chunkMap.get(id).score ?? 0, 1.0) }))
       .filter(c => c.score >= min_score)
+      .sort((a: any, b: any) => b.score - a.score)
 
     const messageIds = new Set(finalChunks.map((c: any) => c.message?._id).filter(Boolean))
     const messages = Array.from(messageIds).map(mid =>
