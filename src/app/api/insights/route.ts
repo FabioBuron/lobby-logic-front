@@ -92,15 +92,20 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Dividir mega-clusters (pozos de gravedad: > 25 comentarios y > 25% del total de opiniones)
+    // Dividir mega-clusters (pozos de gravedad: cualquier grupo de más de 25 opiniones)
     const rawClusters: any[] = []
-    const totalChunksCount = chunks.length
 
     for (const c of initialClusters) {
       const cSize = c.chunks?.length ?? 0
-      if (cSize > 25 && cSize > totalChunksCount * 0.25) {
-        // Ejecutar re-clustering con una tolerancia más estricta (30% menor)
-        const subClusters = await callClustering(c.chunks, eps * 0.7, minSamples)
+      if (cSize > 25) {
+        // Ejecutar re-clustering con una tolerancia más estricta (20% menor)
+        let subClusters = await callClustering(c.chunks, eps * 0.8, minSamples)
+        
+        // Si fue demasiado estricto y no agrupó nada, intentamos con un 12% menor como fallback
+        if (!subClusters || subClusters.length === 0) {
+          subClusters = await callClustering(c.chunks, eps * 0.88, minSamples)
+        }
+
         if (subClusters && subClusters.length > 0) {
           rawClusters.push(...subClusters)
         } else {
