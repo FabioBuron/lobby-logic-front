@@ -123,7 +123,7 @@ export async function POST(req: Request) {
         fetch(`${process.env.SEARCH_API_URL}/embed`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-API-Key': apiSecret },
-          body: JSON.stringify({ query: v, game_id: game.numeric_id }),
+          body: JSON.stringify({ query: v.replace(/\\/g, ''), game_id: game.numeric_id }),
         }).then(r => r.ok ? r.json() : Promise.reject(r.statusText))
       )
     )

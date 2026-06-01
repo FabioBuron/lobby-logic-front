@@ -42,7 +42,7 @@ export async function POST(
       const vectorRes = await fetch(`${process.env.SEARCH_API_URL}/embed`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-API-Key': searchApiSecret },
-        body: JSON.stringify({ query: data.phrase, game_id: game.numeric_id }),
+        body: JSON.stringify({ query: data.phrase.replace(/\\/g, ''), game_id: game.numeric_id }),
       })
       if (!vectorRes.ok) throw new Error('Error al generar embedding para la alerta')
       const embedData = await vectorRes.json()

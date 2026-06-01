@@ -46,7 +46,7 @@ export const semanticSearch = action({
     // 3. Recalcular scores usando similitud coseno centrada y ordenar
     const scoredChunks = enrichedChunks
       .map((c: any) => {
-        const sim = cosineSimilarity(query_vector, c.embedding)
+        const sim = centeredCosineSimilarity(query_vector, c.embedding, meanVector)
         return {
           ...c,
           sim,
