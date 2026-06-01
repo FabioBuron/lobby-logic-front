@@ -181,9 +181,11 @@ export async function POST(req: Request) {
         }
       })
 
-      // C) Calibración lineal de escala contra anisotropía (Min-Max Scaling)
-      const MIN_COSINE = 0.84
-      const MAX_COSINE = 0.97
+      // C) Calibración lineal Min-Max basada en distribución real del modelo (768-dim)
+      // Datos observados en producción:
+      //   exact match ≈ 0.88, semantic match ≈ 0.60-0.73, noise floor ≈ 0.40
+      const MIN_COSINE = 0.40
+      const MAX_COSINE = 0.90
       const rawCosine = chunk.score ?? 0
       
       let calibrated = (rawCosine - MIN_COSINE) / (MAX_COSINE - MIN_COSINE)

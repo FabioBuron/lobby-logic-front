@@ -24,8 +24,8 @@ export const semanticSearch = action({
     const ownerIds = new Set([identity.tokenIdentifier, identity.subject])
     if (!game || !ownerIds.has(game.owner_id)) throw new Error('Sin permisos')
 
-    // 1. Búsqueda vectorial sobre chunk_vectors (no chunks)
-    // Traemos más candidatos para poder reordenar y filtrar usando similitud centrada (mean centering)
+    // 1. Vector search on chunk_vectors
+    // Fetch extra candidates for re-ranking after hydration
     const results = await ctx.vectorSearch('chunk_vectors', 'by_embedding', {
       vector: query_vector,
       filter: (q) => q.eq('game_id', game_id),
@@ -34,24 +34,22 @@ export const semanticSearch = action({
 
     if (results.length === 0) return { chunks: [], messages: [] }
 
-    // Fetch mean vector for this game for anisotropy mitigation (mean centering)
-    const meanVector = await ctx.runQuery(internal.embeddingStats.getMeanVector, { game_id })
-
-    // 2. Hidratar y recuperar los embeddings originales de los vectores
+    // 2. Hydrate — retrieve original embeddings and chunk data
     const vectorIds = results.map((r) => r._id)
     const enrichedChunks = await ctx.runQuery(internal.chunks.fetchByVectorIdsWithSource, {
       vectorIds,
     })
 
-    // 3. Recalcular scores usando similitud coseno centrada y ordenar
+    // 3. Use Convex ANN scores directly — they are raw cosine similarity,
+    //    consistent with the ANN retrieval order.
+    //    Build a lookup so we can attach the ANN score to each enriched chunk.
+    const annScoreMap = new Map(results.map((r) => [r._id as string, r._score]))
+
     const scoredChunks = enrichedChunks
-      .map((c: any) => {
-        const sim = centeredCosineSimilarity(query_vector, c.embedding, meanVector)
-        return {
-          ...c,
-          sim,
-        }
-      })
+      .map((c: any) => ({
+        ...c,
+        sim: annScoreMap.get(c.vectorId as string) ?? cosineSimilarity(query_vector, c.embedding),
+      }))
       .filter((c: any) => c.sim >= safeMinScore)
       .sort((a: any, b: any) => b.sim - a.sim)
       .slice(0, safeLimit)
@@ -77,7 +75,7 @@ export const semanticSearch = action({
   },
 })
 
-// ─── Utilidades Matemáticas ───────────────────────────────────────────────────
+// ─── Math Utilities ───────────────────────────────────────────────────────────
 
 function cosineSimilarity(vecA: number[], vecB: number[]): number {
   let dotProduct = 0
@@ -90,11 +88,4 @@ function cosineSimilarity(vecA: number[], vecB: number[]): number {
   }
   const denom = Math.sqrt(normA) * Math.sqrt(normB)
   return denom === 0 ? 0 : dotProduct / denom
-}
-
-function centeredCosineSimilarity(vecA: number[], vecB: number[], mean: number[] | null): number {
-  if (!mean) return cosineSimilarity(vecA, vecB)
-  const a = vecA.map((v, i) => v - mean[i])
-  const b = vecB.map((v, i) => v - mean[i])
-  return cosineSimilarity(a, b)
 }
