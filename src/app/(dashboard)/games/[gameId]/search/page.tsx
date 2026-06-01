@@ -179,7 +179,7 @@ function ResultCard({ chunk, index, gameId, onNavigate }: {
   onNavigate: (messageId: string) => void
 }) {
   const { language } = useTranslation()
-  const isLowSimilarity = chunk.score < 0.65
+  const isLowSimilarity = chunk.score < 0.45
   const msg = chunk.message
   const sourceColor = SOURCE_COLORS[msg?.source_type ?? ''] ?? 'var(--color-muted)'
 
