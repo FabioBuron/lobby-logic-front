@@ -11,6 +11,14 @@ const searchSchema = z.object({
   min_score: z.number().min(0).max(1).default(0.5),
 })
 
+const STOPWORDS = new Set([
+  'el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas',
+  'y', 'o', 'pero', 'si', 'juego', 'partida', 'partidas',
+  'solo', 'del', 'al', 'con', 'para', 'este', 'esta',
+  'estos', 'estas', 'que', 'en', 'es', 'son', 'por',
+  'como', 'muy', 'mas', 'menos', 'a', 'de'
+])
+
 export async function POST(req: Request) {
   const { userId, getToken } = await auth()
   if (!userId) return new Response('Unauthorized', { status: 401 })
@@ -161,19 +169,33 @@ export async function POST(req: Request) {
     for (const [id, chunk] of chunkMap) {
       const text = normalize(chunk.chunk_text ?? '')
       
-      // A) Keyword boost (exact match de la query entera)
+      // A) Keyword boost de RRF para ordenamiento (exact match de la query entera)
       if (text.includes(queryLower)) {
         scores.set(id, (scores.get(id) ?? 0) + 0.3)
-        chunk.score = (chunk.score ?? 0) + 0.15
       }
 
-      // B) Keyword boost por token individual
+      // B) Keyword boost de RRF por token individual
       queryLower.split(/\s+/).forEach(token => {
         if (token.length > 2 && text.includes(token)) {
           scores.set(id, (scores.get(id) ?? 0) + 0.1)
-          chunk.score = (chunk.score ?? 0) + 0.05
         }
       })
+
+      // C) Boost multiplicativo atenuado sobre chunk.score (fidelidad semántica original, libre de stopwords)
+      const originalScore = chunk.score ?? 0
+      let multiplier = 1.0
+
+      if (text.includes(queryLower)) {
+        multiplier += 0.15
+      }
+
+      queryLower.split(/\s+/).forEach(token => {
+        if (token.length > 2 && !STOPWORDS.has(token) && text.includes(token)) {
+          multiplier += 0.05
+        }
+      })
+
+      chunk.score = Math.min(originalScore * multiplier, 1.0)
     }
 
     // Ordenar y reconstruir respuesta aplicando el filtro min_score final sobre el score boosteado
