@@ -101,13 +101,22 @@ export const getEmbeddingsForGame = httpAction(async (ctx, request) => {
   const url = new URL(request.url)
   const game_id = parseInt(url.searchParams.get('game_id') ?? '')
   const label = url.searchParams.get('label') ?? undefined  // filtro opcional
+  
+  let limit = parseInt(url.searchParams.get('limit') ?? '800')
+  if (isNaN(limit) || limit <= 0) {
+    limit = 800
+  }
+  // Acotar el límite máximo a 1000 para garantizar que el JSON de embeddings nunca exceda los 8MB
+  if (limit > 1000) {
+    limit = 1000
+  }
 
   if (isNaN(game_id)) return new Response('game_id inválido', { status: 400 })
 
   const chunks = await ctx.runQuery(internal.clustering.getChunkEmbeddings, {
     game_id,
     label_filter: label,
-    limit: 2000,
+    limit,
   })
 
   return Response.json({ chunks })

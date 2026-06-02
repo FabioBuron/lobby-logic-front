@@ -15,10 +15,15 @@ export const getChunkEmbeddingsHandler = async (
     ? allVectors.filter((v: any) => v.labels.includes(label_filter))
     : allVectors
 
-  // Resolver chunk_text desde chunks (campo necesario para el endpoint HTTP)
+  const slice = filtered.slice(0, limit)
+
+  // Resolver chunk_text desde chunks (campo necesario para el endpoint HTTP) en paralelo
+  const chunks = await Promise.all(slice.map((vec: any) => ctx.db.get(vec.chunk_id)))
+
   const result = []
-  for (const vec of filtered.slice(0, limit)) {
-    const chunk = await ctx.db.get(vec.chunk_id)
+  for (let i = 0; i < slice.length; i++) {
+    const vec = slice[i]
+    const chunk = chunks[i]
     if (!chunk) continue
     result.push({
       id: chunk._id,
