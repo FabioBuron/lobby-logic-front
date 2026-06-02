@@ -16,7 +16,8 @@ export async function POST(req: NextRequest) {
       eps = 0.18, 
       minSamples = 3,
       targetMaxSize = 30,
-      pruneJunk = false 
+      pruneJunk = false,
+      limit = 800
     } = body
 
     if (!gameId) return Response.json({ error: 'gameId requerido' }, { status: 400 })
@@ -41,7 +42,10 @@ export async function POST(req: NextRequest) {
       return Response.json({ error: 'Clave API Ingesta no configurada' }, { status: 500 })
     }
 
-    const params = new URLSearchParams({ game_id: String(game.numeric_id) })
+    const params = new URLSearchParams({ 
+      game_id: String(game.numeric_id),
+      limit: String(limit)
+    })
     if (labelFilter) params.set('label', labelFilter)
 
     const embResp = await fetch(`${convexSiteUrl.replace(/\/$/, '')}/embeddings?${params}`, {
