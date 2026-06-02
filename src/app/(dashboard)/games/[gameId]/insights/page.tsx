@@ -23,6 +23,7 @@ export default function InsightsPage({ params: paramsPromise }: { params: Promis
   const [labelFilter, setLabelFilter] = useState('')
   const [similarity, setSimilarity] = useState(55) // 55% por defecto para el espacio calibrado
   const [minSamples, setMinSamples] = useState(3)
+  const [targetMaxSize, setTargetMaxSize] = useState(30)
   const [error, setError] = useState<string | null>(null)
 
   const run = useCallback(async () => {
@@ -42,6 +43,7 @@ export default function InsightsPage({ params: paramsPromise }: { params: Promis
           labelFilter: labelFilter || undefined,
           eps: mappedEps,
           minSamples,
+          targetMaxSize,
         }),
       })
       
@@ -173,6 +175,32 @@ export default function InsightsPage({ params: paramsPromise }: { params: Promis
               step={1}
               value={minSamples}
               onChange={e => setMinSamples(+e.target.value)}
+              style={{
+                width: '100%',
+                accentColor: 'var(--color-primary)',
+                height: 6,
+                borderRadius: 3,
+                outline: 'none',
+                cursor: 'pointer',
+              }}
+            />
+          </div>
+
+          {/* Tamaño objetivo de grupo (targetMaxSize) */}
+          <div style={{ flex: '2 1 200px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 500, color: 'var(--color-ink)' }}>
+              <span>{t('target_group_size')}</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--color-primary)' }}>
+                {targetMaxSize} {language === 'en' ? t('comments') : t('opinions')}
+              </span>
+            </div>
+            <input
+              type="range"
+              min={10}
+              max={60}
+              step={5}
+              value={targetMaxSize}
+              onChange={e => setTargetMaxSize(+e.target.value)}
               style={{
                 width: '100%',
                 accentColor: 'var(--color-primary)',
@@ -392,6 +420,21 @@ function ClusterCard({ cluster, rank, language }: { cluster: any; rank: number; 
             }}>
               #{rank}
             </span>
+            {cluster.parent_id && (
+              <span style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 10,
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                color: 'var(--color-muted)',
+                backgroundColor: 'var(--color-surface-soft)',
+                padding: '2px 6px',
+                borderRadius: 'var(--rounded-sm)',
+                border: '1px dashed var(--color-hairline)',
+              }}>
+                {t('subtopic')}
+              </span>
+            )}
             <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--color-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
               <MessageSquare size={13} style={{ color: 'var(--color-muted-soft)' }} />
               <strong>{cluster.size}</strong> {t('similar_comments')}
