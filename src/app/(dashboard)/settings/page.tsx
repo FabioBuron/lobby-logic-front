@@ -85,8 +85,8 @@ export default function GlobalSettingsPage() {
       // Cerrar sesión en el cliente para limpiar cookies e invalidar estado
       await signOut()
 
-      // Redirigir al inicio después de eliminar la cuenta
-      window.location.href = '/'
+      // Redirigir al login después de eliminar la cuenta
+      window.location.href = '/login'
     } catch (err: any) {
       console.error('Error al eliminar la cuenta:', err)
       setDeleteError(err.message || t('delete_account_error'))
