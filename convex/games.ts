@@ -322,3 +322,34 @@ export const cleanupGameData = internalMutation({
     }
   },
 })
+
+/**
+ * Elimina todos los juegos del usuario autenticado (borrado de cuenta).
+ */
+export const deleteAllUserGames = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const userIds = await requireAuth(ctx)
+    const gamesToClean = []
+    for (const id of userIds.all) {
+      const games = await ctx.db
+        .query('games')
+        .withIndex('by_owner', (q) => q.eq('owner_id', id))
+        .collect()
+      gamesToClean.push(...games)
+    }
+
+    // Evitar duplicados por si tokenIdentifier y subject coinciden o se cruzan
+    const uniqueGames = Array.from(new Map(gamesToClean.map(g => [g._id, g])).values())
+
+    for (const game of uniqueGames) {
+      // Disparar limpieza recursiva asíncrona de mensajes y chunks
+      await ctx.scheduler.runAfter(0, internal.games.cleanupGameData, { 
+        game_numeric_id: game.numeric_id 
+      })
+      await ctx.db.delete(game._id)
+    }
+    return { success: true, count: uniqueGames.length }
+  },
+})
+
