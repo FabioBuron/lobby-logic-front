@@ -18,6 +18,7 @@ interface Props {
    */
   preloadedChunks?: Array<{
     _id: string
+    message_id?: string
     chunk_index: number
     chunk_text: string
     labels: string[]
@@ -98,33 +99,6 @@ export function HighlightedText({
         .map(c => c._id)
     )
 
-    // Calcular las posiciones absolutas de cada chunk en cleanFullText
-    let currentSearchPos = 0
-    const chunksWithPositions = sortedChunks.map(chunk => {
-      const startPos = cleanFullText.indexOf(chunk.chunk_text, currentSearchPos)
-      if (startPos !== -1) {
-        currentSearchPos = startPos + chunk.chunk_text.length
-      }
-      return {
-        ...chunk,
-        startPos: startPos !== -1 ? startPos : 0
-      }
-    })
-
-    // Encontrar el pivot chunk (el primer chunk con etiquetas de activeLabelNames) para fallbacks
-    const activeLabelNames = ['Bug', 'Balance', 'Criticism', 'Suggestion', 'Appreciation', 'Performance']
-    let pivotChunkIndex = sortedChunks.length - 1
-    for (let i = 0; i < sortedChunks.length; i++) {
-      const hasActiveLabel = sortedChunks[i].labels.some(l => activeLabelNames.includes(l))
-      if (hasActiveLabel) {
-        pivotChunkIndex = i
-        break
-      }
-    }
-
-    const pivotChunk = chunksWithPositions[pivotChunkIndex]
-    const pivotPos = pivotChunk.startPos
-
     // ─── PARSEO DE MENSAJES Y CONTEXTOS CON EL NUEVO DELIMITADOR INMUNE ───
     let parsedMessages: string[] = []
     let splitIndices: number[] = [] // Posiciones exactas de inicio de cada mensaje
@@ -152,7 +126,32 @@ export function HighlightedText({
     }
 
     const splitIndex = splitIndices[splitIndices.length - 1] ?? 0
-    const historyChunks = chunksWithPositions.filter(c => c.startPos < splitIndex)
+
+    // Dos punteros de búsqueda independientes para evitar colisiones y robos de highlight (Juez B Warning)
+    let currentSearchPosHistory = 0
+    let currentSearchPosCurrent = splitIndex
+
+    const chunksWithPositions = (sortedChunks as any[]).map(chunk => {
+      const isHistoryChunk = chunk.message_id !== undefined && chunk.message_id !== messageId
+      const searchStart = isHistoryChunk ? currentSearchPosHistory : currentSearchPosCurrent
+      
+      const startPos = cleanFullText.indexOf(chunk.chunk_text, searchStart)
+      
+      if (startPos !== -1) {
+        if (isHistoryChunk) {
+          currentSearchPosHistory = startPos + chunk.chunk_text.length
+        } else {
+          currentSearchPosCurrent = startPos + chunk.chunk_text.length
+        }
+      }
+      
+      return {
+        ...chunk,
+        // Si no se encuentra, asignar -1 como centinela para que caiga en la rama del fallback de renderizado (Juez A Warning)
+        startPos: startPos !== -1 ? startPos : -1
+      }
+    })
+
     const currentChunks = chunksWithPositions.filter(c => c.startPos >= splitIndex)
 
     const historyText = cleanFullText.substring(0, splitIndex).trim()
@@ -193,12 +192,12 @@ export function HighlightedText({
             <span
               key={chunk._id}
               style={{
-                backgroundColor: 'rgba(212, 160, 23, 0.25)',
-                color: '#b8880f',
+                backgroundColor: 'var(--color-warning-bg)',
+                color: 'var(--color-warning-text)',
                 padding: '1px 3px',
                 margin: '0 1px',
                 borderRadius: 'var(--rounded-sm)',
-                borderBottom: '2px solid #d4a017',
+                borderBottom: '2px solid var(--color-warning)',
                 fontWeight: 600,
                 lineHeight: 1.65,
                 boxDecorationBreak: 'clone',

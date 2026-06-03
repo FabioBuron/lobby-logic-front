@@ -103,7 +103,7 @@ function KpiCard({
       </p>
       <div className="text-display-sm" style={{
         color: highlight
-          ? 'var(--color-warning)'
+          ? 'var(--color-warning-text)'
           : dark
             ? 'var(--color-on-dark)'
             : 'var(--color-ink)',

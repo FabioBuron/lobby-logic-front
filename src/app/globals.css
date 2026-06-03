@@ -14,6 +14,8 @@
   /* ── Estados semánticos (Base) ── */
   --color-success:           #5db872;
   --color-warning:           #d4a017;
+  --color-warning-text:      #735202;
+  --color-warning-bg:        rgba(212, 160, 23, 0.25);
   --color-error:             #c64545;
   --color-info:              #5db8a6;
 
@@ -110,6 +112,9 @@
   --color-primary:           #d98d71; /* Naranja Terracota sofisticado */
   --color-primary-active:    #cc785c;
   --color-primary-disabled:  #27272a;
+
+  --color-warning-text:      #f5c75d;
+  --color-warning-bg:        rgba(245, 199, 93, 0.18);
 
   /* Variables semánticas para Zonas de Peligro (Danger Zones) en modo oscuro - más fuertes pero elegantes */
   --color-danger-bg-soft:     rgba(198, 69, 69, 0.08); /* 8% de opacidad, claramente visible en dark */
@@ -490,7 +495,7 @@ body {
 
 /* Etiquetas de clasificación */
 .badge-bug         { background: rgba(198,69,69,0.1);   color: #c64545; border-color: rgba(198,69,69,0.2); }
-.badge-balance     { background: rgba(212,160,23,0.1);  color: #b8880f; border-color: rgba(212,160,23,0.2); }
+.badge-balance     { background: var(--color-warning-bg);  color: var(--color-warning-text); border-color: rgba(212,160,23,0.2); }
 .badge-criticism   { background: rgba(110,102,94,0.1);  color: #6c6a64; border-color: rgba(110,102,94,0.2); }
 .badge-suggestion  { background: rgba(93,184,166,0.1);  color: #3a9a88; border-color: rgba(93,184,166,0.2); }
 .badge-appreciation{ background: rgba(93,184,114,0.1);  color: #3d9957; border-color: rgba(93,184,114,0.2); }
@@ -498,7 +503,6 @@ body {
 .badge-generic     { background: rgba(100,116,139,0.1);  color: #64748B; border-color: rgba(100,116,139,0.2); }
 .badge-junk        { background: rgba(122,122,122,0.12);  color: #7a7a7a; border-color: rgba(122, 122, 122, 0.24); }
 
-.badge-discord
 /* Fuentes */
 .badge-source {
   font-family: var(--font-mono);
@@ -516,7 +520,7 @@ body {
 
 /* Estados semánticos */
 .badge-success  { background: rgba(93,184,114,0.1);  color: #3d9957; border: 1px solid rgba(93,184,114,0.25); }
-.badge-warning  { background: rgba(212,160,23,0.12); color: #b8880f; border: 1px solid rgba(212,160,23,0.25); }
+.badge-warning  { background: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid rgba(212,160,23,0.25); }
 .badge-error    { background: rgba(198,69,69,0.1);   color: #c64545; border: 1px solid rgba(198,69,69,0.25); }
 .badge-info     { background: rgba(93,184,166,0.1);  color: #3a9a88; border: 1px solid rgba(93,184,166,0.25); }
 
@@ -755,8 +759,8 @@ body {
 }
 
 .tab-badge {
-  background-color: var(--color-warning);
-  color: var(--color-ink);
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning-text);
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 700;
@@ -1019,10 +1023,10 @@ body {
   position: absolute;
   top: -6px;
   right: -6px;
-  background-color: var(--color-warning);
-  color: var(--color-ink);
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning-text);
   font-family: var(--font-mono);
-  fontSize: 10px;
+  font-size: 10px;
   font-weight: 700;
   padding: 1px 5px;
   border-radius: var(--rounded-full);

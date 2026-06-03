@@ -435,7 +435,7 @@ function MessageCard({ msg, gameId, activeLabels, autoExpand = false, lastViewed
                 style={{
                   fontSize: 10, padding: '3px 8px',
                   backgroundColor: 'rgba(212,160,23,0.1)',
-                  color: 'var(--color-warning)',
+                  color: 'var(--color-warning-text)',
                   border: '1px solid rgba(212,160,23,0.3)',
                 }}
               >
@@ -743,7 +743,7 @@ export default function FeedPage() {
             border: '1px solid', borderRadius: 'var(--rounded-sm)',
             borderColor: onlyLowConf ? 'var(--color-warning)' : 'var(--color-hairline)',
             backgroundColor: onlyLowConf ? 'rgba(212,160,23,0.1)' : 'transparent',
-            color: onlyLowConf ? 'var(--color-warning)' : 'var(--color-muted)',
+            color: onlyLowConf ? 'var(--color-warning-text)' : 'var(--color-muted)',
             cursor: 'pointer', transition: 'all var(--transition-fast)',
           }}
         >

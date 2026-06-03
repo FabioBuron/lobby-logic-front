@@ -154,7 +154,7 @@ function ScoreBadge({ score }: { score: number }) {
         color: isHigh
           ? 'var(--color-success)'
           : isMedium
-            ? 'var(--color-warning)'
+            ? 'var(--color-warning-text)'
             : 'var(--color-muted)',
         lineHeight: 1,
       }}>
@@ -202,8 +202,8 @@ function ResultCard({ chunk, index, gameId, onNavigate }: {
           padding: '5px var(--space-md)',
           display: 'flex', alignItems: 'center', gap: 6,
         }}>
-          <span style={{ color: 'var(--color-warning)' }}><IconWarning size={11} /></span>
-          <span className="text-eyebrow" style={{ color: 'var(--color-warning)', fontSize: 9 }}>
+          <span style={{ color: 'var(--color-warning-text)' }}><IconWarning size={11} /></span>
+          <span className="text-eyebrow" style={{ color: 'var(--color-warning-text)', fontSize: 9 }}>
             {language === 'en' ? 'Low similarity — approximate result' : 'Similitud baja — resultado aproximado'}
           </span>
         </div>

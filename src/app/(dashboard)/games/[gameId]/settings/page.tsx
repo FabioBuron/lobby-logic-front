@@ -163,10 +163,16 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 type HealthStatus = 'checking' | 'ok' | 'warn' | 'down'
 
 function HealthDot({ status }: { status: HealthStatus }) {
-  const colors: Record<HealthStatus, string> = {
+  const dotColors: Record<HealthStatus, string> = {
     checking: 'var(--color-muted-soft)',
     ok:       'var(--color-success)',
     warn:     'var(--color-warning)',
+    down:     'var(--color-error)',
+  }
+  const textColors: Record<HealthStatus, string> = {
+    checking: 'var(--color-muted-soft)',
+    ok:       'var(--color-success)',
+    warn:     'var(--color-warning-text)',
     down:     'var(--color-error)',
   }
   const labels: Record<HealthStatus, string> = {
@@ -179,11 +185,11 @@ function HealthDot({ status }: { status: HealthStatus }) {
     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
       <span style={{
         width: 7, height: 7, borderRadius: '50%',
-        backgroundColor: colors[status],
+        backgroundColor: dotColors[status],
         animation: status === 'ok' ? 'pulse 2s ease infinite' : 'none',
         flexShrink: 0,
       }} />
-      <span className="text-eyebrow" style={{ fontSize: 10, color: colors[status] }}>{labels[status]}</span>
+      <span className="text-eyebrow" style={{ fontSize: 10, color: textColors[status] }}>{labels[status]}</span>
     </div>
   )
 }
@@ -732,7 +738,7 @@ async function handleSave() {
                   style={{ 
                     flexShrink: 0, 
                     borderColor: optimisticGame?.active ? 'var(--color-warning)' : 'var(--color-success)', 
-                    color: optimisticGame?.active ? 'var(--color-warning)' : 'var(--color-success)' 
+                    color: optimisticGame?.active ? 'var(--color-warning-text)' : 'var(--color-success)' 
                   }}
                 >
                   {optimisticGame?.active ? t('pause_game') : t('reactivate_game')}
@@ -1120,11 +1126,11 @@ async function handleSave() {
                                     gap: 8,
                                     marginBottom: 4
                                   }}>
-                                    <div style={{ color: 'var(--color-warning)', marginTop: 1 }}>
+                                    <div style={{ color: 'var(--color-warning-text)', marginTop: 1 }}>
                                       <IconWarning size={13} />
                                     </div>
                                     <div style={{ flex: 1 }}>
-                                      <p className="text-label-sm" style={{ color: '#b8880f', fontWeight: 700, fontSize: 12 }}>Canales no accesibles en Discord ⚠️</p>
+                                      <p className="text-label-sm" style={{ color: 'var(--color-warning-text)', fontWeight: 700, fontSize: 12 }}>Canales no accesibles en Discord ⚠️</p>
                                       <p className="text-body-sm" style={{ color: 'var(--color-muted)', fontSize: 11, lineHeight: 1.4, marginTop: 1 }}>
                                         Estos canales están activos en tu configuración pero el bot ya no los encuentra en Discord (fueron borrados o perdió permisos). Desvincúlalos para limpiar la base de datos.
                                       </p>

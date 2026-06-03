@@ -374,7 +374,7 @@ export default function GlobalSettingsPage() {
                   backgroundColor: 'rgba(212, 160, 23, 0.05)',
                   border: '1px solid rgba(212, 160, 23, 0.2)',
                   borderRadius: 'var(--rounded-md)',
-                  color: 'var(--color-warning)',
+                  color: 'var(--color-warning-text)',
                   fontSize: '14px',
                 }}>
                   <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: '2px' }} />

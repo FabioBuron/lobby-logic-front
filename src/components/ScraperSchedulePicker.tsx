@@ -196,7 +196,7 @@ export function ScraperSchedulePicker({ value = 0, onChange, disabled, running }
       ) : (
         <p className="text-eyebrow" style={{ color: 'var(--color-muted-soft)', fontSize: 11, marginTop: 4 }}>
           Próxima ejecución en{' '}
-          <span style={{ color: 'var(--color-warning)', fontWeight: 600 }}>
+          <span style={{ color: 'var(--color-warning-text)', fontWeight: 600 }}>
             {hoursUntil > 0
               ? `${hoursUntil}h ${minsRem}min`
               : `${minsRem}min`

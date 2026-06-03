@@ -91,7 +91,7 @@ function MetricCell({
         <div className="skeleton" style={{ height: 22, width: 48 }} />
       ) : (
         <p className="text-title-md" style={{
-          color: highlight ? 'var(--color-warning)' : 'var(--color-ink)',
+          color: highlight ? 'var(--color-warning-text)' : 'var(--color-ink)',
           fontFamily: 'var(--font-mono)',
           fontWeight: 600,
         }}>

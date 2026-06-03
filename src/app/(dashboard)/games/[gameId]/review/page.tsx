@@ -67,6 +67,8 @@ function IconThumbDown({ size = 12 }: { size?: number }) {
 function ConfRing({ value, size = 44 }: { value: number; size?: number }) {
   const pct = Math.round(value * 100)
   const color = pct >= 70 ? 'var(--color-success)' : pct >= 50 ? 'var(--color-warning)' : 'var(--color-error)'
+  const colorText = pct >= 70 ? 'var(--color-success)' : pct >= 50 ? 'var(--color-warning-text)' : 'var(--color-error)'
+  const colorBg = pct >= 70 ? 'rgba(93, 184, 114, 0.1)' : pct >= 50 ? 'var(--color-warning-bg)' : 'rgba(198, 69, 69, 0.1)'
   return (
     <div style={{
       width: size, height: size,
@@ -74,9 +76,9 @@ function ConfRing({ value, size = 44 }: { value: number; size?: number }) {
       border: `2px solid ${color}`,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       flexShrink: 0,
-      backgroundColor: `${color}10`,
+      backgroundColor: colorBg,
     }}>
-      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, color }}>
+      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, color: colorText }}>
         {pct}%
       </span>
     </div>
@@ -107,7 +109,7 @@ function ChunkDetail({ messageId, preloadedChunks }: { messageId: string; preloa
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
       {chunks.map((chunk, i) => {
         const needsReview = chunk.low_confidence === true
-        const scores = Object.values(chunk.confidence_scores).filter((v): v is number => v !== undefined)
+        const scores = Object.values(chunk.confidence_scores || {}).filter((v): v is number => v !== undefined)
         const maxConf = scores.length > 0 ? Math.max(...scores) : 0
 
         return (
@@ -121,9 +123,9 @@ function ChunkDetail({ messageId, preloadedChunks }: { messageId: string; preloa
             <div style={{ flex: 1, minWidth: 0 }}>
               {needsReview && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4 }}>
-                  <span style={{ color: 'var(--color-warning)' }}><IconWarning /></span>
-                  <span className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-warning)' }}>
-                    {t('low_confidence_review')}
+                  <span style={{ color: 'var(--color-warning-text)' }}><IconWarning /></span>
+                  <span className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-warning-text)' }}>
+                    {t('low_confidence_review')}{chunk.low_confidence_reason ? ` (${chunk.low_confidence_reason})` : ''}
                   </span>
                 </div>
               )}
@@ -136,7 +138,7 @@ function ChunkDetail({ messageId, preloadedChunks }: { messageId: string; preloa
                     {translateLabel(l)}
                   </span>
                 ))}
-                {Object.entries(chunk.confidence_scores)
+                {Object.entries(chunk.confidence_scores || {})
                   .filter(([, score]) => typeof score === 'number')
                   .sort(([, a], [, b]) => (b as number) - (a as number))
                   .slice(0, 3)
@@ -431,9 +433,9 @@ export default function ReviewPage() {
                       }}>
                         {msg.source_type}
                       </span>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 3, color: 'var(--color-warning)' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 3, color: 'var(--color-warning-text)' }}>
                         <IconWarning size={9} />
-                        <span className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-warning)' }}>
+                        <span className="text-eyebrow" style={{ fontSize: 9, color: 'var(--color-warning-text)' }}>
                           baja conf.
                         </span>
                       </span>

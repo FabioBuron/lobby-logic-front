@@ -59,4 +59,57 @@ describe('HighlightedText Component', () => {
     // El color de fondo para Bug según el componente es rgba(198, 69, 69, 0.24)
     expect(highlighted).toHaveStyle('background-color: rgba(198, 69, 69, 0.24)')
   })
+
+  it('highlights chunks with low confidence when highlightLowConfidence is true', () => {
+    vi.mocked(useQuery).mockReturnValue([
+      {
+        _id: 'chunk2',
+        chunk_text: 'mensaje de prueba con baja confianza',
+        labels: [],
+        confidence_scores: {},
+        low_confidence: true,
+      },
+    ])
+
+    render(
+      <HighlightedText
+        messageId="msg1"
+        fullText="Este es un mensaje de prueba con baja confianza"
+        isExpanded={true}
+        highlightLowConfidence={true}
+      />
+    )
+
+    const highlighted = screen.getByText('mensaje de prueba con baja confianza')
+    expect(highlighted).toBeInTheDocument()
+    expect(highlighted.style.backgroundColor).toBe('var(--color-warning-bg)')
+    expect(highlighted.style.color).toBe('var(--color-warning-text)')
+    expect(highlighted.style.borderBottom).toBe('2px solid var(--color-warning)')
+  })
+
+  it('does not highlight chunks with low confidence when highlightLowConfidence is false', () => {
+    vi.mocked(useQuery).mockReturnValue([
+      {
+        _id: 'chunk3',
+        chunk_text: 'mensaje de prueba con baja confianza sin highlight',
+        labels: [],
+        confidence_scores: {},
+        low_confidence: true,
+      },
+    ])
+
+    render(
+      <HighlightedText
+        messageId="msg1"
+        fullText="Este es un mensaje de prueba con baja confianza sin highlight"
+        isExpanded={true}
+        highlightLowConfidence={false}
+      />
+    )
+
+    const highlighted = screen.getByText('mensaje de prueba con baja confianza sin highlight')
+    expect(highlighted).toBeInTheDocument()
+    expect(highlighted).not.toHaveStyle('background-color: var(--color-warning-bg)')
+    expect(highlighted).not.toHaveStyle('border-bottom: 2px solid var(--color-warning)')
+  })
 })
