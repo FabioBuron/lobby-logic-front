@@ -17,7 +17,6 @@ vi.mock('@/lib/i18n/LocalizationContext', () => ({
 // Mock de los labels
 vi.mock('@/lib/labels', () => ({
   translateLabel: (l: string) => l,
-  isLowConfidence: () => false,
   labelBgColor: (l: string) => l === 'Bug' ? 'rgba(198, 69, 69, 0.24)' : 'transparent',
   labelTextColor: (l: string) => l === 'Bug' ? '#c64545' : 'inherit',
 }))

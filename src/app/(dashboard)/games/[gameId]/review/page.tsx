@@ -10,7 +10,7 @@ import { formatDistanceToNow } from 'date-fns'
 import { es, enUS } from 'date-fns/locale'
 import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
-import { translateLabel, isLowConfidence, ALL_LABELS, ANALYTIC_LABELS, type Label, labelColor, labelTextColor, labelBgColor } from '@/lib/labels'
+import { translateLabel, ALL_LABELS, ANALYTIC_LABELS, type Label, labelColor, labelTextColor, labelBgColor } from '@/lib/labels'
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
 const SOURCE_COLORS: Record<string, string> = {
@@ -106,7 +106,7 @@ function ChunkDetail({ messageId, preloadedChunks }: { messageId: string; preloa
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
       {chunks.map((chunk, i) => {
-        const needsReview = isLowConfidence(chunk.confidence_scores)
+        const needsReview = chunk.low_confidence === true
         const scores = Object.values(chunk.confidence_scores).filter((v): v is number => v !== undefined)
         const maxConf = scores.length > 0 ? Math.max(...scores) : 0
 

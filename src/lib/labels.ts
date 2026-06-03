@@ -130,9 +130,3 @@ export function translateLabel(label: string, lang: 'es' | 'en' = 'es'): string 
   return LABEL_MAP_ES[label] || label
 }
 
-export function isLowConfidence(confidenceScores: Record<string, number | undefined>): boolean {
-  const scores = Object.values(confidenceScores).filter((s): s is number => s !== undefined)
-  if (scores.length === 0) return true
-  const maxConf = Math.max(...scores)
-  return maxConf < 0.6
-}

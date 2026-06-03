@@ -3,7 +3,7 @@
 import { useQuery } from 'convex/react'
 import { api } from '@/convex/_generated/api'
 import { useMemo } from 'react'
-import { translateLabel, isLowConfidence, labelBgColor, labelTextColor } from '@/lib/labels'
+import { translateLabel, labelBgColor, labelTextColor } from '@/lib/labels'
 import { useTranslation } from '@/lib/i18n/LocalizationContext'
 
 interface Props {
@@ -22,6 +22,7 @@ interface Props {
     chunk_text: string
     labels: string[]
     confidence_scores: any
+    low_confidence?: boolean
   }>
 }
 
@@ -183,7 +184,7 @@ export function HighlightedText({
         }
 
         const isMatch = matchingChunkIds.has(chunk._id)
-        const isLowConf = isLowConfidence(chunk.confidence_scores)
+        const isLowConf = chunk.low_confidence === true
         const shouldHighlightLowConf = highlightLowConfidence && isLowConf
         const shouldHighlightLabel = hasFilter ? isMatch : chunk.labels.length > 0
 

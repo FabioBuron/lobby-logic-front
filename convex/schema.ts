@@ -166,9 +166,14 @@ export default defineSchema({
     game_id: v.number(),
     // denormalizado desde messages.game_id
     // necesario para filtrar en vectorIndex (Convex solo filtra por campos propios)
+
+    // Pipeline-computed confidence flag (single source of truth from VPS label_core)
+    low_confidence: v.optional(v.boolean()),
+    low_confidence_reason: v.optional(v.string()),
   })
     .index('by_message', ['message_id'])
-    .index('by_game_label', ['game_id', 'labels']),
+    .index('by_game_label', ['game_id', 'labels'])
+    .index('by_chunk_low_confidence', ['low_confidence', 'game_id']),
 
   // Nueva tabla dedicada solo a búsqueda vectorial.
   // Tiene su propio vectorIndex con los mismos filtros.

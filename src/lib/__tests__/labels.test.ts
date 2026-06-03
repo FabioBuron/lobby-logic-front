@@ -11,7 +11,6 @@ import {
   labelBgColor,
   labelTextColor,
   translateLabel,
-  isLowConfidence,
 } from '../labels'
 
 // ─── Arrays canónicos ─────────────────────────────────────────────────────────
@@ -207,26 +206,7 @@ describe('translateLabel()', () => {
   })
 })
 
-// ─── isLowConfidence ─────────────────────────────────────────────────────────
 
-describe('isLowConfidence()', () => {
-  it('returns true when max score < 0.6', () => {
-    expect(isLowConfidence({ Bug: 0.55, Junk: 0.3 })).toBe(true)
-  })
-
-  it('returns false when max score >= 0.6', () => {
-    expect(isLowConfidence({ Bug: 0.8, Junk: 0.1 })).toBe(false)
-  })
-
-  it('returns true when scores object is empty', () => {
-    expect(isLowConfidence({})).toBe(true)
-  })
-
-  it('ignores undefined values', () => {
-    expect(isLowConfidence({ Bug: undefined, Junk: 0.7 })).toBe(false)
-    expect(isLowConfidence({ Bug: undefined })).toBe(true)
-  })
-})
 
 // ─── Integración: flujo completo del ingest ───────────────────────────────────
 
