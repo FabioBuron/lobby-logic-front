@@ -144,3 +144,55 @@ export const backfillMessagesLowConfidence = internalMutation({
   },
 })
 
+export const backfillChunkVectorsLabels = internalMutation({
+  args: { cursor: v.optional(v.string()) },
+  returns: v.object({
+    patched: v.number(),
+    skipped: v.number(),
+    nextCursor: v.optional(v.string()),
+    done: v.boolean(),
+  }),
+  handler: async (ctx, { cursor }) => {
+    const PAGE = 100
+    const page = await ctx.db
+      .query('chunks')
+      .paginate({ cursor: cursor ?? null, numItems: PAGE })
+
+    let patched = 0
+    let skipped = 0
+
+    for (const chunk of page.page) {
+      const vector = await ctx.db
+        .query('chunk_vectors')
+        .withIndex('by_chunk', (q) => q.eq('chunk_id', chunk._id))
+        .unique()
+
+      if (!vector) {
+        skipped++
+        continue
+      }
+
+      const chunkLabelsSorted = [...chunk.labels].sort().join(',')
+      const vectorLabelsSorted = [...vector.labels].sort().join(',')
+
+      if (chunkLabelsSorted === vectorLabelsSorted) {
+        skipped++
+        continue
+      }
+
+      await ctx.db.patch(vector._id, {
+        labels: chunk.labels,
+      })
+      patched++
+    }
+
+    return {
+      patched,
+      skipped,
+      nextCursor: page.isDone ? undefined : page.continueCursor,
+      done: page.isDone,
+    }
+  },
+})
+
+
