@@ -57,6 +57,8 @@ const ingestItem = v.object({
     cache_hit: v.boolean(),
     embedding: v.array(v.float64()),
     embedding_method: v.union(v.literal("late"), v.literal("classic")),
+    low_confidence: v.optional(v.boolean()),
+    low_confidence_reason: v.optional(v.string()),
   })),
 })
 
