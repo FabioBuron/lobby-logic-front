@@ -23,7 +23,7 @@ export async function GET(
 
     // list[ChannelResponse] (array plano)
     console.log(`[Discord API] Fetching channels for game numeric_id: ${game.numeric_id}`)
-    const res = await fetch(`${process.env.DISCORD_API_URL}/channels?game_id=${game.numeric_id}&t=${Date.now()}`, {
+    const res = await fetch(`${process.env.DISCORD_API_URL}/channels?game_id=${game.numeric_id}&user_id=${userId}&t=${Date.now()}`, {
       headers: { 'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)! },
       cache: 'no-store'
     })
@@ -82,6 +82,7 @@ export async function GET(
       body: JSON.stringify({
         channel_id,
         game_id: game.numeric_id,
+        user_id: userId,
         use_name_as_context
       }),
     })

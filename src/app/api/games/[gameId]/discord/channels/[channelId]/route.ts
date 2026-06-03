@@ -24,7 +24,7 @@ export async function PATCH(
 
     console.log(`[Discord API] PATCH channel ${channelId} for game ${game.numeric_id}`)
 
-    const res = await fetch(`${process.env.DISCORD_API_URL}/channels/${channelId}?game_id=${game.numeric_id}`, {
+    const res = await fetch(`${process.env.DISCORD_API_URL}/channels/${channelId}?game_id=${game.numeric_id}&user_id=${userId}`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -58,7 +58,7 @@ export async function DELETE(
 
     console.log(`[Discord API] Removing channel ${channelId} from game ${game.numeric_id}`)
 
-    const res = await fetch(`${process.env.DISCORD_API_URL}/channels/${channelId}?game_id=${game.numeric_id}`, {
+    const res = await fetch(`${process.env.DISCORD_API_URL}/channels/${channelId}?game_id=${game.numeric_id}&user_id=${userId}`, {
       method: 'DELETE',
       headers: {
         'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)!

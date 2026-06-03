@@ -22,7 +22,7 @@ export async function GET(
     if (!game) return Response.json({ error: 'Not found' }, { status: 404 })
 
     // Obtener servidores disponibles del bot filtrados por este juego
-    const botRes = await fetch(`${process.env.DISCORD_API_URL}/servers?game_id=${game.numeric_id}`, {
+    const botRes = await fetch(`${process.env.DISCORD_API_URL}/servers?game_id=${game.numeric_id}&user_id=${userId}`, {
       headers: { 'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)! },
       cache: 'no-store'
     })

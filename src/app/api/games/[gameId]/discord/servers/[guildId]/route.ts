@@ -23,7 +23,7 @@ export async function DELETE(
 
     console.log(`[Discord API] Removing server ${guildId} from game ${game.numeric_id}`)
 
-    const res = await fetch(`${process.env.DISCORD_API_URL}/servers/${guildId}?game_id=${game.numeric_id}`, {
+    const res = await fetch(`${process.env.DISCORD_API_URL}/servers/${guildId}?game_id=${game.numeric_id}&user_id=${userId}`, {
       method: 'DELETE',
       headers: {
         'X-API-Key': (process.env.SCRAPER_API_SECRET ?? process.env.API_SECRET)!
