@@ -5,6 +5,7 @@ const isPublicRoute = createRouteMatcher([
   '/login(.*)',
   '/register(.*)',
   '/sso-callback(.*)',
+  '/api/auth/(.*)',
 ])
 
 export default clerkMiddleware(async (auth, req) => {
@@ -26,7 +27,7 @@ export default clerkMiddleware(async (auth, req) => {
       const url = new URL('/login', req.url)
       return NextResponse.redirect(url)
     }
-    await auth.protect()  
+  
   }
 })
 
