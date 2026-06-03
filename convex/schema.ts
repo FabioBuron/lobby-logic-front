@@ -170,6 +170,9 @@ export default defineSchema({
     // Pipeline-computed confidence flag (single source of truth from VPS label_core)
     low_confidence: v.optional(v.boolean()),
     low_confidence_reason: v.optional(v.string()),
+
+    // Legacy embedding field for backward compatibility during migration Despliegue C
+    embedding: v.optional(v.array(v.float64())),
   })
     .index('by_message', ['message_id'])
     .index('by_game_label', ['game_id', 'labels'])

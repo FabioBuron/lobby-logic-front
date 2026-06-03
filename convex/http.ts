@@ -26,34 +26,67 @@ function normalizeConfidenceScores(scores: Record<string, number>) {
   const out: Record<string, number> = {}
   for (const [k, v] of Object.entries(scores)) {
     const canonical = SCORE_KEYS[k]
-    if (canonical) out[canonical] = v
+    if (canonical && v !== null && v !== undefined) out[canonical] = v
   }
   return out
 }
 
 function normalizeItems(items: any[]): any[] {
-  return items.map(item => ({
-    ...item,
-    chunks: Array.isArray(item.chunks)
-      ? item.chunks.map((chunk: any) => {
-          // Solo reconstruir los campos que normalizamos; embedding y el resto son referencias
-          const normalized: any = {
-            chunk_text:       chunk.chunk_text,
-            chunk_index:      chunk.chunk_index,
-            cache_hit:        chunk.cache_hit,
-            embedding_method: chunk.embedding_method,
-            embedding:        chunk.embedding,
-            labels: Array.isArray(chunk.labels)
-              ? chunk.labels.map((l: string) => SCORE_KEYS[l] ?? l)
-              : chunk.labels,
-            confidence_scores: chunk.confidence_scores
-              ? normalizeConfidenceScores(chunk.confidence_scores)
-              : chunk.confidence_scores,
-          }
-          return normalized
-        })
-      : item.chunks,
-  }))
+  return items.map(item => {
+    if (!item || typeof item !== 'object') return item
+    const msg = item.message
+    const normalizedMessage: any = msg ? {
+      text: msg.text,
+      context_json: msg.context_json ?? undefined,
+      language: msg.language ?? undefined,
+      fetched_at: msg.fetched_at,
+      low_confidence: msg.low_confidence ?? false,
+      pipeline_phase: msg.pipeline_phase,
+      channel_id: msg.channel_id ?? undefined,
+      channel_name: msg.channel_name ?? undefined,
+      guild_id: msg.guild_id ?? undefined,
+      is_reply: msg.is_reply ?? undefined,
+      reply_to_id: msg.reply_to_id ?? undefined,
+      has_attachments: msg.has_attachments ?? undefined,
+      app_id: msg.app_id ?? undefined,
+      recommended: msg.recommended ?? undefined,
+      hours_played: msg.hours_played ?? undefined,
+      score: msg.score ?? undefined,
+      url: msg.url ?? undefined,
+      early_access: msg.early_access ?? undefined,
+      parent_id: msg.parent_id ?? undefined,
+      reddit_type: msg.reddit_type ?? undefined,
+    } : undefined
+
+    return {
+      source_type: item.source_type,
+      source_id: item.source_id,
+      game_id: item.game_id,
+      timestamp: item.timestamp,
+      message: normalizedMessage,
+      chunks: Array.isArray(item.chunks)
+        ? item.chunks.map((chunk: any) => {
+            if (!chunk || typeof chunk !== 'object') return chunk
+            const normalized: any = {
+              chunk_text:       chunk.chunk_text,
+              chunk_index:      chunk.chunk_index,
+              cache_hit:        chunk.cache_hit,
+              embedding_method: chunk.embedding_method,
+              embedding:        chunk.embedding,
+              labels: Array.isArray(chunk.labels)
+                ? chunk.labels.map((l: string) => SCORE_KEYS[l] ?? l)
+                : chunk.labels,
+              confidence_scores: chunk.confidence_scores
+                ? normalizeConfidenceScores(chunk.confidence_scores)
+                : {},
+              low_confidence:   chunk.low_confidence ?? undefined,
+              low_confidence_reason: chunk.low_confidence_reason ?? undefined,
+            }
+            return normalized
+          })
+        : item.chunks,
+    }
+  })
 }
 
 const http = httpRouter()

@@ -189,7 +189,7 @@ function projectMessage(msg: any) {
 }
 async function hydrateChunks(ctx: any, messageIds: any[]) {
   const result: Record<string, any[]> = {}
-  for (const mid of messageIds) {
+  const promises = messageIds.map(async (mid) => {
     const chunks = await ctx.db
       .query('chunks')
       .withIndex('by_message', (q: any) => q.eq('message_id', mid))
@@ -198,12 +198,16 @@ async function hydrateChunks(ctx: any, messageIds: any[]) {
       .sort((a: any, b: any) => (a.chunk_index ?? 0) - (b.chunk_index ?? 0))
       .map((c: any) => ({
         _id: c._id,
+        message_id: c.message_id,
         chunk_index: c.chunk_index,
         chunk_text: c.chunk_text,
         labels: c.labels,
         confidence_scores: c.confidence_scores,
+        low_confidence: c.low_confidence,
+        low_confidence_reason: c.low_confidence_reason,
       }))
-  }
+  })
+  await Promise.all(promises)
   return result
 }
 
@@ -368,7 +372,7 @@ export const listLowConfidence = query({
   returns: v.object({ items: v.array(v.any()), capped: v.boolean() }),
   handler: async (ctx, { game_id }) => {
     await requireGameAccess(ctx, game_id)
-    const CAP = 1000
+    const CAP = 100
     const results = await ctx.db
       .query('messages')
       .withIndex('by_low_confidence', (q) =>
@@ -377,7 +381,7 @@ export const listLowConfidence = query({
       .order('desc')
       .take(CAP + 1)
 
-    const raw = results.filter((m) => !m.discarded).map(projectMessage)
+    const raw = results.map(projectMessage)
     const paged = raw.slice(0, CAP)
 
     // Pre-hidratar chunks igual que listMessages
@@ -478,6 +482,23 @@ const HUMAN_LABEL_NORMALIZE: Record<string, string> = {
   Genérico: 'Generic', Generic: 'Generic',
 }
 
+async function clearChunksLowConfidence(ctx: any, messageId: any) {
+  const chunks = await ctx.db
+    .query('chunks')
+    .withIndex('by_message', (q: any) => q.eq('message_id', messageId))
+    .collect()
+  const promises = chunks
+    .filter((c: any) => c.low_confidence)
+    .map((c: any) => {
+      const { _id, _creationTime, low_confidence, low_confidence_reason, ...rest } = c
+      return ctx.db.replace(c._id, {
+        ...rest,
+        low_confidence: false,
+      })
+    })
+  await Promise.all(promises)
+}
+
 export const labelMessage = mutation({
   args: {
     messageId: v.id('messages'),
@@ -500,6 +521,7 @@ export const labelMessage = mutation({
       reviewed_at: Date.now(),
       low_confidence: false,
     })
+    await clearChunksLowConfidence(ctx, messageId)
 
     const newDoc = await ctx.db.get(messageId)
     if (newDoc) await onMessageUpdated(ctx, oldDoc, newDoc)
@@ -517,6 +539,7 @@ export const discardMessage = mutation({
       low_confidence: false,
       discarded: true,
     })
+    await clearChunksLowConfidence(ctx, messageId)
 
     // discarded=true → el mensaje sale de todos los aggregates activos
     await onMessageRemoved(ctx, oldDoc)
@@ -538,6 +561,7 @@ export const markAsJunk = mutation({
       low_confidence: false,
       discarded: true,
     })
+    await clearChunksLowConfidence(ctx, messageId)
 
     await onMessageRemoved(ctx, oldDoc)
   },
@@ -567,7 +591,9 @@ async function insertBatchLogic(ctx: any, items: any[]) {
 
     if (existing) continue
 
-    const lowConfidence = item.message.low_confidence
+    const lowConfidence =
+      item.message.low_confidence ||
+      item.chunks.some((c: any) => c.low_confidence === true)
 
     const messageId = await ctx.db.insert('messages', {
       ...item.message,
@@ -644,17 +670,14 @@ export const ingestAndCheckAlertsInternal = internalMutation({
       await ctx.scheduler.runAfter(0, internal.alerts.evaluateAlertsJob, { items: alertItems })
     }
 
-    // Update running mean for anisotropy mitigation
+    // Update running mean for anisotropy mitigation (Juez A Warning - only process newly inserted chunks)
     const batchEmbeddingsByGame = new Map<number, number[][]>()
-    for (const item of items) {
-      const gameId = item.game_id as number
-      if (!item.chunks) continue
-      for (const chunk of item.chunks as any[]) {
-        if (!chunk.embedding) continue
-        const existing = batchEmbeddingsByGame.get(gameId) ?? []
-        existing.push(chunk.embedding)
-        batchEmbeddingsByGame.set(gameId, existing)
-      }
+    for (const chunk of newChunks) {
+      const gameId = chunk.game_id as number
+      if (!chunk.embedding) continue
+      const existing = batchEmbeddingsByGame.get(gameId) ?? []
+      existing.push(chunk.embedding)
+      batchEmbeddingsByGame.set(gameId, existing)
     }
     for (const [gameId, vectors] of batchEmbeddingsByGame) {
       await ctx.scheduler.runAfter(0, internal.embeddingStats.updateRunningMean, {
