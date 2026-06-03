@@ -6,10 +6,13 @@ export const dynamic = 'force-dynamic'
 
 export default async function DashboardPage() {
   try {
-    const userId = 'user_2m1973Qo32P5W762S0x5L0H8T8u' // Mock Clerk user ID
+    const { userId } = await auth()
+    if (!userId) {
+      redirect('/login')
+    }
     return <AuthenticatedDashboard />
   } catch (error) {
     console.error('Error al validar la sesión del usuario:', error)
-    return <AuthenticatedDashboard />
+    redirect('/login')
   }
 }

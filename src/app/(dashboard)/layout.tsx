@@ -9,7 +9,11 @@ export default async function DashboardLayout({
   children: React.ReactNode
   modal: React.ReactNode
 }) {
-  const userId = 'user_2m1973Qo32P5W762S0x5L0H8T8u' // Mock Clerk user ID
+  const { userId } = await auth()
+
+  if (!userId) {
+    redirect('/login')
+  }
 
   return (
     <DashboardClient>
