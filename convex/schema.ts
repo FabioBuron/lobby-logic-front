@@ -29,6 +29,7 @@ export default defineSchema({
     // sin prefijo r/ — ej: ["DotA2", "DotA2Trade"]
 
     discord_enabled: v.boolean(),
+    discord_guild_id: v.optional(v.string()),
     // Los canales Discord se gestionan en monitored_channels del scraper,
     // no aquí. Este flag activa/desactiva el procesamiento de sus mensajes.
 
@@ -48,7 +49,8 @@ export default defineSchema({
     .index('by_slug', ['slug'])
     .index('by_active', ['active'])
     .index('by_numeric_id', ['numeric_id'])  // lookup desde pipeline y scrapers
-    .index('by_owner', ['owner_id']),   // listar juegos de un usuario
+    .index('by_owner', ['owner_id'])   // listar juegos de un usuario
+    .index('by_discord_guild_id', ['discord_guild_id']),   // listar juegos de un usuario
 
 
   // ─────────────────────────────────────────────────────────────────────────

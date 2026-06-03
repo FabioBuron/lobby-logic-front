@@ -153,6 +153,7 @@ export const createGame = mutation({
     reddit_enabled: v.boolean(),
     reddit_subreddits: v.optional(v.array(v.string())),
     discord_enabled: v.boolean(),
+    discord_guild_id: v.optional(v.string()),
     scraper_start_hour: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
@@ -199,6 +200,7 @@ export const updateGame = mutation({
     reddit_enabled: v.optional(v.boolean()),
     reddit_subreddits: v.optional(v.array(v.string())),
     discord_enabled: v.optional(v.boolean()),
+    discord_guild_id: v.optional(v.string()),
     scraper_start_hour: v.optional(v.number()),
     scraper_running: v.optional(v.boolean()),
   },
@@ -351,5 +353,19 @@ export const deleteAllUserGames = mutation({
     }
     return { success: true, count: uniqueGames.length }
   },
+})
+
+/**
+ * Retorna todos los discord_guild_id asignados a algún juego en el sistema.
+ * Es una query pública para que la API de Next.js pueda obtenerlos y filtrar servidores de otros usuarios.
+ */
+export const getAllAssignedGuildIds = query({
+  args: {},
+  handler: async (ctx) => {
+    const games = await ctx.db.query('games').collect()
+    return games
+      .map(g => g.discord_guild_id)
+      .filter((id): id is string => !!id)
+  }
 })
 
