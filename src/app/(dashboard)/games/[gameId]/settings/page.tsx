@@ -17,6 +17,7 @@ type DiscordChannel = {
   channel_name:        string
   active:              boolean
   use_name_as_context: boolean
+  guild_id?:           string
 }
 
 type DiscordServer = {
@@ -252,6 +253,20 @@ export default function SettingsPage() {
     })
   }, [discordChannels, serverChannels, selectedGuildId, loadingChannels])
 
+  // Servidores que tienen al menos un canal monitorizado
+  const linkedServers = useMemo(() => {
+    return discordServers.filter(s =>
+      discordChannels.some(ch => ch.guild_id === s.guild_id)
+    )
+  }, [discordServers, discordChannels])
+
+  // Servidores en los que está el bot pero no están vinculados (sin canales activos)
+  const availableServers = useMemo(() => {
+    return discordServers.filter(s =>
+      !discordChannels.some(ch => ch.guild_id === s.guild_id)
+    )
+  }, [discordServers, discordChannels])
+
   // Hidratar form cuando carga el juego
   useEffect(() => {
     if (!game || initialized) return
@@ -362,10 +377,26 @@ export default function SettingsPage() {
       }
 
       // 3. Resolver cuál guild cargar
-      const targetGuildId = forcedGuildId || selectedGuildId || (freshServers.length > 0 ? freshServers[0].guild_id : null)
+      const freshLinkedServers = freshServers.filter((s: any) =>
+        freshChannels.some((ch: any) => ch.guild_id === s.guild_id)
+      )
+
+      let targetGuildId: string | null = forcedGuildId || null
+      if (!targetGuildId) {
+        if (selectedGuildId && freshServers.some((s: any) => s.guild_id === selectedGuildId)) {
+          targetGuildId = selectedGuildId
+        } else if (freshLinkedServers.length > 0) {
+          targetGuildId = freshLinkedServers[0].guild_id
+        } else {
+          targetGuildId = null
+        }
+      }
+
+      setSelectedGuildId(targetGuildId)
       if (targetGuildId) {
-        setSelectedGuildId(targetGuildId)
         await loadChannelsForServer(targetGuildId, freshChannels)
+      } else {
+        setServerChannels([])
       }
     } catch {
       setErrors(['Error de red al sincronizar con Discord.'])
@@ -942,45 +973,112 @@ async function handleSave() {
                   ) : (
                     /* Selector de Servidores y Canales */
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-                      {/* Pestañas de Servidores */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        <p className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                          Servidores de Discord
-                        </p>
-                        <div style={{ 
-                          display: 'flex', 
-                          gap: 4, 
-                          borderBottom: '1px solid var(--color-hairline-soft)',
-                          overflowX: 'auto',
-                          whiteSpace: 'nowrap',
-                          paddingBottom: 2
+                      {linkedServers.length === 0 ? (
+                        /* Caso: El bot está en servidores pero ninguno está vinculado al juego */
+                        <div style={{
+                          padding: 'var(--space-lg) var(--space-md)',
+                          backgroundColor: 'var(--color-canvas)',
+                          border: '1px dashed var(--color-hairline-soft)',
+                          borderRadius: 'var(--rounded-md)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 'var(--space-sm)',
+                          textAlign: 'center'
                         }}>
-                          {discordServers.map(server => {
-                            const isSelected = selectedGuildId === server.guild_id
-                            return (
-                              <button
-                                key={server.guild_id}
-                                className="btn btn-sm"
-                                onClick={() => loadChannelsForServer(server.guild_id)}
-                                style={{
-                                  padding: '6px 12px',
-                                  fontSize: 12.5,
-                                  fontWeight: isSelected ? 700 : 500,
-                                  backgroundColor: 'transparent',
-                                  border: 'none',
-                                  borderBottom: isSelected ? '2.5px solid var(--color-primary)' : '2.5px solid transparent',
-                                  color: isSelected ? 'var(--color-primary)' : 'var(--color-muted)',
-                                  borderRadius: 0,
-                                  cursor: 'pointer',
-                                  transition: 'all var(--transition-fast)'
-                                }}
-                              >
-                                {server.name}
-                              </button>
-                            )
-                          })}
+                          <p className="text-label-sm" style={{ color: 'var(--color-muted)', fontWeight: 600 }}>
+                            No hay servidores vinculados a este juego
+                          </p>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '100%', maxWidth: 300 }}>
+                            <p className="text-body-sm" style={{ color: 'var(--color-muted)', fontSize: 11.5, marginBottom: 4 }}>
+                              Selecciona uno de los servidores donde el bot ya está presente para empezar a monitorizar canales:
+                            </p>
+                            <select
+                              value={selectedGuildId || ''}
+                              onChange={(e) => {
+                                const val = e.target.value
+                                if (val) {
+                                  setSelectedGuildId(val)
+                                  loadChannelsForServer(val)
+                                }
+                              }}
+                              className="input"
+                              style={{ width: '100%', padding: '6px 10px', fontSize: 13 }}
+                            >
+                              <option value="">-- Seleccionar servidor --</option>
+                              {availableServers.map(s => (
+                                <option key={s.guild_id} value={s.guild_id}>{s.name}</option>
+                              ))}
+                            </select>
+                          </div>
                         </div>
-                      </div>
+                      ) : (
+                        /* Pestañas de Servidores Vinculados */
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                            <p className="text-eyebrow" style={{ fontSize: 10, color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', margin: 0 }}>
+                              Servidores Vinculados
+                            </p>
+                            {availableServers.length > 0 && (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <span className="text-body-sm" style={{ color: 'var(--color-muted)', fontSize: 11 }}>Vincular otro:</span>
+                                <select
+                                  value={linkedServers.some(s => s.guild_id === selectedGuildId) ? '' : (selectedGuildId || '')}
+                                  onChange={(e) => {
+                                    const val = e.target.value
+                                    if (val) {
+                                      setSelectedGuildId(val)
+                                      loadChannelsForServer(val)
+                                    }
+                                  }}
+                                  className="input"
+                                  style={{ padding: '2px 8px', fontSize: 11.5, width: 'auto', minWidth: 140, height: 26 }}
+                                >
+                                  <option value="">Seleccionar...</option>
+                                  {availableServers.map(s => (
+                                    <option key={s.guild_id} value={s.guild_id}>{s.name}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
+                          </div>
+                          
+                          <div style={{ 
+                            display: 'flex', 
+                            gap: 4, 
+                            borderBottom: '1px solid var(--color-hairline-soft)',
+                            overflowX: 'auto',
+                            whiteSpace: 'nowrap',
+                            paddingBottom: 2
+                          }}>
+                            {Array.from(new Set([...linkedServers, ...discordServers.filter(s => s.guild_id === selectedGuildId)])).map(server => {
+                              const isSelected = selectedGuildId === server.guild_id
+                              const isLinked = linkedServers.some(s => s.guild_id === server.guild_id)
+                              return (
+                                <button
+                                  key={server.guild_id}
+                                  className="btn btn-sm"
+                                  onClick={() => loadChannelsForServer(server.guild_id)}
+                                  style={{
+                                    padding: '6px 12px',
+                                    fontSize: 12.5,
+                                    fontWeight: isSelected ? 700 : 500,
+                                    backgroundColor: 'transparent',
+                                    border: 'none',
+                                    borderBottom: isSelected ? '2.5px solid var(--color-primary)' : '2.5px solid transparent',
+                                    color: isSelected ? 'var(--color-primary)' : 'var(--color-muted)',
+                                    borderRadius: 0,
+                                    cursor: 'pointer',
+                                    transition: 'all var(--transition-fast)'
+                                  }}
+                                >
+                                  {server.name} {!isLinked && <span style={{ fontSize: 9.5, opacity: 0.7, fontWeight: 'normal' }}>(no vinculado)</span>}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      )}
 
                       {/* Canales del Servidor Seleccionado */}
                       {selectedGuildId && (
