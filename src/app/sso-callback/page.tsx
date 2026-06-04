@@ -41,6 +41,7 @@ export default function SSOCallbackPage() {
         <span className="text-eyebrow" style={{ color: 'var(--color-muted)' }}>
           Completando acceso…
         </span>
+        <div id="clerk-captcha" />
       </div>
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
