@@ -90,13 +90,7 @@ export default function LoginPage() {
           redirectUrl: '/sso-callback',
           redirectUrlComplete: '/',
         })
-      } else {
-        await signUp.authenticateWithRedirect({
-          strategy: provider,
-          redirectUrl: '/sso-callback',
-          redirectUrlComplete: '/',
-        })
-      }
+      } 
     } catch (err: any) {
       console.error('Clerk OAuth error:', err)
       setError('Error al conectar con el proveedor')
